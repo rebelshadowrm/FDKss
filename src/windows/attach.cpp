@@ -3,6 +3,7 @@
 #include "framework_profiles.h"
 #include "application_state.h"
 #include "application_viewport.h"
+#include "application_timing.h"
 #include "actor_hooks.h"
 #include "placement_hooks.h"
 #include "resource_hooks.h"
@@ -199,12 +200,25 @@ int FDKSS_CALL update_info(void *, const char *, char *out, size_t capacity) {
 int FDKSS_CALL capability_info(void *, const char *, char *out, size_t capacity) {
     // Registration scope; each operation retains its own live availability guards.
     const int count = std::snprintf(out, capacity,
-        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s,\"application_state\":%s,\"application_viewport\":%s}",
+        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s,\"application_state\":%s,\"application_viewport\":%s,\"application_timing\":%s}",
         profile->source(), profile->sky_extensions() ? "true" : "false",
         profile->sky_extensions() ? "true" : "false", profile->sky_extensions() ? "true" : "false",
         application_state::select(profile->sha256) ? "true" : "false",
-        application_viewport::select(profile->sha256) ? "true" : "false");
+        application_viewport::select(profile->sha256) ? "true" : "false",
+        application_timing::select(profile->sha256) ? "true" : "false");
     return count < 0 || static_cast<size_t>(count) >= capacity;
+}
+int FDKSS_CALL application_timing_copy(void *,const fdkss_value *,size_t count,
+    fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
+    application_timing::Values values{};const auto *binding=application_timing::select(profile->sha256);
+    if(count || !emit || !binding || !application_timing::copy(reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)),owner.load(),*binding,values)) {
+        std::snprintf(error,capacity,"application timing requires no arguments and verified owner/build/body/storage/numeric context");return 1;
+    }
+    fdkss_value value{};value.type=FDKSS_INTEGER;value.integer=values.update_counter;
+    if(emit(sink,&value))return 1;
+    value.type=FDKSS_NUMBER;value.number=values.delta_seconds;
+    if(emit(sink,&value))return 1;
+    value.number=values.reported_fps;return emit(sink,&value);
 }
 int FDKSS_CALL application_viewport_copy(void *, const fdkss_value *, size_t count,
     fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
@@ -431,6 +445,8 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     fdkss_register_typed_native(runtime, "engine.application_state", application_state_copy, nullptr);
                 if (application_viewport::select(profile->sha256))
                     fdkss_register_typed_native(runtime, "engine.application_viewport", application_viewport_copy, nullptr);
+                if (application_timing::select(profile->sha256))
+                    fdkss_register_typed_native(runtime,"engine.application_timing",application_timing_copy,nullptr);
                 fdkss_register_native(runtime, "game.mod_names", mod_names, nullptr);
                 fdkss_register_native(runtime, "game.mod_directory", mod_directory, nullptr);
                 fdkss_register_native(runtime, "game.request_reload", request_reload, nullptr);

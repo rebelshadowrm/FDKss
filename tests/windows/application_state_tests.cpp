@@ -1,7 +1,9 @@
 #include "application_state.h"
 #include "application_viewport.h"
+#include "application_timing.h"
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 // Synthetic private storage exercises the actual copying/refusal implementation.
 // No game function, live pointer or original executable byte is executed here.
@@ -75,5 +77,17 @@ int main() {
     require(VirtualProtect(memory + 4096, 4096, PAGE_NOACCESS, &old)); require(!viewport_copy());
     require(VirtualProtect(memory + 4096, 4096, old, &ignored)); require(viewport_copy());
     VirtualFree(memory, 0, MEM_RELEASE);
+    application_timing::Values values{};
+    std::uint32_t counter=0xffffffff;float rates[2]{60,1.0f/60};
+    require(application_timing::words(reinterpret_cast<std::uintptr_t>(&counter),reinterpret_cast<std::uintptr_t>(rates),values));
+    require(values.update_counter==0xffffffff);
+    require(!application_timing::words(0,reinterpret_cast<std::uintptr_t>(rates),values));
+    require(!application_timing::words(reinterpret_cast<std::uintptr_t>(&counter),0,values));
+    counter=0;require(application_timing::words(reinterpret_cast<std::uintptr_t>(&counter),reinterpret_cast<std::uintptr_t>(rates),values));
+    values.delta_seconds=-1;require(!application_timing::valid(values));
+    values.delta_seconds=0;values.reported_fps=0;require(application_timing::valid(values));
+    values.reported_fps=10001;require(!application_timing::valid(values));
+    values.reported_fps=60;values.delta_seconds=std::numeric_limits<float>::infinity();require(!application_timing::valid(values));
+    require(!application_timing::select("unknown-build"));
     return 0;
 }

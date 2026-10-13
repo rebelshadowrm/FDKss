@@ -13,6 +13,7 @@ UE4SS APIs, Unreal reflection and Blueprint assets are not interchangeable here.
 - [Objects, battle snapshots and resource observers](engine-api.md)
 - [Copied application state on six non-Sky builds](application-state.md)
 - [Copied Kyoto presentation rectangle](application-viewport.md)
+- [Copied original Nordics application timing](application-timing.md)
 - [Native C++ mods](native-mods.md)
 - [Console, inspector, SDK and export tools](tools.md)
 - [Save-driven Sky2 live integration](live-integration.md)
