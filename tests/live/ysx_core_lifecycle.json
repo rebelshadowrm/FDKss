@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "ysx",
+  "kind": "core-lifecycle",
+  "build_sha256": "224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246",
+  "scope": "Verified Framework core only; no Actor, VM, game-state, save loading or startup bypass"
+}

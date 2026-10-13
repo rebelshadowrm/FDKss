@@ -4,11 +4,51 @@ from pathlib import Path
 import re
 import sys
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from inspector import Client, schema
 
 
 class InspectorSchemaTests(unittest.TestCase):
+    def test_read_only_module_snapshot_retry_is_specific_and_bounded(self):
+        from windows_process import Process
+        process=Process.__new__(Process)
+        error=OSError('loader changed');error.winerror=24
+        with patch.object(process,'_modules_once',side_effect=[error,[{'name':'fixture'}]]) as read:
+            self.assertEqual(process._modules(),[{'name':'fixture'}]);self.assertEqual(read.call_count,2)
+        error=OSError('access denied');error.winerror=5
+        with patch.object(process,'_modules_once',side_effect=error) as read,self.assertRaises(OSError):process._modules()
+        self.assertEqual(read.call_count,1)
+        error.winerror=24
+        with patch.object(process,'_modules_once',side_effect=error) as read,self.assertRaises(OSError):process._modules()
+        self.assertLessEqual(read.call_count,8)
+    def test_non_sky_object_and_write_paths_refuse_without_queries(self):
+        client=Client.__new__(Client);client.game='horizon';client.fields={}
+        client.query=lambda source:self.fail('Unavailable API was queried: '+source)
+        client.enable_background()
+        for operation in (client.battle,client.objects,lambda:client.properties('player'),
+                          lambda:client.set_property('player','hp',1),lambda:client.set_time_scale(1)):
+            with self.assertRaises(RuntimeError):operation()
+
+    def test_non_sky_status_requires_unchanged_identity(self):
+        from run_game_tests import select_profile
+        from runtime_status import STATUS_LUA
+        client=Client.__new__(Client);client.game='horizon';client.pid=123
+        client.profile=select_profile('horizon','core-lifecycle');client.identity={'creation':1}
+        value=dict(build_sha256=client.profile['sha256'],capabilities=dict(update_source='fdk.framework.frame',
+            engine_properties=False,actor_api=False,vm_api=False,application_state=True,application_viewport=False),
+            updates=dict(source='fdk.framework.frame',count=2,thread=123,delta_seconds=.016),mods=['RuntimeDiagnostics'])
+        calls=[]
+        def query(source):
+            calls.append(source);return json.dumps(value if source==STATUS_LUA else dict(state_id=2))
+        client.query=query
+        with patch('runtime_status.process_identity',return_value={'creation':1}):
+            self.assertEqual(client.runtime_status()['application_state']['snapshot'],dict(state_id=2))
+        calls.clear()
+        with patch('runtime_status.process_identity',return_value={'creation':2}),self.assertRaises(RuntimeError):client.runtime_status()
+        self.assertEqual(calls,[])
+        with patch('runtime_status.process_identity',side_effect=[{'creation':1},{'creation':2}]),self.assertRaises(RuntimeError):client.runtime_status()
+
     def test_resource_edit_integer_transport_and_read_only_maxima(self):
         client=Client.__new__(Client);client.query=lambda source:source
         self.assertIn(', 2147483647)',client.set_property('player','hp',2147483647))

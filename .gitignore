@@ -28,6 +28,8 @@ __pycache__/
 !/tests/fixtures/README.md
 /.venv/
 /Mods/
+# Local known-save identity/navigation manifests are private test inputs.
+/tests/live/sky2_krone_trail.json
 
 # Local original-byte research evidence is not published, including history.
 /tests/fixtures/*originals.json

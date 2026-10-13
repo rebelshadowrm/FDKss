@@ -59,11 +59,19 @@ class Client:
         elif digest == 'd8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf':
             self.game = 'sky2'
         else:
-            raise RuntimeError('No verified inspector schema for this executable')
-        self.fields = schema(self.game)
+            from run_game_tests import select_profile
+            from runtime_status import process_identity
+            profiles=[select_profile(game,'core-lifecycle') for game in ('ysx','ysxpn','daybreak1','daybreak2','kyoto','horizon')]
+            self.profile=next((p for p in profiles if p['sha256']==digest),None)
+            if self.profile is None:raise RuntimeError('No verified inspector profile for this executable')
+            self.game=self.profile['id']
+            self.identity=process_identity(self.pid,self.profile)
+            if not self.identity['modules']:raise RuntimeError('No loaded FDKss module')
+        self.fields = schema(self.game) if self.game in ('sky1','sky2') else {}
         self.roots = tuple(root for root in self.fields if root != 'actor')
 
     def enable_background(self):
+        if self.game not in ('sky1','sky2'):return
         if self.game == 'sky2':
             if self.query('return fdk.engine.framework.run_in_background') != 'true':
                 raise RuntimeError('Enable background updates in Sky 2 game settings before opening the inspector')
@@ -73,9 +81,19 @@ class Client:
 
     def query(self, source):
         with self.transport_lock:
-            return execute(self.pid, self.mod, source)
+            return execute(self.pid, self.mod, source,timeout=3000 if getattr(self,'game','sky1') not in ('sky1','sky2') else 10000)
+
+    def runtime_status(self):
+        from runtime_status import capture,process_identity
+        before=process_identity(self.pid,self.profile)
+        if before!=self.identity:raise RuntimeError('Inspector process/module identity changed; reconnect explicitly')
+        result=capture(self.query,self.profile,with_application_state=True,with_application_viewport=True)
+        if process_identity(self.pid,self.profile)!=before:raise RuntimeError('Inspector identity changed during observation')
+        result['identity']=before
+        return result
 
     def battle(self):
+        if not self.fields:raise RuntimeError('Battle API unavailable on this profile')
         return capture_battle(self.query)
 
     def close(self):
@@ -87,6 +105,7 @@ class Client:
             self.original_background = None
 
     def objects(self, class_filter=''):
+        if not self.fields:raise RuntimeError('Object API unavailable on this profile')
         objects = []
         for root in self.roots:
             result = json.loads(self.query(JSON_VALUE + f"""
@@ -114,6 +133,7 @@ class Client:
             offset = page['next']
 
     def properties(self, identity, type_name=None):
+        if not self.fields:raise RuntimeError('Property API unavailable on this profile')
         field_root = identity if identity in self.roots else 'actor'
         fields = list(self.fields[field_root])
         character = identity == 'player' or type_name == '.?AVActor@chara@sora@@'
@@ -141,6 +161,7 @@ class Client:
                  name not in errors and writable and (identity == 'framework' or character)) for name, writable in fields]
 
     def set_property(self, identity, name, value):
+        if getattr(self,'fields',None)=={}:raise RuntimeError('Property writes unavailable on this profile')
         number = float(value)
         if not math.isfinite(number):
             raise ValueError('Value must be a finite number')
@@ -163,6 +184,7 @@ class Client:
         return self.query(f"return fdk.invoke('engine.set', {quote(identity)}, {quote(name)}, {number!r})")
 
     def set_time_scale(self, value):
+        if getattr(self,'fields',None)=={}:raise RuntimeError('Time-scale writes unavailable on this profile')
         number = float(value)
         if not math.isfinite(number) or not 0.25 <= number <= 2:
             raise ValueError('Time scale must be between 0.25 and 2')
@@ -190,6 +212,56 @@ class Client:
         else:
             marker.unlink(missing_ok=True)
         return self.query("return fdk.call('game.request_reload')")
+
+
+class RuntimeInspector:
+    """Capability-aware copied view. No background-setting or engine object operations."""
+    def __init__(self,root,client):
+        self.root,self.client=root,client
+        self.pool=ThreadPoolExecutor(max_workers=1);self.messages=queue.Queue()
+        self.closed=False;self.pending=False;self.snapshot=None
+        self.status=tk.StringVar(value='Reading copied runtime observations...')
+        root.title(f'FDKss Runtime Inspector - {client.game} - PID {client.pid}')
+        root.geometry('1000x700');root.protocol('WM_DELETE_WINDOW',self.close)
+        ttk.Label(root,text='Copied runtime/state observations. Object, property and battle adapters are unavailable.').pack(anchor='w',padx=8,pady=8)
+        ttk.Label(root,text='Core readiness does not prove gameplay or save-load readiness. Refresh requires game updates.').pack(anchor='w',padx=8)
+        self.rows=ttk.Treeview(root,columns=('value',),show='tree headings')
+        self.rows.heading('#0',text='Observation');self.rows.heading('value',text='Copied value')
+        self.rows.column('#0',width=360);self.rows.column('value',width=600)
+        self.rows.pack(fill='both',expand=True,padx=8,pady=8)
+        ttk.Button(root,text='Refresh',command=self.refresh).pack(anchor='w',padx=8)
+        ttk.Label(root,textvariable=self.status,wraplength=980).pack(anchor='w',padx=8,pady=8)
+        self.refresh();root.after(50,self.drain)
+
+    def refresh(self):
+        if self.closed or self.pending:return
+        self.pending=True
+        def work():
+            try:self.messages.put((self.client.runtime_status(),None))
+            except Exception as error:self.messages.put((None,str(error)))
+        self.pool.submit(work)
+
+    def drain(self):
+        if self.closed:return
+        try:
+            value,error=self.messages.get_nowait();self.pending=False
+            if error:
+                self.snapshot=None;self.rows.delete(*self.rows.get_children())
+                self.status.set('Observation unavailable: '+error)
+            else:
+                self.snapshot=value;self.rows.delete(*self.rows.get_children())
+                def add(values,parent=''):
+                    for name,item in values.items():
+                        node=self.rows.insert(parent,'end',text=name,values=('' if isinstance(item,dict) else json.dumps(item),),open=True)
+                        if isinstance(item,dict):add(item,node)
+                add(value);self.status.set('Copied observations verified against the selected build and unchanged process/module identity.')
+        except queue.Empty:pass
+        self.root.after(50,self.drain)
+
+    def close(self):
+        if self.closed:return
+        self.closed=True;self.pool.shutdown(wait=False,cancel_futures=True)
+        self.root.destroy();self.client.close()
 
 
 class Inspector:
@@ -437,12 +509,18 @@ def main():
     root = tk.Tk()
     if args.smoke_test:
         root.withdraw()
-    app = Inspector(root, client)
+    if args.battle_smoke_test and not client.fields:
+        client.close();root.destroy();parser.exit(1,'Battle adapter unavailable on this profile\n')
+    app = Inspector(root, client) if client.fields else RuntimeInspector(root,client)
     if args.battle_smoke_test:app.refresh_battle()
     if args.smoke_test:
         outcome = {'ok': False}
         def check():
-            if app.rows and app.property_rows and app.mod_rows and (not args.battle_smoke_test or app.battle_snapshot_data is not None):
+            if isinstance(app,RuntimeInspector) and app.snapshot is not None and app.snapshot['ready']:
+                outcome['ok']=True
+                print(json.dumps(dict(format='fdkss.inspector-smoke',game=client.game,snapshot=app.snapshot)))
+                app.close()
+            elif isinstance(app,Inspector) and app.rows and app.property_rows and app.mod_rows and (not args.battle_smoke_test or app.battle_snapshot_data is not None):
                 outcome['ok'] = True
                 print(f'Inspector UI/live smoke passed: {len(app.rows)} objects, {len(app.property_rows)} selected properties')
                 if args.battle_smoke_test:

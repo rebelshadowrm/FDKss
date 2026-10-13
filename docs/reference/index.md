@@ -6,13 +6,19 @@ modding utility for Falcom's Development Kit. UE4SS's
 inspection and SDK workflows. FDKss uses independently verified FDK equivalents;
 UE4SS APIs, Unreal reflection and Blueprint assets are not interchangeable here.
 
-- [Project direction and shared combat logging](direction.md)
+- [Toolkit priorities and future consumer architecture](direction.md)
 - [Supports: per-game capabilities and research targets](supports.md)
 - [Installation and supported builds](installation.md)
 - [Lua mod API](lua-api.md)
 - [Objects, battle snapshots and resource observers](engine-api.md)
+- [Copied application state on six non-Sky builds](application-state.md)
+- [Copied Kyoto presentation rectangle](application-viewport.md)
 - [Native C++ mods](native-mods.md)
 - [Console, inspector, SDK and export tools](tools.md)
+- [Save-driven Sky2 live integration](live-integration.md)
+- [Shared autonomous tests, startup readiness and ownership limits](game-tests.md)
+- [Feature-based release gates and representative mods](release-definition.md)
+- [TTD, ReClass.NET, BSim and Sky1 checksum assessment](integration-research.md)
 - [Feature support and limitations](features.md)
 - [Asset tools, upstream pins and fork decisions](asset-tools.md)
 - [Runtime peers and external loader preflight](runtime-peers.md)

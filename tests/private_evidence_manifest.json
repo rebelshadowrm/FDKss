@@ -24,6 +24,17 @@
     "native_crt_handler_pins.json": "ba7bce741d8571a20638ee35fcd7b032e44c0d4dbda414dfb5c2dbe0d39319db",
     "native_scalar_originals.json": "64a4d87076b4ad5a5d379f4015a8dcb04c9e968fc9d9ce4db5f1130a2ccb1d03",
     "resource_hook_originals.json": "db79f16e01aace8cd80fc47851bea4e616441ace0faaa15ec9ed2505dac9a4c2",
-    "status_getter_dispatchers.json": "eb4eff59821f8a355aaf9e74386bd5d66dad189293ade9c490f1904737f8d171"
+    "status_getter_dispatchers.json": "eb4eff59821f8a355aaf9e74386bd5d66dad189293ade9c490f1904737f8d171",
+    "daybreak1_core_originals.json": "a39b090c04520d4084c58257c0f812252c6ff97f4de7c93739b59ea18b21d4db",
+    "daybreak2_core_originals.json": "25fdb719b2f2776b8106ad91e689ce5f225d0be466a9ce5bdd45e6a80b987d3a",
+    "kyoto_core_originals.json": "17554b2746ec562cd6f77a19e69d0f84f9459fdbb4386e9e44fb082dda184c72",
+    "horizon_core_originals.json": "4b4a5282f2f6b73d5656816592ad8181cad0e6c7f6fb038d54e6345cdda966fc",
+    "ysx_application_state_originals.json": "5b4e40024b111fdb509bbc5414d4d70f5c08ea2875f387a25b8f62abb0a12b90",
+    "pn_application_state_originals.json": "846c4db03f7244f42f745ae5d5b656c5e902fc86716dd3dde3b66f6e15b2facd",
+    "daybreak_application_state_originals.json": "39ffc5df5815eacfabbe303e7c88b5a711d8845a43290353ff6029f46273ec0a",
+    "daybreak2_application_state_originals.json": "e45d61e6774e28dcedfbd1aa83c76e086a01eba7a1c6e325a5614add15d04329",
+    "kyoto_application_state_originals.json": "f9da25bdfe3e0228df12082445d4ad8224f8bdff1ce2223c7c19fb1c3ac55c3e",
+    "horizon_application_state_originals.json": "634ca9505176a5c06e2224421bdb8249a359c5d8a057fd7cf292aa95749370fc",
+    "kyoto_viewport_originals.json": "c69e141315a118e4d79e8c80d237e408fb4ced481248ac55efb108dbf7fd5953"
   }
 }

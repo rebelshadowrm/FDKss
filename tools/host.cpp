@@ -1,5 +1,7 @@
 #include "fdkss/api.h"
 #include <chrono>
+#include <charconv>
+#include <cmath>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -23,7 +25,7 @@ int main(int argc, char **argv) {
     };
     if (!check(fdkss_register_native(runtime, "host.echo", echo, nullptr)) ||
         !check(fdkss_start(runtime))) { fdkss_destroy(runtime); return 1; }
-    std::cout << "Commands: tick, reload <mod>, emit <event> <payload>, exec <mod> <Lua>, quit\n";
+    std::cout << "Commands: tick [seconds], reload <mod>, emit <event> <payload>, exec <mod> <Lua>, quit\n";
     auto last = std::chrono::steady_clock::now();
     std::string line;
     while (std::getline(std::cin, line) && line != "quit") {
@@ -31,6 +33,13 @@ int main(int argc, char **argv) {
             const auto now = std::chrono::steady_clock::now();
             check(fdkss_tick(runtime, std::chrono::duration<double>(now - last).count()));
             last = now;
+        } else if (line.starts_with("tick ")) {
+            double seconds = 0;
+            const auto end = line.data() + line.size();
+            const auto parsed = std::from_chars(line.data() + 5, end, seconds);
+            if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(seconds) || seconds < 0 || seconds > 60)
+                std::cerr << "Explicit tick requires finite seconds in 0..60\n";
+            else { check(fdkss_tick(runtime, seconds)); last = std::chrono::steady_clock::now(); }
         } else if (line.starts_with("reload ")) check(fdkss_reload(runtime, line.c_str() + 7));
         else if (line.starts_with("exec ")) {
             const auto split = line.find(' ', 5);

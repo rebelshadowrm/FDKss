@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "horizon",
+  "kind": "core-lifecycle",
+  "build_sha256": "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b",
+  "scope": "Core Framework mod platform only; no Actor/VM/save/menu operations"
+}

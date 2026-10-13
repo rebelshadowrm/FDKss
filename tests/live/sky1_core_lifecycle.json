@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "sky1",
+  "kind": "core-lifecycle",
+  "build_sha256": "4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf",
+  "scope": "Existing adapter core lifecycle; no menu input, save load or new native operations"
+}

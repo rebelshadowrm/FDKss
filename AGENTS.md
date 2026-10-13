@@ -1,5 +1,14 @@
 # Contributor agent guidance
 
+FDKSS is the general-purpose eight-game modding toolkit to complete. Details,
+combat logging and loadout utilities are future consumers, not prerequisites.
+When continuous development is authorized, checkpoint each accepted milestone
+and proceed to the highest-value unblocked implementation; a phase pass does not
+finish that work order or require renewed authorization. Stop only for an actual
+resource limit, required external dependency, unsafe/authorization-sensitive
+action or a blocker that prevents useful work. Preserve a precise next step,
+accepted capabilities, changed tests, prioritized backlog and blocker evidence.
+
 Read README.md, CONTRIBUTING.md and the relevant public guide before changing a
 capability. ROADMAP.md owns public priorities; docs/reference/supports.md and
 docs/reference/features.md distinguish implementation from research and plans.

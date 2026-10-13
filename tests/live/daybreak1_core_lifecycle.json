@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "daybreak1",
+  "kind": "core-lifecycle",
+  "build_sha256": "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a",
+  "scope": "Core Framework mod platform only; no Actor/VM/save/menu operations"
+}

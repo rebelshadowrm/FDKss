@@ -5,7 +5,8 @@ sys.path[:0]=['tools','.cache/python']
 import pefile
 from pe_unwind import from_pe
 from windows_process import Process,kernel
-parser=argparse.ArgumentParser();parser.add_argument('identity');parser.add_argument('manifest');parser.add_argument('--active-dll');parser.add_argument('--verify',action='store_true');parser.add_argument('--with-resources',action='store_true');args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('identity');parser.add_argument('manifest');parser.add_argument('--active-dll');parser.add_argument('--verify',action='store_true');parser.add_argument('--with-resources',action='store_true');parser.add_argument('--before-attach',action='store_true',help='Capture original hook inventory before attachment');args=parser.parse_args()
+if args.before_attach and (args.verify or args.active_dll):parser.error('--before-attach cannot combine with --verify or --active-dll')
 identity=json.loads(Path(args.identity).read_text(encoding='utf-8-sig'))
 kernel.GetProcessTimes.argtypes=[C.c_void_p]+[C.POINTER(C.c_uint64)]*4
 with Process(identity['pid']) as process:
@@ -33,10 +34,16 @@ with Process(identity['pid']) as process:
         if failures:raise ValueError('Restoration incomplete: '+', '.join(failures))
         result={'utc':datetime.now(timezone.utc).isoformat(),'pid':process.pid,'creation_filetime':times[0].value,'verified':True,'slots':len(manifest['slots']),'complete_bodies':len(manifest['bodies']),'input_imports':len(manifest['imports']),'background':background if game=='sky1' else 'not owned by this task'}
         Path(args.manifest+'.verified.json').write_text(json.dumps(result,indent=2)+'\n',encoding='utf-8');print(json.dumps(result));sys.exit(0)
-    active=Path(args.active_dll).resolve()
-    modules=[m for m in process.modules if Path(m['path']).resolve()==active]
-    if len(modules)!=1:raise ValueError('Active stage module missing/ambiguous')
-    module=modules[0];module['sha256']=hashlib.sha256(active.read_bytes()).hexdigest()
+    if args.before_attach:
+        if args.active_dll:raise ValueError('Before-attach capture cannot select an active DLL')
+        if any(Path(m['path']).name.lower()=='fdkss.dll' for m in process.modules):raise ValueError('Before-attach capture requires no FDKss module')
+        module=None
+    else:
+        if not args.active_dll:raise ValueError('Active DLL required unless capturing before attachment')
+        active=Path(args.active_dll).resolve()
+        modules=[m for m in process.modules if Path(m['path']).resolve()==active]
+        if len(modules)!=1:raise ValueError('Active stage module missing/ambiguous')
+        module=modules[0];module['sha256']=hashlib.sha256(active.read_bytes()).hexdigest()
     candidate_digest='757afbeca882dcce89577cdcb34263af58c73c85a7c22eda3e2a157622149eb6' if args.with_resources else 'f87aa8fcbb8ebdb17aabd6c7d2af97c44b28927aa8d9adc6a987773741721ceb'
     allowed={candidate_digest}
     if args.with_resources:
@@ -45,7 +52,7 @@ with Process(identity['pid']) as process:
         # not the 115 slots, seven detour entries or two owned input imports.
         # The complete inventory is still independently checked below.
         allowed.add('2b206e5bc3cf731e1d21ced540c29e59cc2dcd15396f2643ad3b18dcbbcb0b12')
-    if module['sha256'] not in allowed:raise ValueError('Stage differs from selected hook inventory')
+    if module is not None and module['sha256'] not in allowed:raise ValueError('Stage differs from selected hook inventory')
     pe=pefile.PE(str(process.path));families=from_pe(pe);image=pe.get_memory_mapped_image(ImageBase=process.base)
     if game=='sky1':
         source=Path('src/windows/sky1.cpp').read_text(encoding='utf-8')
@@ -65,7 +72,7 @@ with Process(identity['pid']) as process:
     slot_rows=[]
     for rva in slots:
         expected=struct.unpack_from('<Q',image,rva)[0];actual=process.pointer(process.base+rva)
-        if actual!=expected and not module['base']<=actual<module['base']+module['size']:raise ValueError(f'Foreign slot {rva:x}')
+        if actual!=expected and (module is None or not module['base']<=actual<module['base']+module['size']):raise ValueError(f'Foreign slot {rva:x}')
         slot_rows.append(dict(rva=rva,expected=expected,observed_before=actual))
     bodies=[]
     for rva in functions+[resource]:
@@ -79,6 +86,7 @@ with Process(identity['pid']) as process:
         if ranges[0][0]!=rva:raise ValueError('Function family entry changed')
         for begin,end,_ in ranges:
             expected=image[begin:end];actual=process.read(process.base+begin,end-begin)
+            if args.before_attach and actual!=expected:raise ValueError(f'Before-attach body is not original: {begin:x}')
             if rva==resource and not args.with_resources and actual!=expected:raise ValueError('Resource setter is not original before replacement')
             bodies.append(dict(rva=begin,hex=expected.hex(),size=end-begin,observed_before_sha256=hashlib.sha256(actual).hexdigest(),expected_sha256=hashlib.sha256(expected).hexdigest(),extra_original_resource_guard=rva==resource and not args.with_resources))
     kernel.GetModuleHandleExW.argtypes=[C.c_uint32,C.c_void_p,C.POINTER(C.c_void_p)]
@@ -91,9 +99,15 @@ with Process(identity['pid']) as process:
         if not kernel.GetModuleFileNameW(local,path,len(path)):raise C.WinError()
         remote=next(m for m in process.modules if Path(m['path']).name.lower()==Path(path.value).name.lower())
         expected=remote['base']+address-local.value;actual=process.pointer(process.base+rva)
-        if actual!=expected and not module['base']<=actual<module['base']+module['size']:raise ValueError('Foreign input import')
+        if actual!=expected and (module is None or not module['base']<=actual<module['base']+module['size']):raise ValueError('Foreign input import')
         imported.append(dict(rva=rva,name=name,expected=expected,observed_before=actual))
     manifest=dict(utc=datetime.now(timezone.utc).isoformat(),pid=process.pid,creation_filetime=times[0].value,path=str(process.path),sha256=digest,image_base=process.base,active_module=module,slots=slot_rows,bodies=bodies,imports=imported,detoured_entries=len(functions)+int(args.with_resources),extra_original_resource_guard=None if args.with_resources else resource)
-    if game=='sky1':manifest.update(expected_background=0,background_basis='Original default restored by task-owned BackgroundUpdates journal; verify independently before replacement')
+    if game=='sky1':
+        if args.before_attach:
+            framework=process.pointer(process.base+0x8ff030)
+            if not framework or process.class_name(framework)!='.?AVFramework@fdk@@':raise ValueError('Framework owner/root is not ready for a baseline')
+            background=process.read(framework+0xc,1)[0]
+            manifest.update(expected_background=background,background_basis='Independently read before task attachment; no preference mutation')
+        else:manifest.update(expected_background=0,background_basis='Original default restored by task-owned BackgroundUpdates journal; verify independently before replacement')
     Path(args.manifest).write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
     print(game,'manifest:',len(slots),'slots;',manifest['detoured_entries'],'detoured entries;',len(bodies),'complete code ranges;',len(imported),'input imports')

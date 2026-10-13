@@ -10,6 +10,14 @@ are optional. [NativeClock](../../examples/NativeClock/main.cpp) is a complete
 example. Plugin callbacks use zero for success and provide an error buffer on
 failure. Query negotiation rejects unsupported ABI/capacity.
 
+NativeClock has now been exercised through the shared core runner on all eight
+pinned games, including callback-thread comparison, reload and stop. Its
+`native.clock` preserves its previous five values; a separate
+`native.clock_callback_thread` binding reports the actual callback thread.
+The legacy engine-property thread remains zero where that property is
+unavailable. This proves the example's core lifecycle, not arbitrary plugins or
+engine calls. Use `--native-clock` with its built DLL and an isolated test stage.
+
 Use the supplied host table for logging, registering bindings and invoking engine
 APIs rather than importing a particular loaded `fdkss.dll`. Registration is
 startup-only and bindings belong to this mod. Host calls are synchronous on the

@@ -3,6 +3,7 @@ import ctypes as C
 from ctypes import wintypes as W
 from pathlib import Path
 import struct
+import time
 
 kernel = C.WinDLL("kernel32", use_last_error=True)
 kernel.OpenProcess.argtypes = [W.DWORD, W.BOOL, W.DWORD]
@@ -48,8 +49,12 @@ class Process:
         if self.path.name.lower() not in ("sora_1st.exe", "sora_2nd.exe"):
             self.close()
             raise ValueError("Only sora_1st.exe and sora_2nd.exe are supported")
-        self.modules = self._modules()
-        self.base = next(item["base"] for item in self.modules if item["name"].lower() == self.path.name.lower())
+        try:
+            self.modules = self._modules()
+            self.base = next(item["base"] for item in self.modules if item["name"].lower() == self.path.name.lower())
+        except Exception:
+            self.close()
+            raise
 
     def close(self):
         if self.handle:
@@ -63,6 +68,15 @@ class Process:
         self.close()
 
     def _modules(self):
+        # Toolhelp may report ERROR_BAD_LENGTH while the loader changes modules.
+        # Retry only this read-only snapshot, never an attachment or mutation.
+        for attempt in range(8):
+            try:return self._modules_once()
+            except OSError as error:
+                if getattr(error,'winerror',None)!=24 or attempt==7:raise
+                time.sleep(.01)
+
+    def _modules_once(self):
         snapshot = kernel.CreateToolhelp32Snapshot(0x18, self.pid)
         if snapshot == C.c_void_p(-1).value:
             raise C.WinError(C.get_last_error())
@@ -75,6 +89,8 @@ class Process:
                 result.append({"name": item.name, "path": item.path,
                                "base": item.base, "size": item.image_size})
                 valid = kernel.Module32NextW(snapshot, C.byref(item))
+            if C.get_last_error()!=18:
+                raise C.WinError(C.get_last_error())
         finally:
             kernel.CloseHandle(snapshot)
         return result

@@ -2,10 +2,14 @@
 #include <cstdio>
 #include <cstring>
 #include <string_view>
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 struct Clock {
     const fdkss_plugin_host *host;
     double elapsed = 0;
     int64_t frames = 0, pre = 0, post = 0, thread = 0;
+    int64_t callback_thread = 0;
 };
 static int FDKSS_CALL clock_values(void *user, const fdkss_value *, size_t count,
     fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
@@ -19,6 +23,13 @@ static int FDKSS_CALL clock_values(void *user, const fdkss_value *, size_t count
     }
     return 0;
 }
+static int FDKSS_CALL callback_thread_value(void *user, const fdkss_value *, size_t count,
+    fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
+    if (count) { std::snprintf(error, capacity, "native.clock_callback_thread takes no arguments"); return 1; }
+    fdkss_value value{}; value.type = FDKSS_INTEGER;
+    value.integer = static_cast<Clock *>(user)->callback_thread;
+    return emit(sink, &value) ? 1 : 0;
+}
 static int FDKSS_CALL record_thread(void *user, const fdkss_value *value) {
     if (value->type == FDKSS_INTEGER) static_cast<Clock *>(user)->thread = value->integer;
     return 0;
@@ -28,6 +39,9 @@ static int FDKSS_CALL start(const fdkss_plugin_host *host, void **state, char *e
     auto *clock = new Clock{host}; *state = clock;
     if (host->register_typed(host->context, "native.clock", clock_values, clock) != FDKSS_OK) {
         std::snprintf(error, capacity, "could not register native.clock"); return 1;
+    }
+    if (host->register_typed(host->context, "native.clock_callback_thread", callback_thread_value, clock) != FDKSS_OK) {
+        std::snprintf(error, capacity, "could not register callback thread diagnostic"); return 1;
     }
     fdkss_value args[2]{};
     args[0].type = FDKSS_STRING; args[0].string = "framework"; args[0].string_size = 9;
@@ -39,6 +53,7 @@ static int FDKSS_CALL start(const fdkss_plugin_host *host, void **state, char *e
 }
 static int FDKSS_CALL update(void *state, double delta, char *, size_t) {
     auto &clock = *static_cast<Clock *>(state);
+    clock.callback_thread = GetCurrentThreadId();
     clock.elapsed += delta; ++clock.frames;
     return 0;
 }

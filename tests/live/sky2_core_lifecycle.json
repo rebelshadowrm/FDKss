@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "sky2",
+  "kind": "core-lifecycle",
+  "build_sha256": "d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf",
+  "scope": "Existing Sky2 core lifecycle; no game-state/navigation/ownership expansion"
+}

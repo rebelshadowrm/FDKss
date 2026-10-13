@@ -2,7 +2,7 @@
 
 **Experimental source preview (0.3.0-preview.2).** This publication is for
 developers building from source, not a general-user binary release. Current work
-is shared combat observation/replay design and unresolved cross-game ownership;
+is eight-game engine coverage and repeatable autonomous integration testing;
 see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).
 
 FDKss is an experimental Lua and C++ modding runtime for Falcom's Development Kit.
@@ -11,15 +11,10 @@ scripting, object inspection, hooks, SDK generation and content/export tools.
 FDKss implements verified FDK equivalents rather than Unreal-specific APIs.
 **Full parity is not yet implemented.**
 
-The planned expansion is advanced combat logging across FDK games, with Details
-as a visualization consumer of shared recorded events. FDKss supplies verified
-engine access; game adapters will supply combat semantics to a reusable capture,
-storage and replay core. FDKss remains the working name until a later rebrand.
-See [direction and staged delivery](docs/reference/direction.md).
-
-Sora2-Details supplies existing capture/replay code and exact-build research.
-Additional games require independently accepted adapters; shared engine lineage
-does not establish combat coverage.
+FDKSS itself is the general-purpose toolkit to complete across eight targeted
+games. Sora2-Details, advanced combat logging and quartz/loadout utilities are
+future consumers, not prerequisites. Their research and existing capabilities
+are preserved. See [direction and staged delivery](docs/reference/direction.md).
 
 The design target is shared engine discovery and modding facilities with validated
 build profiles and game-specific extensions. The current two Sky implementations
@@ -35,6 +30,7 @@ The [publication audit](docs/reference/source-preview-audit.md) records checks a
 - [Engine objects, battle snapshots and resource hooks](docs/reference/engine-api.md)
 - [Native C++ mods](docs/reference/native-mods.md)
 - [Developer tools and exports](docs/reference/tools.md)
+- [Autonomous per-game tests and startup readiness](docs/reference/game-tests.md)
 - [Implemented features and remaining limitations](docs/reference/features.md)
 
 ## Implemented features
@@ -51,17 +47,22 @@ The [publication audit](docs/reference/source-preview-audit.md) records checks a
 
 Engine object APIs are bounded to independently pinned Sky 1st and Sky 2nd Chapter
 builds. Pinned original Ys X and Proud Nordics builds additionally support the core
-Framework mod platform; their Actor/property/VM/content/render APIs remain
-unavailable. Daybreak and Kyoto runtime adapters remain unverified. See the
+Framework mod platform and a [copied application-state ID](docs/reference/application-state.md).
+Pinned Daybreak I/II, Kyoto and Horizon builds support that core platform and
+separately verified copied tracked-state IDs in startup/reload tests. Actor/property/VM/content/render
+APIs remain unavailable on these six non-Sky games. All eight have autonomous
+core lifecycle scenarios; Sky2 additionally has the known-save field scenario.
+See the
 [supported executable contracts](docs/reference/installation.md).
 
 ## Supports
 
 - **Sky 1st / Sky 2nd:** pinned runtime and bounded engine/resource APIs.
-- **Ys X / Proud Nordics:** pinned core mod runtime; broader engine APIs pending.
+- **Ys X / Proud Nordics:** pinned core runtime and copied state IDs; gameplay/menu observations verified on original Nordics.
+- **Daybreak I/II:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
 - **Combat logging:** partial Sky2 capture/replay exists in Details; the shared
   service and additional-game capture are planned.
-- **Daybreak I/II, Kyoto and Horizon:** runtime/logging research targets.
+- **Kyoto and Horizon:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
 
 See the [per-game support matrix](docs/reference/supports.md) for offline tooling,
 capability boundaries and promotion criteria. The

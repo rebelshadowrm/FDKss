@@ -46,12 +46,20 @@ Verified property/signature declarations are distinguished from raw RTTI/vtable
 candidates. RTTI describes classes/inheritance, not arbitrary reflected fields;
 unknown signatures must not be used as callable contracts.
 
+`dump_sdk.py <original executable> --metadata-only --output <new directory>`
+supports all eight pinned profiles. It reuses the existing RTTI recovery and
+exports classes/inheritance/vtable candidates with empty verified native
+property/signature collections. It emits no C++ layouts or Lua engine declarations.
+Full native layout SDK mode remains bounded to the two Sky builds. Existing
+exports are preserved; metadata-only requires a new output directory. Neither
+mode establishes a current object's lifetime or safe native invocation.
+
 `discover_engine_getters.py` describes exact leaf instruction effects in an RTTI
 family without assuming Sky's virtual slots or member offsets. For example:
 
 ```powershell
-python tools/discover_engine_getters.py 'C:/Games/FDK/Ys X - Nordics/ysx.exe' --output getters.json
-python tools/compare_engine.py --build 'sky1=C:/Games/FDK/Trails in the Sky 1st Chapter/sora_1st.exe' --build 'ysx=C:/Games/FDK/Ys X - Nordics/ysx.exe' --output comparison
+python tools/discover_engine_getters.py '<game directory>/ysx.exe' --output getters.json
+python tools/compare_engine.py --build 'sky1=<game directory>/sora_1st.exe' --build 'ysx=<game directory>/ysx.exe' --output comparison
 ```
 
 The comparison tool writes original hashes, RTTI, per-build getter/thread-predicate
@@ -64,7 +72,7 @@ thread ownership, and do not enable additional runtime adapters.
 comparisons and address calculations referring to supplied mapped-image RVAs:
 
 ```powershell
-python tools/trace_engine_references.py 'C:/Games/FDK/Ys X - Nordics/ysx.exe' --target 0xa86988 --target 0xd0bb90 --target 0xd0b658 --output references.json
+python tools/trace_engine_references.py '<game directory>/ysx.exe' --target 0xa86988 --target 0xd0bb90 --target 0xd0b658 --output references.json
 ```
 
 Candidates must match a decoded instruction in a complete entry-reachable unwind
@@ -88,7 +96,7 @@ without proving any scheduling or lifetime contract.
 through complete original function walks. For the pinned PN phase fields:
 
 ```powershell
-python tools/trace_engine_members.py 'C:/Games/FDK/Ys X - Proud Nordics/ysx_pn.exe' --member 0xfba30 --member 0xfba34 --member 0xfba38 --output member-effects.json
+python tools/trace_engine_members.py '<game directory>/ysx_pn.exe' --member 0xfba30 --member 0xfba34 --member 0xfba38 --output member-effects.json
 ```
 
 It checks actual decoded operands and displacement bytes, rejects matching
@@ -104,7 +112,7 @@ addresses passed to callees or stored in memory. It requires the dependencies in
 `tools/caller-discovery-requirements.txt`. For the pinned Proud Nordics build:
 
 ```powershell
-python tools/trace_engine_ownership.py 'C:/Games/FDK/Ys X - Proud Nordics/ysx_pn.exe' --entry 0x21f980 --entry 0x224260 --entry 0x21eff0 --receiver 0x21f980:0xd2a4f0 --receiver 0x224260:0xd2a4f0 --watch 0xd2a970:8 --watch 0xd2a978:8 --output scene-aliases.json
+python tools/trace_engine_ownership.py '<game directory>/ysx_pn.exe' --entry 0x21f980 --entry 0x224260 --entry 0x21eff0 --receiver 0x21f980:0xd2a4f0 --receiver 0x224260:0xd2a4f0 --watch 0xd2a970:8 --watch 0xd2a978:8 --output scene-aliases.json
 ```
 
 `--receiver ENTRY:RVA` is an explicit conditional receiver hypothesis, requiring
@@ -119,7 +127,7 @@ approval; no game process is accessed and no engine pointers are exposed.
 candidates using entry-reachable instructions in contiguous x64 unwind families:
 
 ```powershell
-python tools/trace_engine_calls.py 'C:/Games/FDK/Ys X - Proud Nordics/ysx_pn.exe' --target 0x742f40 --target 0x750350 --output calls.json
+python tools/trace_engine_calls.py '<game directory>/ysx_pn.exe' --target 0x742f40 --target 0x750350 --output calls.json
 ```
 
 It records original hashes, complete-walk caller bodies, edges and rejected raw
@@ -138,7 +146,7 @@ static walk's assumptions; it does not prove that a wait call succeeds or that
 runtime objects are synchronized.
 
 ```powershell
-python tools/trace_engine_calls.py 'C:/Games/FDK/Ys X - Proud Nordics/ysx_pn.exe' --entry 0x761520 --barrier 0x76176f:0x761899 --output frame-order.json
+python tools/trace_engine_calls.py '<game directory>/ysx_pn.exe' --entry 0x761520 --barrier 0x76176f:0x761899 --output frame-order.json
 ```
 
 `discover_engine_threads.py` discovers exact current-thread ID comparisons through
@@ -147,7 +155,7 @@ original pointer words, complete bodies, branch targets, dependency sections and
 the named `GetCurrentThreadId` import. For example:
 
 ```powershell
-python tools/discover_engine_threads.py 'C:/Games/FDK/TLoH - Trails through Daybreak/kuro.exe' --output threads.json
+python tools/discover_engine_threads.py '<game directory>/kuro.exe' --output threads.json
 ```
 
 The descriptions record a direct global comparison or a global/indirect-member
@@ -220,3 +228,46 @@ support bounded animation analysis/conversion. Static/skinned transforms, isolat
 clips and supported packed colors are distinct from native clocks/blending, GPU
 skin deformation or exact shader/material reproduction. Invalid/unsupported
 assets are refused. See each tool's `--help` and tests for supported options.
+
+The [save-driven Sky2 integration runner](live-integration.md) is an opt-in known-save workflow with independent state assertions, structured results and verified restoration. Its [optional-tool assessment](integration-research.md) separates checksum evidence from research leads.
+
+## Shared autonomous tests
+
+Use [per-game orchestration](game-tests.md) for accepted Sky2 saved-field and
+Ys X core-lifecycle scenarios. The eight-game registry keeps planned adapters
+separate from executable scenarios and records startup readiness evidence.
+
+All eight now have accepted core scenarios. `--with-diagnostics` validates the
+RuntimeDiagnostics mod and runtime-status CLI before/after reload.
+`--native-clock <built NativeClock main.dll>` also validates the existing native/
+hybrid example's callback thread, advancing clock and exact start/stop counts
+through shadow-copy reload. These examples use no Actor ownership or gameplay
+writes. Their current-stage eight-game live matrices are distinct from public
+synthetic test success.
+
+`runtime_status.py --game <profile> --pid <fresh PID> --mod RuntimeDiagnostics`
+collects copied build/capability/update/mod observations from an already loaded
+Lua state. It validates the exact executable profile, process creation/module
+identity and response contract. `ready` means advancing accepted core callbacks;
+it does not infer save-menu readiness or Actor safety. The tool never attaches,
+loads a mod, sends UI input or changes gameplay. `--timeout` bounds the request.
+Add `--application-state` for a game-specific copied ID on the six independently
+supported non-Sky builds. Sky reports the operation unavailable. The autonomous
+diagnostics scenario brackets this additional observation with independent
+original-memory reads; IDs do not establish gameplay or save-load readiness.
+`--application-viewport` additionally reports Kyoto's copied presentation
+rectangle before renderer scaling; other profiles report it unavailable.
+
+The existing `inspector.py PID --mod LOADED_MOD` now selects the accepted view
+by build. Sky retains object/property/battle/mod/console views. Non-Sky profiles
+show a read-only tree of core capabilities, updates, loaded mods, copied state
+and supported presentation rectangle, with no object/property/battle controls.
+Those observations require unchanged process/module identity around the queries.
+The non-Sky view does not modify background-update settings; refresh requires
+game updates and reports bounded transport failures. `--smoke-test` hides the
+window and produces a structured observation, rather than a screenshot assertion.
+
+The standalone host accepts `tick <seconds>` for deterministic synthetic mod
+tests, with finite values in 0..60. Plain `tick` retains wall-clock behavior.
+An explicit step advances only the standalone runtime's timer clock; it does
+not control a game clock or authorize engine operations.

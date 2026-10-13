@@ -1,0 +1,159 @@
+{
+  "format": "fdkss.game-test-profiles",
+  "version": 1,
+  "profiles": [
+    {
+      "id": "sky1",
+      "name": "Trails in the Sky 1st Chapter",
+      "executable": "sora_1st.exe",
+      "sha256": "4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf",
+      "family": "sky",
+      "verified_core_adapter": true,
+      "actor_api": true,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "implemented; acceptance in run receipts",
+        "core_runtime": "implemented",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "sky2",
+      "name": "Trails in the Sky 2nd Chapter",
+      "executable": "sora_2nd.exe",
+      "sha256": "d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf",
+      "family": "sky",
+      "verified_core_adapter": true,
+      "actor_api": true,
+      "autonomous_scenarios": [
+        "saved-field",
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "implemented; acceptance in run receipts",
+        "core_runtime": "implemented",
+        "game_state": "Sky2 saved-field only",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "ysx",
+      "name": "Ys X: Nordics",
+      "executable": "ysx.exe",
+      "sha256": "224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "implemented; acceptance in run receipts",
+        "core_runtime": "implemented",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "ysxpn",
+      "name": "Ys X: Proud Nordics",
+      "executable": "ysx_pn.exe",
+      "sha256": "34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "implemented; acceptance in run receipts",
+        "core_runtime": "implemented",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "daybreak1",
+      "name": "Trails through Daybreak",
+      "executable": "kuro.exe",
+      "sha256": "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "independently live accepted core readiness",
+        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "daybreak2",
+      "name": "Trails through Daybreak II",
+      "executable": "kuro2.exe",
+      "sha256": "2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "independently live accepted core readiness",
+        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "kyoto",
+      "name": "Kyoto Xanadu",
+      "executable": "kyoto_xanadu.exe",
+      "sha256": "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "independently live accepted core readiness",
+        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    },
+    {
+      "id": "horizon",
+      "name": "Trails beyond the Horizon",
+      "executable": "kai.exe",
+      "sha256": "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b",
+      "family": "framework",
+      "verified_core_adapter": true,
+      "actor_api": false,
+      "autonomous_scenarios": [
+        "core-lifecycle"
+      ],
+      "test_layers": {
+        "startup": "independently live accepted core readiness",
+        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
+        "game_state": "not accepted by this orchestrator",
+        "native_functionality": "operation-specific fixtures/acceptance required",
+        "lifetime_stress": "deferred; ownership-specific evidence required"
+      }
+    }
+  ]
+}

@@ -512,6 +512,22 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
         function fdk.player_resources()
             return resource_copy(fdk.invoke('engine.player_resources'))
         end
+        function fdk.application_viewport_snapshot(...)
+            assert(select('#',...)==0,'application_viewport_snapshot expects no arguments')
+            local x,y,width,height=fdk.invoke('engine.application_viewport')
+            if x==nil then return nil end
+            assert(math.type(x)=='integer' and math.type(y)=='integer' and x>=0 and y>=0 and x<=65535 and y<=65535 and
+                   math.type(width)=='integer' and math.type(height)=='integer' and width>0 and height>0 and
+                   width<=65535 and height<=65535,'invalid application viewport')
+            return {x=x,y=y,width=width,height=height}
+        end
+        function fdk.application_state_snapshot(...)
+            assert(select('#',...)==0,'application_state_snapshot expects no arguments')
+            local id=fdk.invoke('engine.application_state')
+            if id==nil then return nil end
+            assert(math.type(id)=='integer','invalid application state ID')
+            return {state_id=id}
+        end
         function fdk.battle_snapshot(...)
             assert(select('#',...)==0,'battle_snapshot expects no arguments')
             local count,bytes=fdk.invoke('engine.battle_snapshot')
@@ -697,6 +713,37 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             timers[token] = nil
             timer_count = timer_count - 1
             return true
+        end
+    )lua" R"lua(
+        local function observe_copy(reader, keys, seconds, callback)
+            assert(type(seconds)=='number' and seconds>=0.01 and seconds<=60,
+                   'snapshot observation interval must be finite and between 0.01 and 60 seconds')
+            assert(type(callback)=='function','snapshot observer must be a function')
+            local previous, initialized
+            local function clone(value)
+                if value==nil then return nil end
+                local result={}
+                for _,key in ipairs(keys) do result[key]=value[key] end
+                return result
+            end
+            return fdk.every(seconds,function()
+                local value=reader()
+                local changed=not initialized or (value==nil)~=(previous==nil)
+                if value and previous then
+                    for _,key in ipairs(keys) do if value[key]~=previous[key] then changed=true end end
+                end
+                if changed then
+                    local old,initial=clone(previous),not initialized
+                    previous=clone(value);initialized=true
+                    callback(clone(value),old,initial)
+                end
+            end)
+        end
+        function fdk.observe_application_state(seconds,callback)
+            return observe_copy(fdk.application_state_snapshot,{'state_id'},seconds,callback)
+        end
+        function fdk.observe_application_viewport(seconds,callback)
+            return observe_copy(fdk.application_viewport_snapshot,{'x','y','width','height'},seconds,callback)
         end
         fdk.on('update', function(dt)
             local snapshot = {}

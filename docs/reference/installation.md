@@ -38,12 +38,20 @@ Enter `tick`, `reload HelloFDK` or `quit`. Engine APIs are unavailable in this h
 | `sora_2nd.exe` | `d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf` |
 | `ysx_pn.exe` (core mod platform) | `34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e` |
 | `ysx.exe` (core mod platform) | `224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246` |
+| `kuro.exe` (core mod platform) | `089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a` |
+| `kuro2.exe` (core mod platform) | `2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27` |
+| `kyoto_xanadu.exe` (core mod platform) | `3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610` |
+| `kai.exe` (core mod platform) | `d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b` |
 
 Other hashes are rejected before DLL loading and again during attachment.
 Original and Proud Nordics support Lua/native mod lifecycle, frame updates, reload and the
 external console. It uses an independently verified Framework frame bridge on
 the main thread. Actor, property, VM, content and render APIs remain unavailable
-there. Daybreak I/II have no runtime adapter. Shared engine
+there. Daybreak I/II now use independently pinned variants of the same core bridge
+with fresh-process lifecycle/reload/restoration acceptance; their broader engine
+APIs also remain unavailable. Kyoto and Horizon use independent frame contracts
+with distinct delta offsets, owner publication and restoration acceptance.
+All six non-Sky games expose core functionality only. Shared engine
 lineage does not establish ABI compatibility.
 
 ## Attach and control

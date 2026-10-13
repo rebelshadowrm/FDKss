@@ -101,6 +101,14 @@ int wmain(int argc, wchar_t **argv) {
             expected_hash = "34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e";
         else if (_wcsicmp(target_name.c_str(), L"ysx.exe") == 0)
             expected_hash = "224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246";
+        else if (_wcsicmp(target_name.c_str(), L"kuro.exe") == 0)
+            expected_hash = "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a";
+        else if (_wcsicmp(target_name.c_str(), L"kuro2.exe") == 0)
+            expected_hash = "2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27";
+        else if (_wcsicmp(target_name.c_str(), L"kyoto_xanadu.exe") == 0)
+            expected_hash = "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610";
+        else if (_wcsicmp(target_name.c_str(), L"kai.exe") == 0)
+            expected_hash = "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b";
         if (!expected_hash) throw std::runtime_error("target has no supported FDKss adapter");
         if (sha256(target_path) != expected_hash)
             throw std::runtime_error("target executable does not match its pinned adapter build");

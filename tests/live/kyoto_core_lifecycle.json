@@ -1,0 +1,8 @@
+{
+  "format": "fdkss.core-scenario",
+  "version": 1,
+  "game": "kyoto",
+  "kind": "core-lifecycle",
+  "build_sha256": "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610",
+  "scope": "Core Framework mod platform only; no Actor/VM/save/menu operations"
+}

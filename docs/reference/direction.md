@@ -1,8 +1,15 @@
-# Direction: shared FDK combat logging
+# Direction: general-purpose FDKSS
 
-The October 12 direction is advanced combat logging across FDK games, with
-Details as a visualization consumer. FDKss remains the working name until a
-later rebrand. This is an expansion plan; cross-game capture is not implemented.
+FDKSS itself is the project to complete: a general-purpose UE4SS-inspired FDK
+toolkit across Sky1, Sky2, Ys X, Proud Nordics, Daybreak I/II, Kyoto and Horizon.
+Eight-game engine coverage, autonomous testing and modding capabilities own the
+priorities in [ROADMAP](../../ROADMAP.md). All eight games now have bounded core
+[autonomous scenarios](game-tests.md); broader APIs retain their existing limits.
+
+Details, combat logging and quartz/loadout utilities are future consumers. The
+following capture/replay architecture and milestones preserve earlier research
+as an application plan; they are not the current development queue and are not
+prerequisites for FDKSS parity. Cross-game capture is not implemented.
 
 ## Reusable architecture
 

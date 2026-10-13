@@ -1,6 +1,8 @@
 #include "actor_construction.h"
 #include "framework_bridge.h"
 #include "framework_profiles.h"
+#include "application_state.h"
+#include "application_viewport.h"
 #include "actor_hooks.h"
 #include "placement_hooks.h"
 #include "resource_hooks.h"
@@ -45,7 +47,7 @@ enum class Extension { none, sky_first, sky_second };
 using FrameContract = bool (*)(framework_bridge::Profile &);
 bool frame_contract(framework_bridge::Profile &contract, std::uint32_t image_size,
                     std::uint32_t frame, std::uint32_t root, std::uint32_t table,
-                    std::uint32_t thread, std::span<const unsigned char> body) {
+                    std::uint32_t thread, std::span<const unsigned char> body, std::uint32_t delta = 0x3c) {
     const auto image = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
     if (!image) return false;
     const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(image);
@@ -56,7 +58,7 @@ bool frame_contract(framework_bridge::Profile &contract, std::uint32_t image_siz
         pe->OptionalHeader.SizeOfImage != image_size) return false;
     // Independently verified Framework root, primary table, main-thread ID and
     // float passed to Application phases. Actor worker identity is a different field.
-    contract = {image, image_size, frame, root, table, thread, 0x3c, body};
+    contract = {image, image_size, frame, root, table, thread, delta, body};
     return true;
 }
 bool pn_frame_contract(framework_bridge::Profile &contract) {
@@ -66,6 +68,22 @@ bool pn_frame_contract(framework_bridge::Profile &contract) {
 bool ysx_frame_contract(framework_bridge::Profile &contract) {
     return frame_contract(contract, framework_profiles::ysx_image_size,
                           0x6a8cf0, 0xd0bb90, 0xa86988, 0xd0b658, framework_profiles::ysx_frame_body);
+}
+bool daybreak1_frame_contract(framework_bridge::Profile &contract) {
+    return frame_contract(contract, framework_profiles::daybreak1_image_size,
+                          0x3ffdb0, 0x90edf0, 0x7dd8a8, 0x90ec38, framework_profiles::daybreak1_frame_body);
+}
+bool daybreak2_frame_contract(framework_bridge::Profile &contract) {
+    return frame_contract(contract, framework_profiles::daybreak2_image_size,
+                          0x586e30, 0xa7ebf0, 0x93e978, 0xa7eaa0, framework_profiles::daybreak2_frame_body);
+}
+bool kyoto_frame_contract(framework_bridge::Profile &contract) {
+    return frame_contract(contract, framework_profiles::kyoto_image_size,
+                          0x4f7f10, 0xb6dd80, 0xa3bd38, 0xb6b048, framework_profiles::kyoto_frame_body, 0x38);
+}
+bool horizon_frame_contract(framework_bridge::Profile &contract) {
+    return frame_contract(contract, framework_profiles::horizon_image_size,
+                          0x6717b0, 0xd61418, 0xb67c50, 0xd6135c, framework_profiles::horizon_frame_body, 0x40);
 }
 #if defined(FDKSS_TEST_FRAME_PROFILE)
 bool fixture_frame_contract(framework_bridge::Profile &contract) {
@@ -119,7 +137,19 @@ constexpr Profile profiles[] = {
      Driver::framework_frame, Extension::none, pn_frame_contract},
     {L"ysx.exe", "Ys X - Nordics",
      "224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246",
-     Driver::framework_frame, Extension::none, ysx_frame_contract}
+     Driver::framework_frame, Extension::none, ysx_frame_contract},
+    {L"kuro.exe", "Trails through Daybreak",
+     "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a",
+     Driver::framework_frame, Extension::none, daybreak1_frame_contract},
+    {L"kuro2.exe", "Trails through Daybreak II",
+     "2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27",
+     Driver::framework_frame, Extension::none, daybreak2_frame_contract},
+    {L"kyoto_xanadu.exe", "Kyoto Xanadu",
+     "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610",
+     Driver::framework_frame, Extension::none, kyoto_frame_contract},
+    {L"kai.exe", "Trails beyond the Horizon",
+     "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b",
+     Driver::framework_frame, Extension::none, horizon_frame_contract}
 };
 using Pump = void (__cdecl *)(void);
 using Update = std::uintptr_t (__fastcall *)(void *, float);
@@ -169,10 +199,40 @@ int FDKSS_CALL update_info(void *, const char *, char *out, size_t capacity) {
 int FDKSS_CALL capability_info(void *, const char *, char *out, size_t capacity) {
     // Registration scope; each operation retains its own live availability guards.
     const int count = std::snprintf(out, capacity,
-        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s}",
+        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s,\"application_state\":%s,\"application_viewport\":%s}",
         profile->source(), profile->sky_extensions() ? "true" : "false",
-        profile->sky_extensions() ? "true" : "false", profile->sky_extensions() ? "true" : "false");
+        profile->sky_extensions() ? "true" : "false", profile->sky_extensions() ? "true" : "false",
+        application_state::select(profile->sha256) ? "true" : "false",
+        application_viewport::select(profile->sha256) ? "true" : "false");
     return count < 0 || static_cast<size_t>(count) >= capacity;
+}
+int FDKSS_CALL application_viewport_copy(void *, const fdkss_value *, size_t count,
+    fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
+    application_viewport::Rectangle rectangle{}; bool available = false;
+    const auto *binding = application_viewport::select(profile->sha256);
+    if (count || !emit || !binding || !application_viewport::copy(reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)), owner.load(), *binding, rectangle, available)) {
+        std::snprintf(error, capacity, "application viewport requires no arguments and verified owner/build/body/storage/rectangle context");
+        return 1;
+    }
+    fdkss_value value{};
+    if (!available) { value.type = FDKSS_NIL; return emit(sink, &value); }
+    for (const auto word : {rectangle.x, rectangle.y, rectangle.width, rectangle.height}) {
+        value.type = FDKSS_INTEGER; value.integer = word;
+        if (emit(sink, &value)) return 1;
+    }
+    return 0;
+}
+int FDKSS_CALL application_state_copy(void *, const fdkss_value *, size_t count,
+    fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
+    std::int32_t id = -1; bool available = false;
+    const auto *binding = application_state::select(profile->sha256);
+    if (count || !emit || !binding || !application_state::copy(reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)), owner.load(), *binding, id, available)) {
+        std::snprintf(error, capacity, "application state requires no arguments and the verified owner/build/body/storage context"); return 1;
+    }
+    fdkss_value value{};
+    value.type = available ? FDKSS_INTEGER : FDKSS_NIL;
+    value.integer = id;
+    return emit(sink, &value);
 }
 int FDKSS_CALL inspect_framework(void *, const char *, char *out, size_t capacity) {
     return profile->second_sky() ? sky2::describe("framework", out, capacity) : sky1::describe("framework", out, capacity);
@@ -367,6 +427,10 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 fdkss_register_native(runtime, "game.build_sha256", build_hash, nullptr);
                 fdkss_register_native(runtime, "game.update_info", update_info, nullptr);
                 fdkss_register_native(runtime, "game.capabilities", capability_info, nullptr);
+                if (application_state::select(profile->sha256))
+                    fdkss_register_typed_native(runtime, "engine.application_state", application_state_copy, nullptr);
+                if (application_viewport::select(profile->sha256))
+                    fdkss_register_typed_native(runtime, "engine.application_viewport", application_viewport_copy, nullptr);
                 fdkss_register_native(runtime, "game.mod_names", mod_names, nullptr);
                 fdkss_register_native(runtime, "game.mod_directory", mod_directory, nullptr);
                 fdkss_register_native(runtime, "game.request_reload", request_reload, nullptr);

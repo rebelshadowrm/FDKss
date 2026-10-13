@@ -2,8 +2,10 @@
 
 The object, battle, property and native hook APIs in this guide are supported by
 the pinned Sky adapters. Original and Proud Nordics currently provide the core mod platform
-only; these engine APIs are unavailable there. Inspect `game.capabilities` before
-selecting an engine-dependent path in a mod shared across games.
+ only; these engine APIs are unavailable there. Inspect `game.capabilities` before
+selecting an engine-dependent path in a mod shared across games. Original Nordics
+also has a separate [copied application-state API](application-state.md), which
+does not enable the object APIs below.
 
 ## Current roots and scene Actors
 

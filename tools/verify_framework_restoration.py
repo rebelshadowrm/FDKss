@@ -17,6 +17,22 @@ BODY_HASH = 'f1529e1c8e4c6bb3344f90069fa3a07e782eb9cdabac1b19150863d633de750e'
 FRAME_RVA, ROOT_RVA, TABLE_RVA, OWNER_RVA = 0x761520, 0xe26950, 0xb70230, 0xe260f8
 
 PROFILES = {
+    'kyoto_xanadu.exe': dict(sha256='3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610',
+                    body_hash='a46da0cb4a54cf7f2a73ef6d64e55262d9e27e3274b2ad8233f45d3d03db1dee',
+                    body_name='kyoto_frame_body', body_bytes=1075, image_size=0xc01000,
+                    frame=0x4f7f10, root=0xb6dd80, table=0xa3bd38, owner=0xb6b048, delta=0x38),
+    'kai.exe': dict(sha256='d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b',
+                    body_hash='033c337d50a80669cb05905d7a15e7ac76330f4308befa5ab513fb5a55007a7d',
+                    body_name='horizon_frame_body', body_bytes=765, image_size=0xe71000,
+                    frame=0x6717b0, root=0xd61418, table=0xb67c50, owner=0xd6135c, delta=0x40),
+    'kuro2.exe': dict(sha256='2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27',
+                    body_hash='bdea937c82374bb0d666f4236f2551e5dbc33da100d01de97146c385e6b1e1ee',
+                    body_name='daybreak2_frame_body', body_bytes=1477, image_size=0xb0e000,
+                    frame=0x586e30, root=0xa7ebf0, table=0x93e978, owner=0xa7eaa0),
+    'kuro.exe': dict(sha256='089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a',
+                    body_hash='7f1f26c2993b395d98e25c02718c0c209d55d56b168b6bacd7a248682e1af0e3',
+                    body_name='daybreak1_frame_body', body_bytes=1346, image_size=0x98e000,
+                    frame=0x3ffdb0, root=0x90edf0, table=0x7dd8a8, owner=0x90ec38),
     'ysx_pn.exe': dict(sha256=PN_HASH, body_hash=BODY_HASH, body_name='pn_frame_body',
                        body_bytes=971, image_size=0xf06000, frame=FRAME_RVA,
                        root=ROOT_RVA, table=TABLE_RVA, owner=OWNER_RVA),
