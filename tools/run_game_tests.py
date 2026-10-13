@@ -390,7 +390,7 @@ def main():
         print(Path(__file__).with_name('game_test_profiles.json').read_text()); return 0
     try:
         profile = select_profile(args.game, args.scenario_name)
-        if args.isolate_saves and args.scenario_name != 'core-lifecycle': raise ValueError('Save isolation currently requires core-lifecycle')
+        if args.isolate_saves and args.scenario_name not in ('core-lifecycle','saved-field'): raise ValueError('Save isolation requires an implemented scenario')
         if args.with_application_state and (args.game not in ('ysx', 'ysxpn', 'daybreak1', 'daybreak2', 'kyoto', 'horizon') or args.scenario_name != 'core-lifecycle'):
             raise ValueError('Application-state validation requires a supported copied-state core profile')
         if args.with_diagnostics and args.scenario_name != 'core-lifecycle': raise ValueError('Diagnostics validation requires core-lifecycle')
