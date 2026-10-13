@@ -5,14 +5,13 @@ Xanadu** and **Beyond the Horizon** builds support
 `fdk.application_state_snapshot()`. It returns a new `{state_id = integer}`
 table, or `nil` according to the profile's unavailable/sentinel rules.
 Check the `application_state` boolean in `game.capabilities` first. Other game
-profiles (both Sky builds) currently leave this operation unavailable. Proud Nordics has separately
-pinned state publishers and fresh-process startup/reload comparisons. Its loaded
-gameplay/menu interpretation has not yet been accepted; do not transfer labels
-from original Nordics.
+profiles (both Sky builds) currently leave this operation unavailable. Proud
+Nordics has separately pinned state publishers and independent loaded-game
+comparisons; the accepted labels below are verified for each Ys executable.
 
 | Build family | Copied word and bounds | Accepted live scope |
 | --- | --- | --- |
-| Both Ys builds | Deque state ID; twelve callback slots | Startup/reload; original Nordics also known-save/Main-menu transitions |
+| Both Ys builds | Deque state ID; twelve callback slots | Startup/reload and independently verified loaded Adamas/Main transitions |
 | Daybreak I | Last-transitioned ID; eight slots, four inline positions | Two fresh-process startup/reload comparisons |
 | Daybreak II | Last-transitioned ID; six slots, four inline positions | Two fresh-process startup/reload comparisons |
 | Kyoto | Tracked ID refreshed during pre-update; six slots, sixteen positions | Two fresh-process startup/reload comparisons |
@@ -56,6 +55,14 @@ tested Adamas deck fixture, opening Main changed `4 → 5`, and closing it chang
 `4` does **not** prove playable readiness, and this API is **not** a safe-save-load
 predicate. Short transitions may be missed by polling. No native load routine,
 startup skipping, scene lifetime or Actor functionality is accepted here.
+
+Proud Nordics separately passed loaded Adamas/Main transitions `4 → 5 → 4`,
+with API values bracketed by independent memory reads, reload lifecycle stops,
+frame restoration and unchanged original saves. The `MenuAwareReload` example
+uses explicit hash-to-Main-ID profiles to defer a requested mod reload while
+outside Main. Evaluate `return menu_reload_request()` in that mod through the
+console, then open Main normally. Installation alone requests no reload.
+This is a mod policy, not permission to call arbitrary natives inside menus.
 
 The `ApplicationStateObserver` example records copied state transitions and
 explicitly reports unavailable profiles. It can support mod policies that suspend
