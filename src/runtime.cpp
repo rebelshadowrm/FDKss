@@ -521,6 +521,12 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                    width<=65535 and height<=65535,'invalid application viewport')
             return {x=x,y=y,width=width,height=height}
         end
+        function fdk.scene_load_snapshot(...)
+            assert(select('#',...)==0,'scene_load_snapshot expects no arguments')
+            local sequence,path,succeeded=fdk.invoke('engine.scene_load')
+            if sequence==nil then return nil end
+            return {sequence=sequence,path=path,succeeded=succeeded}
+        end
         function fdk.application_timing_snapshot(...)
             assert(select('#',...)==0,'application_timing_snapshot expects no arguments')
             local count,delta,fps=fdk.invoke('engine.application_timing')

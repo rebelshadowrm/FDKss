@@ -77,3 +77,8 @@ reload/unload and detach cleanup apply. `fdk.script_wait(seconds, quantum)` runs
 an isolated private-timer wait with duration 0..30 seconds; it does not perform
 Actor-bound gameplay. Arbitrary script invocation, real Actor-context action/wait
 jobs and the original source-language compiler are not implemented.
+
+
+Pinned original Nordics additionally provides [copied scene-load completions](scene-loads.md).
+These owned path/result observations retain no Scene/Actor reference and do not
+approve arbitrary native loading or generic gameplay readiness.

@@ -2,6 +2,8 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
+import re
 import shutil
 from pathlib import Path
 import sys
@@ -71,6 +73,12 @@ class Runner(SkyRunner):
         return ('tools/console.py', 'tools/verify_framework_restoration.py', 'src/windows/framework_profiles.h')
 
     def preflight(self):
+        if getattr(self.args,'with_scene_loads',False):
+            settings=Path(os.environ['LOCALAPPDATA'])/'Falcom/YsX/settings.yaml'
+            text=settings.read_text(encoding='utf8')
+            coop=re.findall(r'^  coop_enable:\s*(\S+)\s*$',text,re.MULTILINE)
+            if coop!=['false']: raise ValueError('Original Nordics baseline requires verified co-op disabled configuration')
+            self.result['baseline_coop']=dict(enabled=False,settings_sha256=digest(settings))
         if getattr(self.args, 'resume_latest', False):
             if not getattr(self.args, 'isolate_saves', False):
                 raise ValueError('Resume testing requires save isolation')
@@ -109,6 +117,8 @@ class Runner(SkyRunner):
             shutil.copytree(self.repo/'examples/Mods/RuntimeDiagnostics', self.stage/'Mods/RuntimeDiagnostics')
         if getattr(self.args, 'with_application_state', False):
             shutil.copytree(self.repo/'examples/Mods/ApplicationStateObserver', self.stage/'Mods/ApplicationStateObserver')
+        if getattr(self.args, 'with_scene_loads', False):
+            shutil.copytree(self.repo/'examples/Mods/SceneLoadJournal', self.stage/'Mods/SceneLoadJournal')
         if getattr(self.args,'native_clock',None):
             shutil.copytree(self.repo/'examples/Mods/NativeClock',self.stage/'Mods/NativeClock')
             native=self.stage/'Mods/NativeClock/Native'; native.mkdir(exist_ok=True)
@@ -292,13 +302,41 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
         if b['updates']['count'] <= a['updates']['count'] or b['probe']['updates'] <= a['probe']['updates'] or b['updates']['thread'] != a['updates']['thread']:
             raise AssertionError('Owner updates did not advance stably')
         self.result['samples'] = samples
+        if getattr(self.args, 'with_scene_loads', False): self.scene_load_sample()
         if getattr(self.args, 'with_application_state', False): self.application_state_sample()
         self.write_probe()
         # One mutation; timeout never permits replay. Reconcile using generation evidence.
         self.run_command([self.injector, self.backend.child.pid, self.dll, '--reload'], limit=18)
         self.ready_probe()
+        if getattr(self.args, 'with_scene_loads', False): self.scene_load_sample()
         if getattr(self.args, 'with_application_state', False): self.application_state_sample()
         self.result['assertions'] = ['pinned-build', 'independent-framework-owner', 'profile-capability-boundaries', 'advancing-owner-updates', 'start-and-owned-timer', 'reload-new-generation']
+        if getattr(self.args,'with_scene_loads',False): self.result['assertions'].append('known-save-native-scene-load-copy-and-Lua-journal')
+
+    def scene_load_sample(self):
+        from scene_loads import capture
+        expected=self.args.expected_scene_path
+        def observation():
+            raw=self.query("local s=fdk.scene_load_snapshot(); return s and ('{\"sequence\":'..s.sequence..',\"path\":'..string.format('%q',s.path)..',\"succeeded\":'..tostring(s.succeeded)..'}') or 'null'")
+            value=json.loads(raw)
+            if not value or value['path']!=expected or not value['succeeded']: return None
+            before=capture(self.backend.child.pid,self.profile)
+            journal=json.loads(self.query('return scene_load_journal_status()','SceneLoadJournal'))
+            after=capture(self.backend.child.pid,self.profile)
+            if before!=after or after['path']!=value['path']: return None
+            if not journal or journal['path']!=value['path'] or journal['sequence']!=value['sequence'] or not journal['succeeded']: return None
+            state=self.application_state_sample()
+            if state!=dict(state_id=4):
+                self.observe('known-scene-loaded-initialization-in-progress',dict(state=state,path=value['path']))
+                return None
+            return dict(api=value,independent=after,journal=journal)
+        value=self.poll(observation,lambda s:s is not None,40)
+        if self.query("return tostring(not pcall(fdk.scene_load_snapshot,1) and not pcall(fdk.invoke,'engine.scene_load',1))")!='true':
+            raise AssertionError('Scene load arguments accepted')
+        if self.query("local a=fdk.scene_load_snapshot(); local path=a.path; a.path='changed copied table'; return tostring(fdk.scene_load_snapshot().path==path)")!='true':
+            raise AssertionError('Lua table mutation changed scene observation')
+        self.result.setdefault('scene_load_samples',[]).append(value)
+        self.observe('known-save-native-scene-copy-verified',value)
 
     def application_state_sample(self):
         from application_state import capture, compare, ObservationTransition
@@ -359,6 +397,10 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
                         if logs.count('INTEGRATION|' + event + '|' + token) != 1:
                             raise AssertionError('Lifecycle log missing/duplicated ' + event + ' ' + token)
                 self.result['cleanup']['lifecycle_stopped_once_per_generation'] = True
+                if getattr(self.args,'with_scene_loads',False):
+                    if logs.count('SceneLoadJournal stopped')!=len(self.generations):
+                        raise AssertionError('Scene journal lifecycle mismatch')
+                    self.result['cleanup']['scene_load_journal_stopped']=True
                 if getattr(self.args, 'with_diagnostics', False):
                     for event in ('start', 'stop'):
                         if logs.count('RuntimeDiagnostics '+event+' '+self.profile['sha256']) != len(self.generations):
@@ -402,6 +444,8 @@ def main():
     parser.add_argument('--isolate-saves', action='store_true', help='Run against copied save files and restore the protected original directory after exit')
     parser.add_argument('--resume-latest', action='store_true', help='Use the pinned built-in resume switch; requires isolated saves and separate gameplay assertions')
     parser.add_argument('--save-fixture', type=Path, help='Copy this private save directory instead of the original inventory; isolated core-lifecycle only')
+    parser.add_argument('--with-scene-loads',action='store_true',help='Validate original Nordics copied scene-load path and real Lua journal against native memory')
+    parser.add_argument('--expected-scene-path',help='Exact native scene path belonging to the private known save fixture')
     parser.add_argument('--native-clock',type=Path,help='Built NativeClock main.dll to validate in the isolated core stage')
     args = parser.parse_args()
     if args.with_inspector and (args.game not in ('ysx','ysxpn','daybreak1','daybreak2','kyoto','horizon') or not args.with_diagnostics or args.scenario_name!='core-lifecycle'):
@@ -412,6 +456,8 @@ def main():
         print(Path(__file__).with_name('game_test_profiles.json').read_text()); return 0
     try:
         profile = select_profile(args.game, args.scenario_name)
+        if args.with_scene_loads and (args.game!='ysx' or args.scenario_name!='core-lifecycle' or not args.resume_latest or not args.isolate_saves or not args.save_fixture or not args.expected_scene_path or not args.with_application_state):
+            raise ValueError('Scene-load acceptance requires original Ys core, resume, isolated fixture, exact expected path and application-state comparison')
         if args.isolate_saves and args.scenario_name not in ('core-lifecycle','saved-field'): raise ValueError('Save isolation requires an implemented scenario')
         if args.with_application_state and (args.game not in ('ysx', 'ysxpn', 'daybreak1', 'daybreak2', 'kyoto', 'horizon') or args.scenario_name != 'core-lifecycle'):
             raise ValueError('Application-state validation requires a supported copied-state core profile')

@@ -93,6 +93,9 @@ empty, and original hooks, configuration and saves were restored. Continue using
 its exact private `saved-field` fixture contract. Receipt timestamps characterize
 observations; no measured duration becomes a readiness threshold.
 
+Original Nordics additionally accepts its copied known-save native scene path
+through `--with-scene-loads`; see [scene-load observations](scene-loads.md).
+
 Seven pinned executables contain the reported argument (`-resume_latest` on
 Sky1/2; `-latest` on Ys X/Proud, Daybreak I/II and Horizon). This is discovery
 rather than loaded-gameplay acceptance outside Sky2. Kyoto's pinned executable
@@ -107,7 +110,7 @@ archives test writes and restores originals after owned-process exit. Keep only
 the intended gameplay fixture and necessary system data in that directory;
 selection of the latest save remains game-specific. No save repair is performed.
 
-Original Nordics provides an existing `General.skip_intro` configuration option
+Original Nordics provides an existing `UserInterface.skip_intro` configuration option
 and `Coop.coop_enable`; investigate the former separately from resume and keep
 the latter false for baseline tests. Neither option approves a custom hook or a
 native load ABI. A direct native load operation remains unsupported.

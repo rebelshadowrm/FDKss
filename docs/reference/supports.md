@@ -37,3 +37,8 @@ attacker. Action games may need boundaries different from command battles.
 See [direction](direction.md) for staged delivery and [features](features.md) for
 broader modding limitations. Complete shared-service combat logging has not been
 accepted for any game yet.
+
+
+Pinned original Nordics additionally provides [copied scene-load completions](scene-loads.md).
+These owned path/result observations retain no Scene/Actor reference and do not
+approve arbitrary native loading or generic gameplay readiness.

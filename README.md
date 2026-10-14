@@ -132,3 +132,8 @@ The [UE4SS documentation](https://docs.ue4ss.com/) supplies the comparison workf
 its implementation targets Unreal Engine, not FDK. Lua embedding follows the
 [Lua 5.4 manual](https://www.lua.org/manual/5.4/manual.html). Native interfaces are
 specified in [api.h](include/fdkss/api.h) and [plugin.h](include/fdkss/plugin.h).
+
+
+Pinned original Nordics additionally provides [copied scene-load completions](docs/reference/scene-loads.md).
+These owned path/result observations retain no Scene/Actor reference and do not
+approve arbitrary native loading or generic gameplay readiness.

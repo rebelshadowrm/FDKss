@@ -36,6 +36,7 @@
     "kyoto_application_state_originals.json": "f9da25bdfe3e0228df12082445d4ad8224f8bdff1ce2223c7c19fb1c3ac55c3e",
     "horizon_application_state_originals.json": "634ca9505176a5c06e2224421bdb8249a359c5d8a057fd7cf292aa95749370fc",
     "kyoto_viewport_originals.json": "c69e141315a118e4d79e8c80d237e408fb4ced481248ac55efb108dbf7fd5953",
-    "ysx_application_timing_originals.json": "1b6cc28b3db5b66e241c2c763586d1c1567747161e3f5320d2752dfcbb394388"
+    "ysx_application_timing_originals.json": "1b6cc28b3db5b66e241c2c763586d1c1567747161e3f5320d2752dfcbb394388",
+    "ysx_scene_load_originals.json": "7960cf5b09fcadedd1890f41b0a2de7f24f812b86d5e799080f1bab79aa31c94"
   }
 }

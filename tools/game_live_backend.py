@@ -101,6 +101,11 @@ class Backend(SkyBackend):
                         entry_jump=body[0]==0xe9,original_tail_matches=body[5:]==expected[5:],body_bytes=len(body))
 
     def close(self,timeout):
+        if self.profile['id']=='ysx' and self.child is not None and self.child.poll() is None:
+            self.guard()
+            with ProfileProcess(self.child.pid,self.profile) as p:
+                if hashlib.sha256(p.read(p.base+0x2fe310,241)).hexdigest()!='ccbe9ec67cdf474d579f483c8f604ea5e3691a2b0e42ef9ef92d1f320a27f578':
+                    raise RuntimeError('Scene loader original body not restored; owned process preserved for recovery')
         result=super().close(timeout)
         if self.child is not None and self.child.returncode!=0:raise RuntimeError('Owned process exited with code '+str(self.child.returncode))
         return result

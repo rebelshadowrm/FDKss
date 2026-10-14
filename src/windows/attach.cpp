@@ -4,6 +4,7 @@
 #include "application_state.h"
 #include "application_viewport.h"
 #include "application_timing.h"
+#include "scene_loads.h"
 #include "actor_hooks.h"
 #include "placement_hooks.h"
 #include "resource_hooks.h"
@@ -200,13 +201,26 @@ int FDKSS_CALL update_info(void *, const char *, char *out, size_t capacity) {
 int FDKSS_CALL capability_info(void *, const char *, char *out, size_t capacity) {
     // Registration scope; each operation retains its own live availability guards.
     const int count = std::snprintf(out, capacity,
-        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s,\"application_state\":%s,\"application_viewport\":%s,\"application_timing\":%s}",
+        "{\"update_source\":\"%s\",\"engine_properties\":%s,\"actor_api\":%s,\"vm_api\":%s,\"application_state\":%s,\"application_viewport\":%s,\"application_timing\":%s,\"scene_loads\":%s}",
         profile->source(), profile->sky_extensions() ? "true" : "false",
         profile->sky_extensions() ? "true" : "false", profile->sky_extensions() ? "true" : "false",
         application_state::select(profile->sha256) ? "true" : "false",
         application_viewport::select(profile->sha256) ? "true" : "false",
-        application_timing::select(profile->sha256) ? "true" : "false");
+        application_timing::select(profile->sha256) ? "true" : "false",
+        scene_loads::enabled.load() ? "true" : "false");
     return count < 0 || static_cast<size_t>(count) >= capacity;
+}
+int FDKSS_CALL scene_load_copy(void *,const fdkss_value *,size_t count,
+    fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
+    scene_loads::Snapshot copy{};
+    if(count || !emit || !scene_loads::snapshot(reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)),owner.load(),profile->sha256,copy)) {
+        std::snprintf(error,capacity,"scene load snapshot requires verified owner/build/hook and no arguments");return 1;
+    }
+    fdkss_value v{};
+    if(!copy.sequence) {v.type=FDKSS_NIL;return emit(sink,&v);}
+    v.type=FDKSS_INTEGER;v.integer=copy.sequence;if(emit(sink,&v))return 1;
+    v.type=FDKSS_STRING;v.string=copy.name.data();v.string_size=std::strlen(v.string);if(emit(sink,&v))return 1;
+    v.type=FDKSS_BOOLEAN;v.boolean=copy.succeeded;return emit(sink,&v);
 }
 int FDKSS_CALL application_timing_copy(void *,const fdkss_value *,size_t count,
     fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
@@ -353,6 +367,7 @@ void reload_mods() {
         logger(nullptr, "FDKss", content_overlay::error().c_str());
 }
 bool stop_scripts() {
+    if(!scene_loads::stop()) {logger(nullptr,"FDKss","Scene load hook restoration refused");return false;}
     if (profile->sky_extensions()) sky1_scripts::stop_jobs();
     if (profile->sky_extensions() && !program_lifetimes::stop()) {
         logger(nullptr, "FDKss", "Script descriptor hook still active; retry stop/detach"); return false;
@@ -436,6 +451,7 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 static_cast<unsigned long>(thread), profile->source());
             logger(nullptr, "FDKss", thread_message);
             const auto root = utf8(mods_directory);
+            scene_loads::start(reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)),owner.load(),profile->sha256);
             if (fdkss_create(root.c_str(), logger, nullptr, &runtime) == FDKSS_OK) {
                 fdkss_register_native(runtime, "game.name", game_name, nullptr);
                 fdkss_register_native(runtime, "game.build_sha256", build_hash, nullptr);
@@ -447,6 +463,7 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     fdkss_register_typed_native(runtime, "engine.application_viewport", application_viewport_copy, nullptr);
                 if (application_timing::select(profile->sha256))
                     fdkss_register_typed_native(runtime,"engine.application_timing",application_timing_copy,nullptr);
+                if(scene_loads::enabled.load()) fdkss_register_typed_native(runtime,"engine.scene_load",scene_load_copy,nullptr);
                 fdkss_register_native(runtime, "game.mod_names", mod_names, nullptr);
                 fdkss_register_native(runtime, "game.mod_directory", mod_directory, nullptr);
                 fdkss_register_native(runtime, "game.request_reload", request_reload, nullptr);

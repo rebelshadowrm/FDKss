@@ -29,3 +29,8 @@ Pure asynchronous calls and private timer waits exist. They do not supply a
 verified Actor-bound gameplay job. Constructor notifications do not create an
 engine-owned object. Diagnostic addresses and catalog signatures do not approve
 invocation. Non-atomic copied data does not establish persistent object identity.
+
+
+Pinned original Nordics additionally provides [copied scene-load completions](scene-loads.md).
+These owned path/result observations retain no Scene/Actor reference and do not
+approve arbitrary native loading or generic gameplay readiness.
