@@ -42,6 +42,51 @@ class CoreFake(fixtures.Fake):
 
 
 class SharedTests(unittest.TestCase):
+    def test_resume_refuses_without_isolation_or_verified_switch(self):
+        fixture=fixtures.IntegrationTests(); fixture.setUp(); self.addCleanup(fixture.doCleanups)
+        fixture.args.scenario_name='core-lifecycle'; fixture.args.resume_latest=True
+        profile=shared.select_profile('ysx','core-lifecycle')
+        runner=shared.Runner(fixture.args,fixture.fake,profile,fixture.fake.command)
+        with self.assertRaisesRegex(ValueError,'requires save isolation'): runner.preflight()
+        fixture.args.isolate_saves=True
+        runner.profile=shared.select_profile('kyoto','core-lifecycle')
+        with self.assertRaisesRegex(ValueError,'not verified'): runner.preflight()
+        self.assertFalse(runner.output_created)
+
+    def test_resume_bypasses_navigation_but_requires_loaded_state(self):
+        fixture=fixtures.IntegrationTests(); fixture.setUp(); self.addCleanup(fixture.doCleanups)
+        fixture.args.resume_latest=True
+        runner=sky.Runner(fixture.args,fixture.fake,fixture.fake.command)
+        loaded=dict(scene=dict(available=True),player=dict(available=True))
+        with patch.object(runner,'state',return_value=loaded), patch.object(runner,'check_samples') as checks, \
+             patch.object(sky.time,'sleep') as sleep:
+            runner.load()
+        self.assertEqual(runner.result['inputs_sent'],[])
+        sleep.assert_not_called(); checks.assert_called_once()
+
+    def test_separate_fixture_restores_original_and_archives_writes(self):
+        import tempfile
+        from game_test_saves import SaveIsolation
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/'original'; fixture=Path(directory)/'fixture'; output=Path(directory)/'output'
+            for p in (root,fixture,output): p.mkdir()
+            (root/'save').write_bytes(b'original')
+            (fixture/'save').write_bytes(b'known copied fixture')
+            isolation=SaveIsolation(root,output,fixture); isolation.activate()
+            self.assertEqual((root/'save').read_bytes(),b'known copied fixture')
+            (root/'save').write_bytes(b'test autosave')
+            isolation.restore()
+            self.assertEqual((root/'save').read_bytes(),b'original')
+            self.assertEqual((fixture/'save').read_bytes(),b'known copied fixture')
+            self.assertEqual((output/'generated-saves/save').read_bytes(),b'test autosave')
+
+    def test_fixture_output_overlap_refuses(self):
+        import tempfile
+        from game_test_saves import SaveIsolation
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/'original'; root.mkdir(); (root/'save').write_bytes(b'original')
+            with self.assertRaises(ValueError): SaveIsolation(root,root/'output',root)
+
     def test_saved_field_isolation_preserves_original_bytes(self):
         fixture=fixtures.IntegrationTests();fixture.setUp();self.addCleanup(fixture.doCleanups)
         fixture.args.scenario_name='saved-field';fixture.args.isolate_saves=True

@@ -71,6 +71,22 @@ class Runner(SkyRunner):
         return ('tools/console.py', 'tools/verify_framework_restoration.py', 'src/windows/framework_profiles.h')
 
     def preflight(self):
+        if getattr(self.args, 'resume_latest', False):
+            if not getattr(self.args, 'isolate_saves', False):
+                raise ValueError('Resume testing requires save isolation')
+            resume = self.profile.get('resume_latest', {})
+            flag = resume.get('argument')
+            if not resume.get('pinned_string_verified') or flag not in ('-latest', '-resume_latest'):
+                raise ValueError('Resume switch not verified in the pinned executable')
+            if (flag.encode('ascii')+b'\0') not in Path(self.args.executable).read_bytes():
+                raise ValueError('Pinned resume switch absent')
+            self.backend.launch_arguments = [flag]
+            self.result['launch_arguments'] = [flag]
+            self.result['optimizations']['builtin_resume'] = dict(argument=flag, gameplay_verified=False,
+                scope='Built-in startup request; scenario assertions separately establish loaded gameplay')
+        fixture = getattr(self.args, 'save_fixture', None)
+        if fixture is not None and (not getattr(self.args, 'isolate_saves', False) or self.args.scenario_name != 'core-lifecycle'):
+            raise ValueError('Separate fixture requires isolated core-lifecycle; saved-field retains its exact inventory contract')
         if self.args.scenario_name == 'saved-field':
             super().preflight()
             if getattr(self.args,'isolate_saves',False):
@@ -103,8 +119,9 @@ class Runner(SkyRunner):
             from sky2_live_backend import running
             if running(self.profile['executable']): raise ValueError('Existing game prevents save isolation')
             from game_test_saves import SaveIsolation
-            self.save_isolation = SaveIsolation(self.save_root, self.output)
+            self.save_isolation = SaveIsolation(self.save_root, self.output, fixture)
             self.save_isolation.activate()
+            self.result['inputs']['test_save_fixture'] = self.save_isolation.fixture_before
 
     def restore_save_isolation(self):
         if self.save_isolation is None: return
@@ -258,9 +275,12 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
 
     def load(self):
         if self.args.scenario_name == 'saved-field':
-            self.observe('save-menu-fallback-start', dict(predicate_verified=False, delay_seconds=self.scenario['title_settle_seconds'], maximum_inputs=5))
+            if not getattr(self.args, 'resume_latest', False):
+                self.observe('save-menu-fallback-start', dict(predicate_verified=False, delay_seconds=self.scenario['title_settle_seconds'], maximum_inputs=5))
             super().load()
             self.observe('known-save-state-verified', self.result['samples'])
+            if getattr(self.args, 'resume_latest', False):
+                self.result['optimizations']['builtin_resume']['gameplay_verified'] = True
             return
         samples = []
         for _ in range(2):
@@ -380,6 +400,8 @@ def main():
     parser.add_argument('--with-application-state', action='store_true', help='Compare copied state on a separately supported non-Sky build with independent memory')
     parser.add_argument('--with-application-viewport',action='store_true',help='Compare Kyoto presentation rectangle with independent memory; requires --with-application-state')
     parser.add_argument('--isolate-saves', action='store_true', help='Run against copied save files and restore the protected original directory after exit')
+    parser.add_argument('--resume-latest', action='store_true', help='Use the pinned built-in resume switch; requires isolated saves and separate gameplay assertions')
+    parser.add_argument('--save-fixture', type=Path, help='Copy this private save directory instead of the original inventory; isolated core-lifecycle only')
     parser.add_argument('--native-clock',type=Path,help='Built NativeClock main.dll to validate in the isolated core stage')
     args = parser.parse_args()
     if args.with_inspector and (args.game not in ('ysx','ysxpn','daybreak1','daybreak2','kyoto','horizon') or not args.with_diagnostics or args.scenario_name!='core-lifecycle'):

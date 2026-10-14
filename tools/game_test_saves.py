@@ -11,7 +11,7 @@ from run_sky2_integration import inventory
 
 
 class SaveIsolation:
-    def __init__(self, root, output):
+    def __init__(self, root, output, fixture=None):
         if Path(root).is_symlink() or (hasattr(Path(root), 'is_junction') and Path(root).is_junction()):
             raise ValueError('Save directory must not be a link or junction')
         self.root, self.output = Path(root).resolve(), Path(output).resolve()
@@ -22,18 +22,27 @@ class SaveIsolation:
         self.copy = self.root.with_name('.fdkss-'+token+'.copy')
         self.generated = self.root.with_name('.fdkss-'+token+'.generated')
         self.before = inventory(self.root)
+        self.fixture = Path(fixture).resolve() if fixture is not None else self.root
+        if not self.fixture.is_dir() or self.fixture == self.output or self.output in self.fixture.parents or self.fixture in self.output.parents:
+            raise ValueError('Fixture must be an existing directory outside the output')
+        if any(p.is_symlink() or (hasattr(p, 'is_junction') and p.is_junction()) for p in [self.fixture, *self.fixture.rglob('*')]):
+            raise ValueError('Save fixture must not contain links or junctions')
+        self.fixture_before = inventory(self.fixture)
+        if not self.fixture_before:
+            raise ValueError('Empty save fixture')
         self.moved_original = self.activated = False
         self.journal = self.output/'save-isolation.json'
 
     def record(self, state):
         self.journal.write_text(json.dumps(dict(state=state, root=str(self.root),
             original=str(self.original), copy=str(self.copy), generated=str(self.generated),
-            original_inventory=self.before), indent=2)+'\n', encoding='utf8')
+            original_inventory=self.before, fixture=str(self.fixture),
+            fixture_inventory=self.fixture_before), indent=2)+'\n', encoding='utf8')
 
     def activate(self):
         self.record('preparing')
-        shutil.copytree(self.root, self.copy)
-        if inventory(self.copy) != self.before or inventory(self.root) != self.before:
+        shutil.copytree(self.fixture, self.copy)
+        if inventory(self.copy) != self.fixture_before or inventory(self.fixture) != self.fixture_before or inventory(self.root) != self.before:
             raise ValueError('Original save inventory changed before isolation')
         self.root.rename(self.original)
         self.moved_original = True

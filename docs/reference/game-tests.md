@@ -83,6 +83,35 @@ DLLs and unrelated mods are never overwritten. No saves are distributed or
 modified. All receipts, logs, backups and original-code manifests remain private.
 Public tests are synthetic and never launch games.
 
+## Built-in resume launch
+
+`--resume-latest --isolate-saves` opts into a game's built-in startup request.
+The default launch is unchanged. Sky2's pinned `-resume_latest` path passed two
+fresh known-save runs with no navigation inputs or title delay: map/player
+identities and coordinates matched independent memory, the field roster was
+empty, and original hooks, configuration and saves were restored. Continue using
+its exact private `saved-field` fixture contract. Receipt timestamps characterize
+observations; no measured duration becomes a readiness threshold.
+
+Seven pinned executables contain the reported argument (`-resume_latest` on
+Sky1/2; `-latest` on Ys X/Proud, Daybreak I/II and Horizon). This is discovery
+rather than loaded-gameplay acceptance outside Sky2. Kyoto's pinned executable
+has neither reported string and this option refuses there pending parser evidence.
+The registry records these distinctions. A core scenario using resume still
+asserts only core functionality; it never claims a loaded field from a state ID.
+
+For isolated core experiments, `--save-fixture '<private directory>'` selects an
+explicit complete copied save directory instead of copying the original inventory.
+The runner records its file hashes, protects the original directory by rename,
+archives test writes and restores originals after owned-process exit. Keep only
+the intended gameplay fixture and necessary system data in that directory;
+selection of the latest save remains game-specific. No save repair is performed.
+
+Original Nordics provides an existing `General.skip_intro` configuration option
+and `Coop.coop_enable`; investigate the former separately from resume and keep
+the latter false for baseline tests. Neither option approves a custom hook or a
+native load ABI. A direct native load operation remains unsupported.
+
 ## Startup evidence and independent capabilities
 
 Each phase records UTC start/end and duration. `startup_transitions` records UTC,

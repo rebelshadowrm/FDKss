@@ -209,20 +209,22 @@ class Runner:
 
     def load(self):
         self.backend.focus()
-        time.sleep(min(self.scenario['title_settle_seconds'], self.remaining()))  # Calibrated logo/title wait, not proof of menu readiness.
-        baseline = self.state()
-        if baseline['scene'].get('available') or baseline['player'].get('available'):
-            raise AssertionError("Fresh title process unexpectedly has gameplay state")
-        self.result['title_state'] = baseline
         self.result['inputs_sent'] = []
-        # Fresh calibration: Continue -> New Game+ -> Load -> first autosave -> Yes.
-        # No native save/menu control has an accepted contract. These inputs are scoped
-        # to the pinned executable, settings and complete save inventory above.
-        for label, vk in [('select-new-game-plus', 83), ('select-load', 83), ('open-load', 13), ('select-first-autosave', 13), ('confirm-load', 13)]:
-            self.remaining()
-            self.backend.key(vk, 80)
-            self.result['inputs_sent'].append(dict(label=label, vk=vk, held_ms=80))
-            time.sleep(min(.7, self.remaining()))
+        if not getattr(self.args, 'resume_latest', False):
+            time.sleep(min(self.scenario['title_settle_seconds'], self.remaining()))  # Calibrated logo/title wait, not proof of menu readiness.
+            baseline = self.state()
+            if baseline['scene'].get('available') or baseline['player'].get('available'):
+                raise AssertionError("Fresh title process unexpectedly has gameplay state")
+            self.result['title_state'] = baseline
+            self.result['inputs_sent'] = []
+            # Fresh calibration: Continue -> New Game+ -> Load -> first autosave -> Yes.
+            # No native save/menu control has an accepted contract. These inputs are scoped
+            # to the pinned executable, settings and complete save inventory above.
+            for label, vk in [('select-new-game-plus', 83), ('select-load', 83), ('open-load', 13), ('select-first-autosave', 13), ('confirm-load', 13)]:
+                self.remaining()
+                self.backend.key(vk, 80)
+                self.result['inputs_sent'].append(dict(label=label, vk=vk, held_ms=80))
+                time.sleep(min(.7, self.remaining()))
         loaded = self.poll(self.state, lambda s: s['scene'].get('available') is True and s['player'].get('available') is True, 20)
         self.result['loaded_state'] = loaded
         self.check_samples()

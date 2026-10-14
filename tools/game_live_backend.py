@@ -40,6 +40,7 @@ class Backend(SkyBackend):
         super().__init__(executable)
         self.profile = profile
         self.repo_root = Path(repo_root)
+        self.launch_arguments = []
 
     def launch(self):
         if C.WinDLL('shell32').IsUserAnAdmin(): raise RuntimeError('Run the orchestrator unelevated')
@@ -47,7 +48,7 @@ class Backend(SkyBackend):
             raise RuntimeError('Existing target session: preserve it; no launch or input')
         if self.executable.name.lower()!=self.profile['executable'] or hashlib.sha256(self.executable.read_bytes()).hexdigest()!=self.profile['sha256']:
             raise ValueError('Unknown target executable before launch')
-        self.child = subprocess.Popen([str(self.executable)],cwd=self.executable.parent,env=dict(os.environ,__COMPAT_LAYER='RunAsInvoker'))
+        self.child = subprocess.Popen([str(self.executable), *self.launch_arguments],cwd=self.executable.parent,env=dict(os.environ,__COMPAT_LAYER='RunAsInvoker'))
         return self.child.pid
 
     def bind(self):
