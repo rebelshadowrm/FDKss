@@ -55,6 +55,18 @@ def unique_object(items):
     return values
 
 
+def wait_for_host(child, timeout):
+    deadline = time.monotonic_ns() + timeout * 1_000_000_000
+    while True:
+        remaining = max(0, deadline - time.monotonic_ns()) / 1_000_000_000
+        try:
+            return child.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            # The Windows process wait rounds its timeout to milliseconds.
+            if time.monotonic_ns() >= deadline:
+                raise
+
+
 def run(host, mods, commands, output, *, timeout=30):
     check_timeout(timeout)
     host = regular(Path(host)).resolve()
@@ -91,9 +103,14 @@ def run(host, mods, commands, output, *, timeout=30):
     started = time.monotonic_ns()
     with archived_commands.open('rb') as source, (output/'stdout.log').open('xb') as stdout, (output/'stderr.log').open('xb') as stderr:
         try:
-            child = subprocess.run([str(host),'--batch',str(work/'Mods')],cwd=work,stdin=source,
-                                   stdout=stdout,stderr=stderr,timeout=timeout,**options)
-            exit_code = child.returncode
+            with subprocess.Popen([str(host),'--batch',str(work/'Mods')],cwd=work,stdin=source,
+                                  stdout=stdout,stderr=stderr,**options) as child:
+                try:
+                    exit_code = wait_for_host(child, timeout)
+                except BaseException:
+                    child.kill()
+                    child.wait()
+                    raise
             if exit_code:
                 failure = 'process-exit'
         except subprocess.TimeoutExpired:

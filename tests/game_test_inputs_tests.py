@@ -9,7 +9,7 @@ from game_test_inputs import capture,verify,audit,collect,staged_mods,compare_ma
 
 class InputTests(unittest.TestCase):
     def setUp(self):
-        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name)
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.root=Path(temp.name).resolve()
         self.source=self.root/'method.py';self.source.write_bytes(b'print("synthetic")\n')
         self.files={'tools/method.py':self.source};self.output=self.root/'snapshot'
         self.env=patch('game_test_inputs.environment',return_value=dict(python='synthetic'))

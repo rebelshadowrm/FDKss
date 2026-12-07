@@ -5,15 +5,27 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from unittest.mock import Mock, patch
 
 
 TOOL = Path(__file__).resolve().parents[1]/'tools/run_lua_scenario.py'
+sys.path.insert(0, str(TOOL.parent))
+from run_lua_scenario import wait_for_host
+
 HOST = Path(sys.argv[1]).resolve()
 SCRIPT = """local clock=0
 fdk.on('update',function(delta) clock=clock+delta end)
 fdk.on('stop',function() fdk.log('fixture stopped') end)
 function elapsed() return clock end
 """
+
+
+child = Mock()
+early_timeout = subprocess.TimeoutExpired(['host'], .999)
+child.wait.side_effect = [early_timeout, 0]
+with patch('run_lua_scenario.time.monotonic_ns', side_effect=[0, 0, 999_000_000, 999_000_000]):
+    assert wait_for_host(child, 1) == 0
+assert child.wait.call_count == 2
 
 
 def invoke(*args):
@@ -57,6 +69,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert 'unexpected' not in fail_log and fail_log.count('fixture stopped')==1
 
     timeout = execute('timeout','exec Probe while true do end\n',1)
+    assert timeout.returncode == 1 and timeout.stdout and not timeout.stderr, timeout
     data = json.loads(timeout.stdout)
     assert timeout.returncode==1 and data['failure']=='timeout' and data['exit_code'] is None,timeout
     assert (folder/'timeout/stdout.log').is_file()

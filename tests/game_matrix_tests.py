@@ -108,7 +108,7 @@ class MatrixTests(unittest.TestCase):
 
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup)
-        self.root=Path(temp.name);self.manifest=self.root/'matrix.json'
+        self.root=Path(temp.name).resolve();self.manifest=self.root/'matrix.json'
         self.case=dict(id='daybreak',game='daybreak1',scenario='core-lifecycle',executable='kuro.exe',save_root='saves',
                        options=['with-diagnostics','with-state-trace'])
         self.save=self.root/'saves';self.save.mkdir()
