@@ -1,0 +1,29 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "hp-checkpoint-scenario",
+  "session": "fixture-horizon-hp-continuity",
+  "mode": "fixture",
+  "producer": "authored-hp-continuity",
+  "combatants": [
+    {"id": "leader", "name": "Practice Leader", "team": "Party"},
+    {"id": "dummy", "name": "Practice Target", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "fixture-horizon-hp-continuity", "kind": "scenario_loaded", "save": "checkpoint-test-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "fixture-horizon-hp-continuity", "kind": "field_ready", "field": {"kind": "hostile", "target": "dummy"}},
+    {"seq": 2, "session": "fixture-horizon-hp-continuity", "kind": "combat_started", "encounter": "hp-fight", "observed_at": "2026-12-02T02:00:00Z"},
+    {"seq": 3, "session": "fixture-horizon-hp-continuity", "kind": "hp_checkpoint", "encounter": "hp-fight", "point": "start", "target": "leader", "hp": 30, "observed_at": "2026-12-02T02:00:01Z"},
+    {"seq": 4, "session": "fixture-horizon-hp-continuity", "kind": "hp_checkpoint", "encounter": "hp-fight", "point": "start", "target": "dummy", "hp": 18, "observed_at": "2026-12-02T02:00:01Z"},
+    {"seq": 5, "session": "fixture-horizon-hp-continuity", "kind": "action_registered", "encounter": "hp-fight", "action": "sweep-one", "actor": "leader", "ability": "sweep", "target": "dummy", "observed_at": "2026-12-02T02:00:02Z"},
+    {"seq": 6, "session": "fixture-horizon-hp-continuity", "kind": "effect_applied", "encounter": "hp-fight", "action": "sweep-one", "effect": "sweep-first", "actor": "leader", "target": "dummy", "effect_kind": "damage", "hp_before": 18, "hp_after": 10, "observed_at": "2026-12-02T02:00:03Z"},
+    {"seq": 7, "session": "fixture-horizon-hp-continuity", "kind": "hp_effect_observed", "encounter": "hp-fight", "effect": "heal-with-unknown-source", "target": "leader", "effect_kind": "healing", "hp_before": 30, "hp_after": 34, "observed_at": "2026-12-02T02:00:04Z"},
+    {"seq": 8, "session": "fixture-horizon-hp-continuity", "kind": "hp_loss_observed", "encounter": "hp-fight", "loss": "unclassified-drop", "target": "leader", "hp_before": 34, "hp_after": 31, "observed_at": "2026-12-02T02:00:05Z"},
+    {"seq": 9, "session": "fixture-horizon-hp-continuity", "kind": "effect_applied", "encounter": "hp-fight", "action": "sweep-one", "effect": "sweep-followup", "actor": "leader", "target": "dummy", "effect_kind": "damage", "hp_before": 10, "hp_after": 3, "observed_at": "2026-12-02T02:00:06Z"},
+    {"seq": 10, "session": "fixture-horizon-hp-continuity", "kind": "hp_checkpoint", "encounter": "hp-fight", "point": "end", "target": "leader", "hp": 31, "observed_at": "2026-12-02T02:00:07Z"},
+    {"seq": 11, "session": "fixture-horizon-hp-continuity", "kind": "hp_checkpoint", "encounter": "hp-fight", "point": "end", "target": "dummy", "hp": 3, "observed_at": "2026-12-02T02:00:07Z"},
+    {"seq": 12, "session": "fixture-horizon-hp-continuity", "kind": "encounter_ended", "encounter": "hp-fight", "outcome": "escape", "observed_at": "2026-12-02T02:00:08Z"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "sky2",
+  "build_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "scenario": "control-trail",
+  "save": "qa-slot-a",
+  "scene": "training-trail",
+  "field": {"kind": "hostile", "target": "moss-beast-7"},
+  "actor": "hero-1",
+  "ability": "basic-strike",
+  "target": "moss-beast-7",
+  "outcome": "win",
+  "quartz_loadout": {
+    "char_id": 1,
+    "slots": [
+      {"item_id": 3700, "level": 2}, {"item_id": 0, "level": 1}, {"item_id": 3704, "level": 1},
+      {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}
+    ],
+    "stock": {"3700": 0, "3704": 3}
+  }
+}

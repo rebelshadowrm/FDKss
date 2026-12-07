@@ -1,0 +1,19 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "training-sweep",
+  "save": "effect-test-slot",
+  "scene": "training-road",
+  "field": {"kind": "hostile", "target": "training-target"},
+  "actor": "party-leader",
+  "ability": "sweep",
+  "target": "training-target",
+  "outcome": "win",
+  "action_effects": [
+    {"target": "training-target", "effect_kind": "damage", "count": 2, "amount": 31},
+    {"target": "secondary-target", "effect_kind": "damage", "count": 1, "amount": 0},
+    {"target": "party-leader", "effect_kind": "healing", "count": 1, "amount": 4}
+  ]
+}

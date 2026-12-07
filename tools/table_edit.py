@@ -15,6 +15,8 @@ import table_inspect as tables
 
 
 def edit(data,schemas,game,pin,document):
+    if game in tables.READ_ONLY_SCHEMA_FILES:
+        raise ValueError(f'Table editing is unavailable for the read-only {game} profile')
     if document.get('input_sha256')!=hashlib.sha256(data).hexdigest():
         raise ValueError('Edit document input identity differs from source')
     operations=document.get('edits')
@@ -111,7 +113,8 @@ def edit(data,schemas,game,pin,document):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('table',type=Path);p.add_argument('--game',choices=list(tables.PROFILES),required=True)
+    authoring_profiles = [game for game in tables.PROFILES if game not in tables.READ_ONLY_SCHEMA_FILES]
+    p.add_argument('table',type=Path);p.add_argument('--game',choices=authoring_profiles,required=True)
     p.add_argument('--edits',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--manifest',type=Path,required=True)
     a=p.parse_args()
     try:

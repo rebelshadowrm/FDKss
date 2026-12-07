@@ -1,0 +1,14 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "comparison-road",
+  "save": "qa-slot-b",
+  "scene": "training-road",
+  "field": {"kind": "movement", "actor": "runner-4", "from": "west-gate", "to": "trail-marker"},
+  "actor": "runner-4",
+  "ability": "field-strike",
+  "target": "practice-creature",
+  "outcome": "escape"
+}

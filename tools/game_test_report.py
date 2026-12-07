@@ -3,6 +3,7 @@
 Read-only consistency checks on historical evidence, never fresh live acceptance.
 """
 import argparse
+from datetime import datetime
 import hashlib
 import json
 import math
@@ -1063,12 +1064,113 @@ def report(paths, require_games=(), require_traces=False, *, with_timings=False)
                 covered_games=covered, missing_games=missing, runs=rows,matrices=matrices)
 
 
+def archived_launch_binding(trial_dir, audit_row):
+    """Verify just the launch/binding fields of an already audited saved trial."""
+    receipt_path = trial_dir / 'result.json'
+    identity_path = trial_dir / 'identity.json'
+    if not identity_path.is_file():
+        return dict(status='unavailable', reason='archived process identity is absent')
+    for path in (receipt_path, identity_path):
+        if path.is_symlink() or path.resolve().parent != trial_dir:
+            raise ValueError('Archived launch link is outside its trial directory')
+    raw = receipt_path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != audit_row.get('sha256'):
+        raise ValueError('Archived result changed after the receipt audit')
+    value = json.loads(raw)
+    identities = identity_path.read_bytes()
+    identity = json.loads(identities)
+    phases = []
+    for name in ('launch-owned-process', 'bind-fresh-identity'):
+        matches = [phase for phase in value['phases'] if phase.get('name') == name]
+        if not matches or 'completed_utc' not in matches[0]:
+            return dict(status='unavailable', reason='archived launch or binding phase is absent')
+        if len(matches) != 1 or matches[0].get('status') != 'passed':
+            raise ValueError('Archived launch or binding phase is invalid')
+        phases.append(matches[0]['completed_utc'])
+    launch, bound = map(datetime.fromisoformat, phases)
+    if launch.utcoffset() is None or bound.utcoffset() is None or launch > bound:
+        raise ValueError('Archived launch and binding timestamps are invalid')
+    transitions = [row for row in value.get('startup_transitions', []) if row.get('transition') == 'fresh-process-readable']
+    if not transitions:
+        return dict(status='unavailable', reason='archived process binding observation is absent')
+    if len(transitions) != 1:
+        raise ValueError('Archived process binding observation is ambiguous')
+    if 'utc' not in transitions[0]:
+        return dict(status='unavailable', reason='archived process binding timestamp is absent')
+    observed_at = datetime.fromisoformat(transitions[0]['utc'])
+    if observed_at.utcoffset() is None or not launch <= observed_at <= bound:
+        raise ValueError('Archived process observation falls outside its launch and binding phases')
+    observed = transitions[0]['evidence']
+    pid, creation = identity['pid'], identity['creation_filetime']
+    if (type(pid) is not int or pid <= 0 or type(creation) is not int or creation <= 0
+            or type(value['launch_pid']) is not int or value['launch_pid'] != pid
+            or identity['sha256'] != value['inputs']['executable_sha256']
+            or any(identity[key] != observed[key] for key in ('pid', 'creation_filetime', 'sha256', 'path'))):
+        raise ValueError('Archived launch identity differs from the bound process')
+    return dict(status='passed', pid=pid, creation_filetime=creation, build_sha256=identity['sha256'],
+                identity_sha256=hashlib.sha256(identities).hexdigest(), launch_completed_utc=phases[0], bound_utc=phases[1])
+
+
+def archived_launch_report(path, require_traces=False):
+    """Project audited launch bindings from one saved matrix without granting fresh acceptance."""
+    path = Path(path).resolve()
+    with path.open('rb') as stream:
+        raw = stream.read(8 * 1024 * 1024 + 1)
+    if len(raw) > 8 * 1024 * 1024:
+        raise ValueError('Archived launch matrix exceeds the input bound')
+    matrix = json.loads(raw)
+    if (not isinstance(matrix, dict) or matrix.get('format') != 'fdkss.game-matrix-result'
+            or not isinstance(matrix.get('runs'), list) or not 0 < len(matrix['runs']) <= 512):
+        raise ValueError('Expected a bounded archived game-test matrix')
+    audit = audit_matrix(path, require_traces)
+    with path.open('rb') as stream:
+        unchanged = stream.read(len(raw) + 1) == raw
+    if not unchanged:
+        raise ValueError('Archived matrix changed during receipt audit')
+    by_trial = {Path(row['receipt']).parent.name: row for row in audit['runs']}
+    runs, names = [], set()
+    for trial in matrix['runs']:
+        name = trial['output']
+        if not isinstance(name, str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,80}', name) or name in names:
+            raise ValueError('Invalid archived launch trial directory')
+        names.add(name)
+        row = by_trial.get(name)
+        launch = dict(status='unavailable', reason='matrix and trial must pass the saved-receipt audit')
+        if trial['status'] != 'passed' or (row and row['status'] != 'passed'):
+            launch = dict(status='failed', reason=str(row.get('error', 'archived trial failed') if row else 'archived trial failed')[:256])
+        elif row and audit['status'] == 'passed':
+            try:
+                launch = archived_launch_binding(path.parent / name, row)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                launch = dict(status='failed', reason=str(error)[:256])
+        saved_field = None
+        if launch['status'] == 'passed' and trial['scenario'] == 'saved-field':
+            saved_field = next((entry['sha256'] for entry in row.get('state_traces', []) if entry.get('label') == 'saved-field'), None)
+        runs.append(dict(trial=name, game=trial['game'], scenario=trial['scenario'],
+                         receipt_status=row['status'] if row else 'unavailable', receipt_sha256=row.get('sha256') if row else None,
+                         launch=launch, saved_field_trace_sha256=saved_field))
+    errors = [str(error)[:256] for error in audit['errors'][:32]]
+    return dict(format='fdkss.game-test-launch-evidence', version=1, fresh_live_acceptance=False,
+                matrix=dict(sha256=hashlib.sha256(raw).hexdigest(), status=audit['status'], errors=errors,
+                            errors_omitted=max(len(audit['errors'])-len(errors), 0)), runs=runs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('receipts', type=Path, nargs='+', help='Runner result.json files or their directories')
     parser.add_argument('--require-traces', action='store_true')
     parser.add_argument('--require-games', nargs='+', default=[])
+    parser.add_argument('--launch-evidence', action='store_true', help='Export historical launch bindings from one archived matrix')
     args = parser.parse_args()
+    if args.launch_evidence:
+        if len(args.receipts) != 1 or args.require_games:
+            parser.error('--launch-evidence requires one matrix and leaves game coverage to the structured acceptance tool')
+        try:
+            value = archived_launch_report(args.receipts[0], args.require_traces)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            parser.exit(2, f'{error}\n')
+        print(json.dumps(value, indent=2, allow_nan=False))
+        return 1 if value['matrix']['status'] == 'failed' or any(row['launch']['status'] == 'failed' for row in value['runs']) else 0
     value = report(args.receipts, args.require_games, args.require_traces)
     print(json.dumps(value, indent=2, allow_nan=False))
     return 0 if value['status']=='passed' else 1

@@ -1,0 +1,26 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "sky2",
+  "build_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "scenario": "control-trail",
+  "session": "fixture-sky2-run-01",
+  "mode": "fixture",
+  "producer": "handwritten-sky2",
+  "events": [
+    {"seq": 0, "kind": "scenario_loaded", "session": "fixture-sky2-run-01", "save": "qa-slot-a", "scene": "training-trail"},
+    {"seq": 1, "kind": "quartz_loadout", "session": "fixture-sky2-run-01", "save": "qa-slot-a", "loadout": {
+      "char_id": 1,
+      "slots": [
+        {"item_id": 3700, "level": 2}, {"item_id": 0, "level": 1}, {"item_id": 3704, "level": 1},
+        {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}, {"item_id": 0, "level": 0}
+      ],
+      "stock": {"3700": 0, "3704": 3, "3960": 5}
+    }},
+    {"seq": 2, "kind": "field_ready", "session": "fixture-sky2-run-01", "field": {"kind": "hostile", "target": "moss-beast-7"}},
+    {"seq": 3, "kind": "combat_started", "session": "fixture-sky2-run-01", "encounter": "local-encounter-1"},
+    {"seq": 4, "kind": "action_registered", "session": "fixture-sky2-run-01", "encounter": "local-encounter-1", "action": "turn-15", "actor": "moss-beast-7", "ability": "claw", "target": "hero-1"},
+    {"seq": 5, "kind": "action_registered", "session": "fixture-sky2-run-01", "encounter": "local-encounter-1", "action": "turn-16", "actor": "hero-1", "ability": "basic-strike", "target": "moss-beast-7"},
+    {"seq": 6, "kind": "encounter_ended", "session": "fixture-sky2-run-01", "encounter": "local-encounter-1", "outcome": "win"}
+  ]
+}

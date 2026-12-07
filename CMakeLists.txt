@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FDKss VERSION 0.5.0 LANGUAGES C CXX)
+project(FDKss VERSION 0.6.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
@@ -99,6 +99,13 @@ install(TARGETS fdkss_vm_instrument RUNTIME DESTINATION bin)
 include(CTest)
 if(BUILD_TESTING)
     find_package(Threads REQUIRED)
+    add_executable(fdkss_mod_configuration_tests tests/mod_configuration_tests.cpp)
+    target_include_directories(fdkss_mod_configuration_tests PRIVATE src)
+    target_link_libraries(fdkss_mod_configuration_tests PRIVATE lua_runtime fdkss_json)
+    add_test(NAME fdk_mod_configuration COMMAND fdkss_mod_configuration_tests
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/fdkss/configuration.lua"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/mod_configuration_tests.lua"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/game_test_profiles.json")
     add_executable(fdkss_engine_member_copy_tests tests/engine_member_copy_tests.cpp)
     target_include_directories(fdkss_engine_member_copy_tests PRIVATE src)
     add_test(NAME engine_member_copy COMMAND fdkss_engine_member_copy_tests)
@@ -139,6 +146,10 @@ if(BUILD_TESTING)
         add_test(NAME fpac_tools COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/pac_tests.py")
         add_test(NAME fdk_p3a_access COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/p3a_access_tests.py")
         add_test(NAME fdk_table_inspection COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_inspect_tests.py")
+        add_test(NAME fdk_daybreak_quartz_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/daybreak_quartz_catalog_tests.py")
+        add_test(NAME fdk_table_effect_slots COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_effect_slots_tests.py")
+        add_test(NAME fdk_sky2_encounter_evidence COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/sky2_encounter_evidence_tests.py")
+        add_test(NAME fdk_structured_gameplay_acceptance COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/structured_gameplay_acceptance_tests.py")
         add_test(NAME fdk_table_authoring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_edit_tests.py")
         add_test(NAME fdk_external_mdl_comparison COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/compare_mdl_tests.py")
         add_test(NAME fdk_offline_archive_workflow COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/archive_workflow_tests.py")
@@ -194,6 +205,8 @@ if(BUILD_TESTING)
         add_test(NAME fdk_combat_observation_log COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/combat_observation_log_tests.py")
         add_test(NAME fdk_combat_journal_replay COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/combat_journal_replay_tests.py")
         add_test(NAME fdk_details_effect_summary COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/details_effect_summary_tests.py")
+        add_test(NAME fdk_details_meter_reset COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/details_meter_reset_tests.py")
+        add_test(NAME fdk_structured_details_replay COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/structured_details_replay_tests.py")
         add_test(NAME fdk_copied_api_sdk COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/copied_api_sdk_tests.py")
         add_test(NAME fdk_known_field COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/known_field_tests.py")
         add_test(NAME fdk_current_scene COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/current_scene_tests.py")
@@ -521,6 +534,7 @@ install(FILES include/fdkss/title_phase.lua DESTINATION include/fdkss)
 install(FILES include/fdkss/scene_object_search.lua include/fdkss/property_schema.lua
     include/fdkss/property_snapshot.lua include/fdkss/actor_method_schema.lua DESTINATION include/fdkss)
 install(FILES include/fdkss/binding_kind.lua include/fdkss/mod_data.lua include/fdkss/lua_runtime.lua DESTINATION include/fdkss)
+install(FILES include/fdkss/configuration.lua DESTINATION include/fdkss COMPONENT StructuredGameplayQA)
 install(FILES include/fdkss/script_jobs.lua DESTINATION include/fdkss)
 install(DIRECTORY examples/Mods DESTINATION bin)
 install(DIRECTORY examples/Mods/ResourceJournal examples/Mods/PlayerResourceJournal examples/Mods/BattleRosterJournal examples/Mods/ConditionJournal
@@ -582,9 +596,29 @@ install(FILES tools/validate_actor_cleanup.py DESTINATION tools)
 install(FILES tools/discover_actor_cleanup_callers.py tools/caller-discovery-requirements.txt tools/test-requirements.txt DESTINATION tools)
 install(FILES tools/discover_battle_roots.py tools/pe_unwind.py DESTINATION tools)
 install(FILES tools/export_battle.py DESTINATION tools)
-install(FILES tools/p3a_access.py tools/quartz_catalog.py tools/table_inspect.py tools/table_coverage.py tools/table_edit.py tools/compare_mdl.py tools/collision_inspect.py tools/pac.py tools/mdl.py tools/mdl_animation.py tools/asset_decode.py tools/archive_workflow.py tools/peer_model_workflow.py tools/shader_compare.py tools/sky2_encounter_assets.py tools/fdk_json.py tools/peer-tool-requirements.txt tools/external-model-requirements.txt tools/peer_resources.json DESTINATION tools COMPONENT OfflinePeerTools)
+install(FILES tools/p3a_access.py tools/quartz_catalog.py tools/table_inspect.py tools/table_coverage.py tools/table_effect_slots.py tools/table_edit.py tools/compare_mdl.py tools/collision_inspect.py tools/pac.py tools/mdl.py tools/mdl_animation.py tools/asset_decode.py tools/archive_workflow.py tools/peer_model_workflow.py tools/shader_compare.py tools/sky2_encounter_assets.py tools/sky2_encounter_evidence.py tools/fdk_json.py tools/peer-tool-requirements.txt tools/external-model-requirements.txt tools/peer_resources.json DESTINATION tools COMPONENT OfflinePeerTools)
 install(DIRECTORY tools/schemas tools/licenses DESTINATION tools COMPONENT OfflinePeerTools)
-install(FILES docs/reference/offline-assets.md docs/reference/asset-tools.md DESTINATION docs/reference COMPONENT OfflinePeerTools)
+install(FILES docs/reference/offline-assets.md docs/reference/asset-tools.md docs/reference/sky2-encounter-evidence.md DESTINATION docs/reference COMPONENT OfflinePeerTools)
+install(FILES tools/structured_gameplay_acceptance.py tools/combat_observation_log.py
+    tools/combat_observations.py tools/combat_journal_replay.py tools/details_effect_summary.py
+    tools/details_resource_replay.py tools/quartz_loadout.py tools/quartz_route.py tools/daybreak_quartz_planner.py tools/game_test_profiles.json
+    DESTINATION tools COMPONENT StructuredGameplayQA)
+install(FILES docs/reference/structured-gameplay-qa.md docs/reference/combat-observations.md docs/reference/lua-api.md
+    DESTINATION docs/reference COMPONENT StructuredGameplayQA)
+install(FILES tests/fixtures/structured-gameplay-additional-expectations.json
+    tests/fixtures/structured-gameplay-additional-traces.json
+    tests/fixtures/structured-gameplay-action-history-expect.json tests/fixtures/structured-gameplay-action-history-trace.json
+    tests/fixtures/structured-gameplay-action-outcomes-expect.json tests/fixtures/structured-gameplay-action-outcomes-trace.json
+    tests/fixtures/structured-gameplay-status-expect.json tests/fixtures/structured-gameplay-status-trace.json
+    tests/fixtures/structured-gameplay-action-triggers-expect.json tests/fixtures/structured-gameplay-action-triggers-trace.json
+    tests/fixtures/structured-gameplay-combatants-expect.json tests/fixtures/structured-gameplay-combatants-trace.json
+    tests/fixtures/structured-gameplay-combat-phases-expect.json tests/fixtures/structured-gameplay-combat-phases-trace.json
+    tests/fixtures/structured-gameplay-combat-streams-expect.json tests/fixtures/structured-gameplay-combat-streams-trace.json
+    tests/fixtures/structured-gameplay-absorption-expect.json tests/fixtures/structured-gameplay-absorption-trace.json
+    tests/fixtures/structured-gameplay-hp-continuity-expect.json tests/fixtures/structured-gameplay-hp-continuity-trace.json
+    tests/fixtures/structured-gameplay-horizon-expect.json tests/fixtures/structured-gameplay-horizon-trace.json
+    tests/fixtures/structured-gameplay-sky2-expect.json tests/fixtures/structured-gameplay-sky2-trace.json
+    DESTINATION tests/fixtures COMPONENT StructuredGameplayQA)
 install(FILES tools/peer_runtime_preflight.py tools/peer_resources.json DESTINATION tools COMPONENT RuntimePeerTools)
 install(DIRECTORY docs/reference DESTINATION docs COMPONENT RuntimePeerTools)
 install(FILES README.md LICENSE NOTICE.md CONTRIBUTING.md ROADMAP.md AGENTS.md DESTINATION .)

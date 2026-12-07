@@ -1,5 +1,9 @@
 # Offline peer asset workflows
 
+For copied Sky2 encounter receipts, map expectations, manual visual observations,
+input delivery and battle transitions, use the separate
+[offline encounter evidence report](sky2-encounter-evidence.md).
+
 These tools prepare and inspect copied assets without launching a game. Pins,
 licenses and integration decisions are in `tools/peer_resources.json` and the
 [resource register](asset-tools.md). Commands require new output paths/workspaces.
@@ -46,11 +50,13 @@ loading, overlay selection and contention still require runtime measurements.
 ```powershell
 python tools/table_inspect.py COPY/t_item.tbl --game daybreak1 --output .cache/new-items.json
 python tools/table_inspect.py COPY/t_arena.tbl --game ysxpn --arena-stage --strict-schema --output .cache/new-arena.json
-python tools/table_coverage.py COPIED_TABLE_TREE --game kyoto --workspace .cache/new-coverage
+python tools/table_coverage.py COPIED_TABLE_TREE --game kyoto --section-index --workspace .cache/new-coverage
+python tools/table_coverage.py COPIED_PROUD_TABLE_TREE --game ysxpn --arena-stage --workspace .cache/new-arena-coverage
 python tools/table_edit.py COPY/t_item.tbl --game ysx --edits edits.json --output .cache/edited/t_item.tbl --manifest .cache/edited/identity.json
 ```
 
-Profiles: `ysx`, `ysxpn`, `daybreak1`, `daybreak2`, `sky1`, `sky2`, `kyoto`.
+Authoring profiles are `ysx`, `ysxpn`, `daybreak1`, `daybreak2`, `sky1`, `sky2`,
+and `kyoto`. The read-only `horizon` profile covers `ShardSkillParam`.
 The package preserves 228 unchanged MIT FalcomSchema files and 287 unchanged MIT
 KuroTools header files with per-file identities/notices. Only the explicit game's
 definitions are eligible; there is no foreign-game same-width fallback.
@@ -69,6 +75,10 @@ monster entry has four finite float32 placement components and one parallel
 value. Other stage fields retain their raw bytes. The original-code-backed
 view is read-only. `ArenaStageTab` and `ArenaWaveEnemy` use their pinned
 KuroTools schemas. Game loading of modified stage tables remains unverified.
+Collection coverage accepts the same explicit `--arena-stage` option and records
+it in `inspection_options`. It retains the inspector's schema identity and
+read-only marker. Other profiles refuse the option before creating a workspace;
+the default collection scan keeps its existing schema selection.
 
 Input must be unencrypted `#TBL`, at most 64 MiB. Pointer/string/array expansion,
 common references and nested repeats are bounded. Repeated section names retain
@@ -76,6 +86,49 @@ directory index/occurrence. Unknown/mismatched/schema-refused sections remain ra
 with reasons; decoded rows retain raw bytes and trailing data. `--strict-schema`
 instead refuses the input on schema interpretation errors. Names remain upstream
 annotations, not proof of gameplay semantics or runtime offsets.
+
+`coverage.json` lists each section's `status`, `record_size` in bytes, and
+`count`. Use `table_inspect.py` on the same copy and profile to read each
+record's `raw_hex` and the trailing bytes. Run the generated regression from
+the repository root with no game files required.
+
+Optional `--section-index` adds a sorted `section_index` grouped by exact section
+name, record width and decode status. Each group counts tables, directory sections
+and records. Its locations reference `files[file_index]`, `directory_index` and
+`name_occurrence`, preserving repeated names and links to file hashes and schema
+provenance. Empty sections remain indexed; container refusals remain in `files`
+without invented section entries. This index helps select copied inputs for a
+consumer; shared names or widths do not establish shared field meanings.
+
+### Kyoto serialized item-effect slots
+
+```powershell
+python tools/table_effect_slots.py COPY/t_item.tbl --game kyoto --output .cache/new-item-slots.json
+python tools/table_effect_slots.py COPY/t_item.tbl --game kyoto --effect-id 120 --output .cache/new-raw-id-120.json
+```
+
+The read-only inventory uses the pinned Kyoto KuroTools 176-byte ItemParam
+definition and visits all five serialized effect slots, including zero IDs.
+Rows retain directory/record indices, repeated-name occurrence, raw item ID,
+one-based slot, raw effect ID and all three float32 values. Repeated item IDs
+retain separate record locations. The optional unsigned ID filter changes the
+selected rows; totals and raw ID counts still cover every slot.
+
+Reports include the input SHA-256 and selected schema provenance. Missing,
+unknown, incompatible or malformed ItemParam sections refuse the report.
+Other game profiles are unsupported by this inventory. Kyoto SkillParam stays
+raw. Schema labels and matching numeric IDs do not establish damage, healing,
+runtime effect categories or action attribution. Output paths must be new;
+source tables are unchanged.
+
+```powershell
+python tests/table_inspect_tests.py TableTests.test_kyoto_mixed_section_coverage_preserves_records
+```
+
+The regression checks deterministic coverage output and byte-for-byte records
+in a mixed Kyoto table. `ItemParam` decodes with its Kyoto schema. `SkillParam`
+stays `raw_unknown_schema` at the observed 136-byte width and at a width that
+matches a Daybreak schema of the same name. Its field meanings remain unknown.
 
 All extracted table collections completed container inspection without refusal:
 
@@ -183,6 +236,90 @@ Missing and duplicate placements remain visible. The table fields use
 the pinned KuroTools annotations, and the match describes authored
 placements. A live encounter requires an independently verified trigger
 and current combatants.
+
+## Horizon Shard Skill catalog
+
+Use the copied English `table_eng/t_shard_skill.tbl` from the pinned
+Horizon `script_eng.p3a`. Install `OfflinePeerTools` and export to a new file.
+
+```powershell
+python tools/quartz_catalog.py HORIZON-ENGLISH-TABLES HorizonShardSkills.json --game horizon
+python tools/quartz_catalog.py HORIZON-ENGLISH-TABLES HorizonQuartz.json --game horizon --quartz-items
+python tools/quartz_catalog.py HORIZON-ENGLISH-TABLES HorizonQuartzPaired.json --game horizon --quartz-items --japanese-item-table COPIED-JAPANESE/t_item.tbl
+python tools/table_inspect.py HORIZON-ENGLISH-TABLES/t_item.tbl --game horizon --output HorizonItemsRaw.json
+```
+
+The catalog contains the IDs, English names, and seven stored elemental
+requirements of all 116 skills, with the copied table and pinned KuroTools
+Kai schema identities. An independent packed reader verified every row.
+The Quartz catalog joins 126 `QuartzParam` IDs to the corresponding names
+and descriptions in the copied English `t_item.tbl`. The item and Quartz
+record layouts are scoped to that file hash. The catalog retains the raw
+Quartz rows and reports each row's seven stored elemental amounts alongside
+the amounts parsed from the English description. For this copy, 106 rows
+agree. The optional Japanese table comes from `table/t_item.tbl` in the
+pinned build's `script.p3a`. The catalog checks both file identities and the
+complete packed Quartz records by ID before comparing the description values.
+The Japanese descriptions corroborate Septium Vein, Sapphirl Gem, and
+Emerald Ring, bringing the total to 109. The other 17 rows retain both
+description vectors with their conflicting status. The catalog identifies
+which language corroborated each row. [Horizon preset checks](structured-gameplay-qa.md#check-a-horizon-quartz-preset)
+use the corroborated rows for base arithmetic and enforce the
+[documented item line restrictions](#xipha-item-line-restrictions).
+
+## Daybreak Quartz catalogs
+
+Use the copied English `table_en/t_item.tbl` for the selected game. Install
+`OfflinePeerTools` and supply a new output path.
+
+```powershell
+python tools/quartz_catalog.py DAYBREAK-I-TABLES Daybreak1Quartz.json --game daybreak1
+python tools/quartz_catalog.py DAYBREAK-II-TABLES Daybreak2Quartz.json --game daybreak2
+```
+
+The version 1 `fdkss.daybreak-quartz-catalog` joins 105 Daybreak I and 126
+Daybreak II Quartz IDs to the names and descriptions in `ItemTableData`.
+Each row retains the original indices in both sections, the seven stored
+sepith costs and elemental amounts, and the packed `QuartzParam` bytes.
+The report includes the input and schema hashes. The two unnamed fields
+retain their decoded numeric values and raw bytes. A wrong game, modified
+table, duplicate ID or missing join is refused before output is created.
+
+These catalogs provide static choices and stored values for loadout authoring.
+Equipped items, spare counts, slot rules and live preset application require
+separate evidence. The Daybreak schemas and values are specific to each game.
+
+### Xipha item line restrictions
+
+Daybreak I, Daybreak II and Horizon mark 42 Quartz per title as specific to
+Weapon/Extra, Shield/Extra or Drive/Extra. The catalog corroborates each label
+in the copied item's description against the two serialized line codes at
+zero-based offsets 23 and 24 of its 28-byte `QuartzParam` record. The pair
+`0, 0` has no corresponding line-only label and permits all four lines for
+this item-level check. A disagreement leaves the item line check unavailable.
+The optional Japanese Horizon copy corroborates every English line result.
+The catalog retains both the label and numeric codes. [Falcom's Xipha overview](https://www.falcom.co.jp/kuro/system/xipha.html)
+
+Preset checks fail on a forbidden line. Single and party suggestions exclude
+those candidates before checking stock. Character slot availability,
+elemental affinity, duplicates and skill activation still require separate
+evidence.
+
+### Xipha exclusive-slot multiplier
+
+The catalogs expose each Quartz's primary `affinity` from its pinned item
+record. The Japanese descriptions for the same three builds corroborate all
+357 English item affinity codes. Each title's help tip 50 describes matching
+affinity and doubled elemental values for exclusive slots. Its copied
+`t_quartz_line.tbl` independently stores the rate as `2.0` in
+`ElementSlotRate`.
+
+The [indexed preset check](structured-gameplay-qa.md#check-indexed-xipha-slots)
+uses that multiplier only on compatible slots in an independently supplied
+layout. It leaves `QuartzLineParam` fields raw. The Japanese table copies
+serve as corroborating material. The verifier uses the pinned English item
+table and, for Horizon, can still use the optional Japanese table for base
+elemental values.
 
 ## Sky2 Quartz catalog
 

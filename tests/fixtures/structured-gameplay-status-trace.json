@@ -1,0 +1,29 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-statuses",
+  "mode": "fixture",
+  "producer": "authored-status-history",
+  "session": "status-fixture",
+  "combatants": [
+    {"id": "hero", "name": "Training Leader", "team": "Party"},
+    {"id": "wolf", "name": "Training Wolf", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "status-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "status-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf"}},
+    {"seq": 2, "session": "status-fixture", "kind": "combat_started", "encounter": "practice-fight", "observed_at": "2026-12-03T00:00:02Z"},
+    {"seq": 3, "session": "status-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "ward-one", "actor": "hero", "ability": "ward", "target": "hero", "observed_at": "2026-12-03T00:00:03Z"},
+    {"seq": 4, "session": "status-fixture", "kind": "status_observed", "encounter": "practice-fight", "status_instance": "ward-a", "status_code": 23, "transition": "applied", "target": "hero", "actor": "hero", "action": "ward-one", "observed_at": "2026-12-03T00:00:04Z"},
+    {"seq": 5, "session": "status-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "ward-two", "actor": "hero", "ability": "ward", "target": "hero", "observed_at": "2026-12-03T00:00:05Z"},
+    {"seq": 6, "session": "status-fixture", "kind": "status_observed", "encounter": "practice-fight", "status_instance": "ward-b", "status_code": 23, "transition": "applied", "target": "hero", "actor": "hero", "action": "ward-two", "observed_at": "2026-12-03T00:00:06Z"},
+    {"seq": 7, "session": "status-fixture", "kind": "status_observed", "encounter": "practice-fight", "status_instance": "ward-a", "status_code": 23, "transition": "refreshed", "target": "hero", "actor": "hero", "action": "ward-two", "observed_at": "2026-12-03T00:00:07Z"},
+    {"seq": 8, "session": "status-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "purge", "actor": "wolf", "ability": "purge", "target": "hero", "observed_at": "2026-12-03T00:00:08Z"},
+    {"seq": 9, "session": "status-fixture", "kind": "status_observed", "encounter": "practice-fight", "status_instance": "ward-a", "status_code": 23, "transition": "removed", "target": "hero", "actor": "wolf", "action": "purge", "observed_at": "2026-12-03T00:00:09Z"},
+    {"seq": 10, "session": "status-fixture", "kind": "status_observed", "encounter": "practice-fight", "status_instance": "ward-b", "status_code": 23, "transition": "refreshed", "target": "hero", "observed_at": "2026-12-03T00:00:10Z"},
+    {"seq": 11, "session": "status-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "purge", "actor": "wolf", "target": "hero", "effect": "purge-hit", "effect_kind": "damage", "hp_before": 12, "hp_after": 8, "observed_at": "2026-12-03T00:00:11Z"},
+    {"seq": 12, "session": "status-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-03T00:00:12Z"}
+  ]
+}

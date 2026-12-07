@@ -17,7 +17,8 @@ MAX_STRING = 1024 * 1024
 MAX_TEXT = 64 * 1024 * 1024
 SCALARS = {'u8': '<B', 's8': '<b', 'u16': '<H', 's16': '<h', 'u32': '<I', 'u64': '<Q', 's32': '<i', 's64': '<q', 'f32': '<f'}
 PROFILES = {'ysx': 'ys_X', 'daybreak1': 'ed9_Daybreak1', 'daybreak2': 'ed9_Daybreak2',
-            'ysxpn': None, 'sky1': None, 'sky2': None, 'kyoto': None}
+            'ysxpn': None, 'sky1': None, 'sky2': None, 'kyoto': None, 'horizon': None}
+READ_ONLY_SCHEMA_FILES = {'horizon': ('ShardSkillParam.json',)}
 ALIASES = {'ConstantValueI': 'IncValueI', 'ConstantValueF': 'IncValueF', 'ConstantValueS': 'IncValueS'}
 
 
@@ -247,6 +248,8 @@ def load_game_schemas(game, root=None, *, arena_stage=False):
     pin = json.loads((peer / 'manifest.json').read_text(encoding='utf-8'))
     if pin.get('revision') != '8b568364232d6a51b03b85b7ed7723f6a1218750' or game not in pin['profiles']:
         raise ValueError('Expected pinned KuroTools game profile')
+    if game == 'horizon' and pin['profiles'][game] != 'Kai':
+        raise ValueError('Horizon table inspection requires the pinned Kai profile')
     type_map = {'uint':'u32', 'int':'s32', 'ulong':'u64', 'long':'s64',
                 'ushort':'u16', 'short':'s16', 'ubyte':'u8', 'byte':'s8', 'float':'f32',
                 'toffset':'ptr_str_utf8', 'toffsetlatin-1':'ptr_str_latin1',
@@ -261,7 +264,9 @@ def load_game_schemas(game, root=None, *, arena_stage=False):
         if datatype not in type_map:
             raise ValueError('Unsupported peer schema type')
         return type_map[datatype]
-    for filename, expected in pin['files'].items():
+    filenames = READ_ONLY_SCHEMA_FILES.get(game, pin['files'])
+    for filename in filenames:
+        expected = pin['files'][filename]
         if Path(filename).name != filename or not filename.endswith('.json'):
             raise ValueError('Unsafe peer schema filename')
         raw = (peer / 'headers' / filename).read_bytes()

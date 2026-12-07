@@ -573,6 +573,66 @@ event counts and file hashes. The projector uses its ordinary offline
 battle boundaries, raw observations and partial-coverage rules. A recording
 without a recognized battle yields an empty replay array.
 
+### Offline meter reset regression
+
+The opt-in regression runs labeled generated probe logs through the six pinned
+Details bridge modules, FDKss replay ordering, and the actual Details
+`EncounterReplay.Load` / `EncounterProjection.Rows` consumers. It copies three
+current Details Core sources and its license into an isolated test workspace,
+records their SHA-256 values, and builds them with .NET 9. It neither changes the
+Details checkout nor starts its desktop app or any game/capture process.
+
+```powershell
+$env:FDKSS_DETAILS_ROOT = 'C:/path/to/Sora2-Details'
+$env:FDKSS_DETAILS_METER_WORKSPACE = 'C:/new/offline-meter-check'
+python tests/details_meter_reset_tests.py
+```
+
+The workspace must be new; omit it to use temporary test storage. Without an
+explicit Details root, the CTest group skips this external-consumer integration.
+The bridge pins must match `tools/peer_resources.json`. The current C# consumer
+sources are copied without changes and identified by their recorded hashes;
+their tests do not imply a future Details revision passed.
+
+The initial three synthetic cases check explicit outcomes across all six meter modes:
+
+- Consecutive fights reuse the same enemy name, status ID and pointer. Each
+  BattleInit snapshot starts at zero. Final player damage is 18 then 28, enemy
+  damage/player damage taken is 4 then 9, and healing is 3 then 2. Encounter IDs
+  remain distinct; the second fight does not inherit the first fight's totals.
+- One fight alternates Synthetic Wolf and Synthetic Moth targets. It stays one
+  window with player damage 36 (19 Wolf, 17 Moth), incoming damage 12 and healing 5.
+- Field-only attack/HP observations without battle boundaries produce no
+  Command Battle replay or meter window under the ordinary bridge settings.
+
+A fourth focused case interrupts capture with an unmatched attack candidate,
+then opens another fight using the same receiver. The first window remains
+Interrupted and incomplete; the second starts at zero. Only measured damage
+is counted (11 then 7). The pending candidate amount 99 is excluded, while an
+unattributed HP loss of 9 remains separate from damage. This regression covers
+missing-end uncertainty; it does not turn interrupted captures into completed fights.
+
+To run only this case against a new workspace without rerunning the initial cases:
+
+```powershell
+python tests/details_meter_reset_tests.py DetailsMeterResetTests.test_interrupted_capture_does_not_carry_pending_attack_into_next_fight
+```
+
+Archived checks can compare the same actual meter consumer with a preserved
+effect-summary report by encounter ID and order. Such a match verifies agreement
+with that prior projection, not complete gameplay totals. Preserve unknown
+outcomes, capture issues, and any meter modes lacking an independent reference.
+For another game's compact observation export, use its supported replay and
+resource/window reports. An idle single baseline has no observed delta or battle
+boundary. Do not relabel that export as a sealed Sky2 probe or a Command Battle.
+
+These cases are generated fixtures, not archived gameplay or a proof of complete
+live capture. They exercise meter data and replay boundaries; desktop selection,
+the player's tactical switch, and game visuals remain separate. A future manual
+gameplay check would use the ordinary in-game tactical switch on a throwaway
+test save and retain a game-only screenshot of each resulting battle/meter state.
+That manual check is **not run** by this regression.
+
 ### Summarize projected damage and healing from an archive
 
 ```powershell
@@ -671,15 +731,29 @@ time of a change remain unknown.
 python tools/combat_observations.py details-replay player.jsonl field.partial.json
 ```
 
-Both pinned Sky builds and Horizon use the same sampled-resource window
-format. Open the partial replay with a Details build that supports encounter
-schema 3.
+Both pinned Sky builds, both Daybreak builds and Horizon use the same
+sampled-resource window format. Open the partial replay with a Details build
+that supports encounter schema 3. The pinned reader test checks both Daybreak
+fixtures across a missing read and a new player scope.
 The timeline shows changes between successive samples in the same observed
 scope, including changes to a maximum. A temporary resource edit and its
 restoration produce separate rows. Missing reads and selection changes
 break the comparison. The export references the original recording digest.
 Resource rows have no action, damage or healing amount and contribute zero
 to the damage meter. The recording window has an unknown encounter outcome.
+
+On the two Nordics builds, the same `details-replay` command accepts sealed
+two-member party HP journals. It compares each member with the prior sample
+for that member within the same scene and stored party identity. A missing
+sample clears that member's baseline. A scene change clears both baselines.
+Details schema 3 takes integer HP and maximums. A change with a fractional
+or out-of-range endpoint is counted in the replay's issues and kept at full
+precision in the original journal and timeline export. The file relay keeps
+the recorded party ID and leaves combat attribution unavailable.
+
+For Kyoto, use the [timed HP replay check](structured-gameplay-qa.md#replay-timestamped-kyoto-hp-samples)
+with the sealed CombatObservation journal and an independently recorded
+timestamp receipt. A journal by itself can be audited for sample order.
 
 ### Replay Sky setter observations in Sora2-Details
 
@@ -695,7 +769,7 @@ Current ResourceJournal start markers carry a timestamp, so a session with zero
 writes can open as an empty window. For older recordings, the first timed setter
 dates the window. An empty older recording has no time from which to date it.
 
-To replay a sealed Sky setter or Sky/Horizon player journal through a
+To replay a sealed Sky setter or a supported player journal through a
 fixture-enabled Details capture receiver, export its version 2 message stream.
 
 ```sh

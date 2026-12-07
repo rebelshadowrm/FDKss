@@ -21,6 +21,10 @@ bypass and arbitrary native loading remain unaccepted.
 The shared runner also supports bounded independent state traces on all eight
 pinned builds and a saved-receipt coverage/cleanup auditor. These tools support
 state-based testing; broader gameplay and native API acceptance remain separate.
+The [structured gameplay QA harness](docs/reference/structured-gameplay-qa.md)
+runs fixtures for all eight titles and checks saved exports. Use it to gate
+attribution, encounter boundaries and equipment-state acceptance as new
+supported producers become available.
 
 ## Current work
 
@@ -32,7 +36,11 @@ state-based testing; broader gameplay and native API acceptance remain separate.
   per-game receiver/layout/ABI evidence. Core runtime is not full engine support.
 - Extend the [shared combat observation API](docs/reference/combat-observations.md)
   with independently verified actions and combatant attribution when the
-  applicable engine contracts are established.
+  applicable interfaces are established. Prioritize session, actor, ability and
+  target attribution and explicit outcomes for the Advanced Combat Logger.
+- Prioritize configurable Loadouts through Trails Quartz presets. Gate applied
+  presets on independent equipped-slot and inventory observations. Keep
+  missing stock evidence visible during preview and replay.
 - Expand startup, core runtime, game-state, native functionality and lifetime
   stress coverage separately. Verify menu readiness, logo skipping and direct
   native loading as separate operations without bypassing required initialization.

@@ -1,0 +1,30 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-assists",
+  "mode": "fixture",
+  "producer": "authored-action-triggers",
+  "session": "action-triggers-fixture",
+  "combatants": [
+    {"id": "leader", "name": "Training Leader", "team": "Party"},
+    {"id": "ally", "name": "Training Ally", "team": "Party"},
+    {"id": "wolf", "name": "Training Wolf", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "action-triggers-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "action-triggers-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf"}},
+    {"seq": 2, "session": "action-triggers-fixture", "kind": "combat_started", "encounter": "practice-fight", "observed_at": "2026-12-03T00:00:02Z"},
+    {"seq": 3, "session": "action-triggers-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "arc-first", "actor": "leader", "ability": "arc", "ability_name": "Training Arc", "target": "wolf", "observed_at": "2026-12-03T00:00:03Z"},
+    {"seq": 4, "session": "action-triggers-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "arc-second", "actor": "leader", "ability": "arc", "ability_name": "Training Arc", "target": "wolf", "observed_at": "2026-12-03T00:00:04Z"},
+    {"seq": 5, "session": "action-triggers-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "assist", "actor": "ally", "ability": "assist-strike", "ability_name": "Assist Strike", "target": "wolf", "trigger": {"action": "arc-first", "relation": "assist"}, "observed_at": "2026-12-03T00:00:05Z"},
+    {"seq": 6, "session": "action-triggers-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "arc-first", "actor": "leader", "target": "wolf", "effect": "arc-first-hit", "effect_kind": "damage", "hp_before": 50, "hp_after": 43, "observed_at": "2026-12-03T00:00:06Z"},
+    {"seq": 7, "session": "action-triggers-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "assist", "actor": "ally", "target": "wolf", "effect": "assist-hit", "effect_kind": "damage", "hp_before": 43, "hp_after": 38, "observed_at": "2026-12-03T00:00:07Z"},
+    {"seq": 8, "session": "action-triggers-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "counter", "actor": "wolf", "ability": "counter-bite", "ability_name": "Counter Bite", "target": "leader", "trigger": {"action": "assist", "relation": "counter"}, "observed_at": "2026-12-03T00:00:08Z"},
+    {"seq": 9, "session": "action-triggers-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "arc-second", "actor": "leader", "target": "wolf", "effect": "arc-second-hit", "effect_kind": "damage", "hp_before": 38, "hp_after": 32, "observed_at": "2026-12-03T00:00:09Z"},
+    {"seq": 10, "session": "action-triggers-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "counter", "actor": "wolf", "target": "leader", "effect": "counter-hit", "effect_kind": "damage", "hp_before": 20, "hp_after": 17, "observed_at": "2026-12-03T00:00:10Z"},
+    {"seq": 11, "session": "action-triggers-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "stance", "actor": "leader", "ability": "follow-up-stance", "target": "leader", "trigger": {"action": "arc-second", "relation": "follow_up"}, "observed_at": "2026-12-03T00:00:11Z"},
+    {"seq": 12, "session": "action-triggers-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-03T00:00:12Z"}
+  ]
+}

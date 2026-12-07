@@ -9,6 +9,10 @@
     "modifications": "228 upstream files unchanged; validated corrections maintained in local fork and pinned reconstructible patch under schemas/overrides",
     "integration": "Seven explicit table profiles via table_inspect/table_coverage/table_edit; same-game KuroTools extension",
     "unknown_policy": "Preserve raw records and trailing bytes; do not substitute another game's schema",
+    "daybreak_quartz_catalog": "The read-only Daybreak Quartz catalogs use the pinned QuartzParam schemas for both games and the pinned ItemTableData schema for Daybreak II. The output retains per-section provenance and raw Quartz records.",
+    "xipha_item_line_restrictions": "FDKss checks copied Daybreak I, Daybreak II, and Horizon QuartzParam bytes 23 and 24 against the original item line labels after the existing item-ID join. The catalog reports 42 restricted items per title and retains the packed fields. The upstream layouts and notices are unchanged.",
+    "xipha_slot_affinity": "The indexed Quartz check uses ItemTableData affinity at byte 30, corroborated by the original Japanese item labels in all three titles. Copied TipsTableData help entry 50 corroborates the ElementSlotRate multiplier from t_quartz_line.tbl. FDKss leaves QuartzLineParam raw and checks explicit supplied layouts offline.",
+    "daybreak_shard_skill_requirements": "The structured Daybreak preset check uses the unchanged pinned ShardSkillParam schema for each game's copied English table. It compares the authored line's base totals against the stored elemental fields. Slot and skill eligibility, upgrades, bonuses and activation require separate evidence.",
     "limits": "Unknown/mismatched sections stay raw. Serialized annotations/editing do not prove gameplay semantics or native loading.",
     "fork": {
       "base": "7a545e7205b2067990005d15518285456e66d1c9",
@@ -25,6 +29,8 @@
     "license": "MIT; licenses/p3a-format-MIT.txt",
     "integration": "p3a_access.py bounded full/selected extraction; archive_workflow.py copied packing/verification and tool-only benchmarks",
     "tool": "User-installed p3a_tool.exe; explicit path, observed hash and invocation recorded per run; binary is not redistributed",
+    "horizon_japanese_quartz": "The registered p3a_tool.exe verified, extracted, and compared a copy of the pinned Horizon script.p3a. Its Japanese t_item.tbl corroborates three additional Quartz rows. The catalog checks the Japanese table pin and complete packed Quartz record equality against the English copy.",
+    "daybreak_japanese_quartz_affinity": "The registered p3a_tool.exe verified, extracted, and compared isolated copies of both pinned Daybreak base script archives. The original archives were checked unchanged. Both copied Japanese ItemTableData and TipsTableData sections corroborate the affinities and exclusive slot multiplier.",
     "limits": "v1200; configured bounded access and copied packages. Native overlays/loading/cache contention unverified.",
     "fork": "not created; upstream format reference, not Archivist source"
   },
@@ -32,7 +38,7 @@
     "upstream": "https://github.com/nnguyen259/KuroTools",
     "revision": "8b568364232d6a51b03b85b7ed7723f6a1218750",
     "license": "MIT; unchanged 287 header files and notice in schemas/kurotools",
-    "integration": "Pinned explicit-game schema extensions across seven profiles, external table authoring comparison, and the Sky2 MonsterSettingParam join to copied Scene placements.",
+    "integration": "Pinned explicit-game schema extensions across seven profiles, external table authoring comparison, the Sky2 MonsterSettingParam join to copied Scene placements, and read-only Kyoto ItemParam all-slot inventory with raw ID filtering.",
     "invocation": [
       "python",
       "PINNED_KUROTOOLS/tbl2json.py",
@@ -41,6 +47,8 @@
       "COPIED_TABLE/t_item.tbl"
     ],
     "working_directory": "Isolated comparison workspace with copied upstream schema metadata; output stays there",
+    "daybreak_quartz_catalog": "Reuse the pinned Kuro1 ItemTableData layout for Daybreak I item IDs and text in the read-only Quartz join.",
+    "horizon_shard_skill_catalog": "Reuse only the pinned Kai ShardSkillParam variant for the copied English Horizon Shard Skill table. All 116 named requirements were compared with a separate packed reader. FDKss independently validates the pinned Horizon Quartz item join with a bounded catalog layout. Slot eligibility and table editing remain unavailable.",
     "limits": "Upstream can mutate encrypted inputs and fall back to a different game's schema by record size; use validated unencrypted copies and confirm selected schema",
     "fork": "not created; source metadata unchanged; no foreign-game fallback in FDKss"
   },
@@ -117,6 +125,23 @@
       "command": "combat_observations.py details-effects",
       "reuse": "Invoke the existing hash-pinned projector on a sealed Sky2 recording. Consume version 2 encounter documents through an FDKss-owned report.",
       "scope": "Projected HP setter-entry amounts, matching damage action links, and explicit unknowns. No live capture contract or peer source change."
+    },
+    "structured_gameplay_replay": {
+      "command": "structured_gameplay_acceptance.py --trace TRACE.json --details-output REPLAY.json",
+      "consumer_sha256": {
+        "LICENSE": "dfaf85d5db70c016daa427bb0bc21df76d450d669eab6e4c2150fd8187895372",
+        "src/Sora2.Details.Core/CombatModels.cs": "23366da4f0d04a9838c5ff3a95aaa1136b0d76ab4f6c04c4274ae6a1d5c11122",
+        "src/Sora2.Details.Core/EncounterReplay.cs": "01c8d4f9c04edb37a03f943667e31d4b45b1c0225d35a3828ed04dc569d40a14",
+        "src/Sora2.Details.Core/EncounterProjection.cs": "1e2f73c2ffab3df14694943a2d002e19d4a526ff83bfc887fdf7f6bc08ecc0d0"
+      },
+      "scope": "Read-only replay schema adapter for fixtures, replay and receipt-verified saved gameplay. Verify meter totals through unchanged pinned Details sources with its MIT license in an isolated test. Preserve fixture origin and partial capture coverage.",
+      "action_outcome_replay": "The pinned reader preserves the registered action and encounter-scoped attempt for explicit miss, evade, full-block and immune outcomes in the timeline. Those observations carry no meter amount.",
+      "status_replay": "The pinned reader preserves explicit status applications, refreshes and removals as timeline rows with the status code, instance and known action linkage. Status rows carry no HP amount or meter credit.",
+      "action_trigger_replay": "The pinned reader retains assist, counter and follow-up links on the triggering action's child registration timeline row. Each effect retains its own actor, action, move and meter credit.",
+      "combatant_replay": "The pinned reader groups equal display names by combatant instance ID and preserves explicit joins and retirements in the timeline. Delayed damage may retain a previously registered source instance.",
+      "combat_phase_replay": "The pinned reader preserves explicit combat phase boundaries in one encounter. A hit can land in a different phase from registration while keeping the original action, source, and meter credit.",
+      "barrier_absorption_replay": "The pinned reader preserves verified barrier reductions as resource timeline rows. Damage meters count effective HP and derive overkill from post-barrier resolved damage.",
+      "sampled_resource_replay": "The unchanged reader verifies schema 3 sampled HP, EP and CP changes for both Daybreak builds, exact-integer party HP changes for both Nordics builds, and Kyoto HP changes with a separate timing receipt. Sampled changes carry no combat credit. The original Nordics timeline preserves fractional values."
     }
   },
   "ED9ModManager": {

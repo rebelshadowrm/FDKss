@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental source preview (0.5.0-rc.1).** This publication is for
+**Experimental source preview (0.6.0-rc.1).** This publication is for
 developers building from source, not a general-user binary release. Current work
 is eight-game engine coverage and repeatable autonomous integration testing;
 see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).

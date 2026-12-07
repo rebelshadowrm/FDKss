@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -8,6 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 from details_effect_summary import export_effect_summary, projected_encounter
+from structured_gameplay_acceptance import audit_archived_details_replay
 
 
 def effect(sequence, kind, target='raw-pointer-B', source=None, action=None, before=20, after=17, **fields):
@@ -37,6 +39,37 @@ def encounter():
 
 
 class DetailsEffectSummaryTests(unittest.TestCase):
+    def test_audit_pins_projected_export_and_keeps_missing_coverage_visible(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / 'replay.json'
+
+            def save(document):
+                path.write_text(json.dumps(document), encoding='utf-8')
+                return hashlib.sha256(path.read_bytes()).hexdigest()
+
+            original = encounter()
+            digest = save([original])
+            audit = audit_archived_details_replay(path, digest)
+            self.assertEqual(audit['status'], 'passed')
+            self.assertFalse(audit['fresh_live_acceptance'])
+            self.assertEqual(audit['totals']['linked_damage_amount'], 3)
+            self.assertEqual(audit['totals']['linked_damage_effects'], 1)
+            self.assertEqual(audit['totals']['partial_encounters'], 1)
+            self.assertEqual(audit['encounters'][0]['unmeasured_events'], {'damage': 1})
+            self.assertTrue(all(item['status'] == 'unavailable' for item in audit['coverage'].values()))
+            original['outcome'] = 'Victory'
+            original['events'][0]['moveId'] = 'known-ability'
+            updated = save([original])
+            with self.assertRaisesRegex(ValueError, 'replay digest differs'):
+                audit_archived_details_replay(path, digest)
+            audit = audit_archived_details_replay(path, updated)
+            self.assertEqual(audit['coverage']['linked_ability_ids']['status'], 'passed')
+            self.assertEqual(audit['coverage']['outcomes']['status'], 'passed')
+            self.assertEqual(audit['coverage']['registered_actions']['status'], 'unavailable')
+            with self.assertRaisesRegex(ValueError, 'Duplicate archived Details encounter'):
+                audit_archived_details_replay(path, save([original, original]))
+            self.assertEqual(audit_archived_details_replay(path, save([]))['status'], 'unavailable')
+
     def test_projected_amounts_and_encounter_local_attribution(self):
         report = projected_encounter(encounter())
         self.assertFalse(report['capture_complete'])
@@ -98,7 +131,7 @@ class DetailsEffectSummaryTests(unittest.TestCase):
             output.write_text(json.dumps([value]), encoding='utf-8')
             return dict(game='sky2',build_sha256='a'*64,session='battle',replayed_trace_sha256='b'*64,
                         projector_lf_sha256={'source.py':'c'*64},encounters=[dict(id='window-A',events=8)])
-        with TemporaryDirectory() as directory, patch('details_effect_summary.export_battles', side_effect=replay):
+        with TemporaryDirectory() as directory, patch('details_battle_replay.export_battles', side_effect=replay):
             path=Path(directory)
             report=path/'effects.jsonl'
             export_effect_summary(path/'sealed.jsonl', report, path/'peer', 'original.jsonl')

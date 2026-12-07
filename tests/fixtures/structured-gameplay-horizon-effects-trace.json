@@ -1,0 +1,29 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "training-sweep",
+  "session": "horizon-effects-fixture",
+  "mode": "fixture",
+  "producer": "authored-horizon-effects",
+  "combatants": [
+    {"id": "party-leader", "name": "Training Leader", "team": "Party"},
+    {"id": "other-member", "name": "Training Partner", "team": "Party"},
+    {"id": "training-target", "name": "Primary Target", "team": "Enemy"},
+    {"id": "secondary-target", "name": "Secondary Target", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "horizon-effects-fixture", "kind": "scenario_loaded", "save": "effect-test-slot", "scene": "training-road"},
+    {"seq": 1, "session": "horizon-effects-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "training-target"}},
+    {"seq": 2, "session": "horizon-effects-fixture", "kind": "combat_started", "encounter": "local-encounter", "observed_at": "2026-12-02T00:00:00Z"},
+    {"seq": 3, "session": "horizon-effects-fixture", "kind": "action_registered", "encounter": "local-encounter", "action": "act-1", "actor": "party-leader", "ability": "sweep", "target": "training-target", "observed_at": "2026-12-02T00:00:01Z"},
+    {"seq": 4, "session": "horizon-effects-fixture", "kind": "effect_applied", "encounter": "local-encounter", "action": "act-1", "effect": "effect-1", "actor": "party-leader", "target": "training-target", "effect_kind": "damage", "hp_before": 40, "hp_after": 23, "observed_at": "2026-12-02T00:00:02Z"},
+    {"seq": 5, "session": "horizon-effects-fixture", "kind": "action_registered", "encounter": "local-encounter", "action": "act-2", "actor": "other-member", "ability": "tap", "target": "training-target", "observed_at": "2026-12-02T00:00:03Z"},
+    {"seq": 6, "session": "horizon-effects-fixture", "kind": "effect_applied", "encounter": "local-encounter", "action": "act-2", "effect": "effect-2", "actor": "other-member", "target": "training-target", "effect_kind": "damage", "hp_before": 23, "hp_after": 18, "observed_at": "2026-12-02T00:00:04Z"},
+    {"seq": 7, "session": "horizon-effects-fixture", "kind": "effect_applied", "encounter": "local-encounter", "action": "act-1", "effect": "effect-3", "actor": "party-leader", "target": "training-target", "effect_kind": "damage", "hp_before": 18, "hp_after": 4, "observed_at": "2026-12-02T00:00:05Z"},
+    {"seq": 8, "session": "horizon-effects-fixture", "kind": "effect_applied", "encounter": "local-encounter", "action": "act-1", "effect": "effect-4", "actor": "party-leader", "target": "secondary-target", "effect_kind": "damage", "hp_before": 25, "hp_after": 25, "observed_at": "2026-12-02T00:00:06Z"},
+    {"seq": 9, "session": "horizon-effects-fixture", "kind": "effect_applied", "encounter": "local-encounter", "action": "act-1", "effect": "effect-5", "actor": "party-leader", "target": "party-leader", "effect_kind": "healing", "hp_before": 45, "hp_after": 49, "observed_at": "2026-12-02T00:00:07Z"},
+    {"seq": 10, "session": "horizon-effects-fixture", "kind": "encounter_ended", "encounter": "local-encounter", "outcome": "win", "observed_at": "2026-12-02T00:00:08Z"}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-reinforcements",
+  "save": "practice-slot",
+  "scene": "practice-court",
+  "field": {"kind": "hostile", "target": "wolf-a"},
+  "actor": "leader",
+  "ability": "sweep",
+  "target": "wolf-a",
+  "outcome": "escape",
+  "encounter_actions": [
+    {"actor": "leader", "ability": "sweep", "target": "wolf-a", "effects": [
+      {"target": "wolf-a", "effect_kind": "damage", "hp_before": 10, "hp_after": 0}
+    ]},
+    {"actor": "wolf-a", "ability": "spit", "target": "leader", "effects": [
+      {"target": "leader", "effect_kind": "damage", "hp_before": 20, "hp_after": 16}
+    ]},
+    {"actor": "leader", "ability": "sweep", "target": "wolf-b", "effects": [
+      {"target": "wolf-b", "effect_kind": "damage", "hp_before": 12, "hp_after": 5},
+      {"target": "wolf-c", "effect_kind": "damage", "hp_before": 15, "hp_after": 10}
+    ]}
+  ],
+  "knockouts": [{"target": "wolf-a", "actor": "leader", "action": "first-sweep"}],
+  "combatant_lifecycle": {
+    "combatants": [
+      {"id": "leader", "name": "Training Leader", "team": "Party"},
+      {"id": "wolf-a", "name": "Training Wolf", "team": "Enemy"},
+      {"id": "wolf-b", "name": "Training Wolf", "team": "Enemy"},
+      {"id": "wolf-c", "name": "Training Wolf", "team": "Enemy"}
+    ],
+    "initial": ["leader", "wolf-a", "wolf-b"],
+    "transitions": [
+      {"target": "wolf-a", "transition": "retired"},
+      {"target": "wolf-c", "transition": "joined"}
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-mode-transition",
+  "mode": "fixture",
+  "producer": "authored-combat-phases",
+  "session": "combat-phases-fixture",
+  "combatants": [
+    {"id": "leader", "name": "Training Leader", "team": "Party"},
+    {"id": "ally", "name": "Training Ally", "team": "Party"},
+    {"id": "wolf", "name": "Training Wolf", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "combat-phases-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "combat-phases-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf"}},
+    {"seq": 2, "session": "combat-phases-fixture", "kind": "combat_started", "encounter": "practice-fight", "phase": {"id": "field-opening", "mode": "field"}, "observed_at": "2026-12-03T00:00:02Z"},
+    {"seq": 3, "session": "combat-phases-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "opening-arc", "actor": "leader", "ability": "arc", "target": "wolf", "observed_at": "2026-12-03T00:00:03Z"},
+    {"seq": 4, "session": "combat-phases-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "opening-arc", "actor": "leader", "target": "wolf", "effect": "opening-hit", "effect_kind": "damage", "hp_before": 44, "hp_after": 40, "observed_at": "2026-12-03T00:00:04Z"},
+    {"seq": 5, "session": "combat-phases-fixture", "kind": "combat_phase_changed", "encounter": "practice-fight", "phase": {"id": "command-main", "mode": "command"}, "observed_at": "2026-12-03T00:00:05Z"},
+    {"seq": 6, "session": "combat-phases-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "focus", "actor": "ally", "ability": "focus", "target": "wolf", "observed_at": "2026-12-03T00:00:06Z"},
+    {"seq": 7, "session": "combat-phases-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "opening-arc", "actor": "leader", "target": "wolf", "effect": "carried-hit", "effect_kind": "damage", "hp_before": 40, "hp_after": 33, "observed_at": "2026-12-03T00:00:07Z"},
+    {"seq": 8, "session": "combat-phases-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "focus", "actor": "ally", "target": "wolf", "effect": "focus-hit", "effect_kind": "damage", "hp_before": 33, "hp_after": 24, "observed_at": "2026-12-03T00:00:08Z"},
+    {"seq": 9, "session": "combat-phases-fixture", "kind": "combat_phase_changed", "encounter": "practice-fight", "phase": {"id": "field-return", "mode": "field"}, "observed_at": "2026-12-03T00:00:09Z"},
+    {"seq": 10, "session": "combat-phases-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "lunge", "actor": "wolf", "ability": "lunge", "target": "leader", "observed_at": "2026-12-03T00:00:10Z"},
+    {"seq": 11, "session": "combat-phases-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "lunge", "actor": "wolf", "target": "leader", "effect": "lunge-hit", "effect_kind": "damage", "hp_before": 20, "hp_after": 17, "observed_at": "2026-12-03T00:00:11Z"},
+    {"seq": 12, "session": "combat-phases-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-03T00:00:12Z"}
+  ]
+}

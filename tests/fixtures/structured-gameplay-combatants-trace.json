@@ -1,0 +1,32 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-reinforcements",
+  "mode": "fixture",
+  "producer": "authored-combatant-lifecycle",
+  "session": "combatants-fixture",
+  "combatants": [
+    {"id": "wolf-b", "name": "Training Wolf", "team": "Enemy"},
+    {"id": "wolf-c", "name": "Training Wolf", "team": "Enemy"},
+    {"id": "wolf-a", "name": "Training Wolf", "team": "Enemy"},
+    {"id": "leader", "name": "Training Leader", "team": "Party"}
+  ],
+  "events": [
+    {"seq": 0, "session": "combatants-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "combatants-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf-a"}},
+    {"seq": 2, "session": "combatants-fixture", "kind": "combat_started", "encounter": "practice-fight", "initial_combatants": ["wolf-b", "leader", "wolf-a"], "observed_at": "2026-12-03T00:00:02Z"},
+    {"seq": 3, "session": "combatants-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "first-sweep", "actor": "leader", "ability": "sweep", "target": "wolf-a", "observed_at": "2026-12-03T00:00:03Z"},
+    {"seq": 4, "session": "combatants-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "spit", "actor": "wolf-a", "ability": "spit", "target": "leader", "observed_at": "2026-12-03T00:00:04Z"},
+    {"seq": 5, "session": "combatants-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "first-sweep", "actor": "leader", "target": "wolf-a", "effect": "first-hit", "effect_kind": "damage", "hp_before": 10, "hp_after": 0, "observed_at": "2026-12-03T00:00:05Z"},
+    {"seq": 6, "session": "combatants-fixture", "kind": "knockout_observed", "encounter": "practice-fight", "knockout": "wolf-knockout", "action": "first-sweep", "actor": "leader", "target": "wolf-a", "observed_at": "2026-12-03T00:00:06Z"},
+    {"seq": 7, "session": "combatants-fixture", "kind": "combatant_changed", "encounter": "practice-fight", "target": "wolf-a", "transition": "retired", "observed_at": "2026-12-03T00:00:07Z"},
+    {"seq": 8, "session": "combatants-fixture", "kind": "combatant_changed", "encounter": "practice-fight", "target": "wolf-c", "transition": "joined", "observed_at": "2026-12-03T00:00:08Z"},
+    {"seq": 9, "session": "combatants-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "spit", "actor": "wolf-a", "target": "leader", "effect": "delayed-spit", "effect_kind": "damage", "hp_before": 20, "hp_after": 16, "observed_at": "2026-12-03T00:00:09Z"},
+    {"seq": 10, "session": "combatants-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "second-sweep", "actor": "leader", "ability": "sweep", "target": "wolf-b", "observed_at": "2026-12-03T00:00:10Z"},
+    {"seq": 11, "session": "combatants-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "second-sweep", "actor": "leader", "target": "wolf-b", "effect": "second-hit", "effect_kind": "damage", "hp_before": 12, "hp_after": 5, "observed_at": "2026-12-03T00:00:11Z"},
+    {"seq": 12, "session": "combatants-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "second-sweep", "actor": "leader", "target": "wolf-c", "effect": "third-hit", "effect_kind": "damage", "hp_before": 15, "hp_after": 10, "observed_at": "2026-12-03T00:00:12Z"},
+    {"seq": 13, "session": "combatants-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-03T00:00:13Z"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "hp-checkpoint-scenario",
+  "save": "checkpoint-test-slot",
+  "scene": "practice-court",
+  "field": {"kind": "hostile", "target": "dummy"},
+  "actor": "leader",
+  "ability": "sweep",
+  "target": "dummy",
+  "outcome": "escape",
+  "action_effects": [{"target": "dummy", "effect_kind": "damage", "count": 2, "amount": 15}],
+  "unlinked_hp_effects": [{"target": "leader", "effect_kind": "healing", "hp_before": 30, "hp_after": 34}],
+  "unattributed_hp_loss": [{"target": "leader", "hp_before": 34, "hp_after": 31}],
+  "hp_continuity": {"leader": {"start": 30, "end": 31}, "dummy": {"start": 18, "end": 3}}
+}

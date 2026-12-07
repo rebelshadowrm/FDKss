@@ -1,0 +1,35 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "repeat-and-counter",
+  "save": "repeat-cast-slot",
+  "scene": "practice-court",
+  "field": {"kind": "hostile", "target": "primary"},
+  "actor": "leader",
+  "ability": "arc",
+  "target": "primary",
+  "action_occurrence": 2,
+  "outcome": "win",
+  "unlinked_hp_effects": [
+    {"target": "leader", "effect_kind": "damage", "hp_before": 27, "hp_after": 24, "is_critical": null},
+    {"actor": "leader", "target": "primary", "effect_kind": "damage", "hp_before": 21, "hp_after": 17, "is_critical": false},
+    {"target": "leader", "effect_kind": "healing", "hp_before": 24, "hp_after": 26}
+  ],
+  "unattributed_hp_loss": [{"target": "leader", "hp_before": 26, "hp_after": 24}],
+  "encounter_actions": [
+    {"actor": "leader", "ability": "arc", "target": "primary", "effects": [
+      {"target": "primary", "effect_kind": "damage", "hp_before": 40, "hp_after": 32, "is_critical": true},
+      {"target": "secondary", "effect_kind": "damage", "hp_before": 17, "hp_after": 10, "is_critical": null}
+    ]},
+    {"actor": "primary", "ability": "jab", "target": "leader", "effects": [
+      {"target": "leader", "effect_kind": "damage", "hp_before": 30, "hp_after": 24}
+    ]},
+    {"actor": "leader", "ability": "arc", "target": "primary", "effects": [
+      {"target": "primary", "effect_kind": "damage", "hp_before": 32, "hp_after": 21, "is_critical": false},
+      {"target": "leader", "effect_kind": "healing", "hp_before": 24, "hp_after": 27}
+    ]},
+    {"actor": "leader", "ability": "guard", "target": "leader", "effects": []}
+  ]
+}

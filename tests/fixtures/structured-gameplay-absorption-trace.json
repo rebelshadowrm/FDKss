@@ -1,0 +1,30 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-barriers",
+  "mode": "fixture",
+  "producer": "authored-barrier-absorption",
+  "session": "absorption-fixture",
+  "combatants": [
+    {"id": "leader", "name": "Training Leader", "team": "Party"},
+    {"id": "ally", "name": "Training Ally", "team": "Party"},
+    {"id": "wolf", "name": "Training Wolf", "team": "Enemy"},
+    {"id": "boar", "name": "Training Boar", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "absorption-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "absorption-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf"}},
+    {"seq": 2, "session": "absorption-fixture", "kind": "combat_started", "encounter": "practice-fight", "observed_at": "2026-12-03T00:00:02Z"},
+    {"seq": 3, "session": "absorption-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "arc", "actor": "leader", "ability": "arc", "target": "wolf", "observed_at": "2026-12-03T00:00:03Z"},
+    {"seq": 4, "session": "absorption-fixture", "kind": "damage_absorbed", "encounter": "practice-fight", "action": "arc", "actor": "leader", "target": "wolf", "attempt": "arc-impact", "resolution": "damage", "barrier": "outer-ward", "before": 9, "after": 4, "incoming_amount": 25, "observed_at": "2026-12-03T00:00:04Z"},
+    {"seq": 5, "session": "absorption-fixture", "kind": "damage_absorbed", "encounter": "practice-fight", "action": "arc", "actor": "leader", "target": "wolf", "attempt": "arc-impact", "resolution": "damage", "barrier": "inner-ward", "before": 11, "after": 5, "incoming_amount": 25, "observed_at": "2026-12-03T00:00:05Z"},
+    {"seq": 6, "session": "absorption-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "arc", "actor": "leader", "target": "wolf", "attempt": "arc-impact", "effect": "arc-hit", "effect_kind": "damage", "hp_before": 8, "hp_after": 0, "resolved_amount": 14, "observed_at": "2026-12-03T00:00:06Z"},
+    {"seq": 7, "session": "absorption-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "sweep", "actor": "ally", "ability": "sweep", "target": "boar", "observed_at": "2026-12-03T00:00:07Z"},
+    {"seq": 8, "session": "absorption-fixture", "kind": "damage_absorbed", "encounter": "practice-fight", "action": "sweep", "actor": "ally", "target": "boar", "attempt": "sweep-guarded", "resolution": "blocked", "barrier": "guard-ward", "before": 12, "after": 0, "incoming_amount": 12, "observed_at": "2026-12-03T00:00:08Z"},
+    {"seq": 9, "session": "absorption-fixture", "kind": "action_outcome_observed", "encounter": "practice-fight", "action": "sweep", "actor": "ally", "target": "boar", "attempt": "sweep-guarded", "result": "fully_blocked", "observed_at": "2026-12-03T00:00:09Z"},
+    {"seq": 10, "session": "absorption-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "sweep", "actor": "ally", "target": "boar", "attempt": "sweep-landed", "effect": "sweep-hit", "effect_kind": "damage", "hp_before": 18, "hp_after": 13, "resolved_amount": 5, "observed_at": "2026-12-03T00:00:10Z"},
+    {"seq": 11, "session": "absorption-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-03T00:00:11Z"}
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "sky1": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "sky1",
+    "build_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+    "scenario": "sky1-standalone-qa",
+    "session": "fixture-sky1-1",
+    "mode": "fixture",
+    "producer": "authored-sky1",
+    "events": [
+      {"seq":0,"session":"fixture-sky1-1","kind":"scenario_loaded","save":"qa-slot-3","scene":"test-rolent"},
+      {"seq":1,"session":"fixture-sky1-1","kind":"quartz_loadout","save":"qa-slot-3","loadout":{"char_id":0,"slots":[{"item_id":3700,"level":1},{"item_id":0,"level":1},{"item_id":0,"level":0},{"item_id":3701,"level":2},{"item_id":0,"level":0},{"item_id":0,"level":1}],"stock":{"3700":2,"3701":0,"3704":5}}},
+      {"seq":2,"session":"fixture-sky1-1","kind":"field_ready","field":{"kind":"hostile","target":"test-beetle"}},
+      {"seq":3,"session":"fixture-sky1-1","kind":"combat_started","encounter":"encounter-3"},
+      {"seq":4,"session":"fixture-sky1-1","kind":"action_registered","encounter":"encounter-3","action":"turn-3","actor":"estelle","ability":"staff-swing","target":"test-beetle"},
+      {"seq":5,"session":"fixture-sky1-1","kind":"encounter_ended","encounter":"encounter-3","outcome":"win"}
+    ]
+  },
+  "ysx": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "ysx",
+    "build_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+    "scenario": "ysx-standalone-qa",
+    "session": "fixture-ysx-1",
+    "mode": "fixture",
+    "producer": "authored-ysx",
+    "events": [
+      {"seq":0,"session":"fixture-ysx-1","kind":"scenario_loaded","save":"qa-slot-4","scene":"test-shore"},
+      {"seq":1,"session":"fixture-ysx-1","kind":"field_ready","field":{"kind":"movement","actor":"adol","from":"pier","to":"shore"}},
+      {"seq":2,"session":"fixture-ysx-1","kind":"combat_started","encounter":"encounter-4"},
+      {"seq":3,"session":"fixture-ysx-1","kind":"action_registered","encounter":"encounter-4","action":"swing-2","actor":"adol","ability":"slash","target":"test-wolf"},
+      {"seq":4,"session":"fixture-ysx-1","kind":"encounter_ended","encounter":"encounter-4","outcome":"escape"}
+    ]
+  },
+  "ysxpn": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "ysxpn",
+    "build_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+    "scenario": "ysxpn-standalone-qa",
+    "session": "fixture-ysxpn-1",
+    "mode": "fixture",
+    "producer": "authored-ysxpn",
+    "events": [
+      {"seq":0,"session":"fixture-ysxpn-1","kind":"scenario_loaded","save":"qa-slot-5","scene":"test-isle"},
+      {"seq":1,"session":"fixture-ysxpn-1","kind":"field_ready","field":{"kind":"hostile","target":"test-crab"}},
+      {"seq":2,"session":"fixture-ysxpn-1","kind":"combat_started","encounter":"encounter-5"},
+      {"seq":3,"session":"fixture-ysxpn-1","kind":"action_registered","encounter":"encounter-5","action":"hit-4","actor":"karja","ability":"axe-hit","target":"test-crab"},
+      {"seq":4,"session":"fixture-ysxpn-1","kind":"encounter_ended","encounter":"encounter-5","outcome":"win"}
+    ]
+  },
+  "daybreak1": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "daybreak1",
+    "build_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+    "scenario": "daybreak1-standalone-qa",
+    "session": "fixture-daybreak1-1",
+    "mode": "fixture",
+    "producer": "authored-daybreak1",
+    "events": [
+      {"seq":0,"session":"fixture-daybreak1-1","kind":"scenario_loaded","save":"qa-slot-6","scene":"test-district"},
+      {"seq":1,"session":"fixture-daybreak1-1","kind":"field_ready","field":{"kind":"movement","actor":"van","from":"crossing","to":"warehouse"}},
+      {"seq":2,"session":"fixture-daybreak1-1","kind":"combat_started","encounter":"encounter-6"},
+      {"seq":3,"session":"fixture-daybreak1-1","kind":"action_registered","encounter":"encounter-6","action":"combo-8","actor":"van","ability":"stun-combo","target":"test-drone"},
+      {"seq":4,"session":"fixture-daybreak1-1","kind":"encounter_ended","encounter":"encounter-6","outcome":"loss"}
+    ]
+  },
+  "daybreak2": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "daybreak2",
+    "build_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+    "scenario": "daybreak2-standalone-qa",
+    "session": "fixture-daybreak2-1",
+    "mode": "fixture",
+    "producer": "authored-daybreak2",
+    "events": [
+      {"seq":0,"session":"fixture-daybreak2-1","kind":"scenario_loaded","save":"qa-slot-7","scene":"test-canal"},
+      {"seq":1,"session":"fixture-daybreak2-1","kind":"field_ready","field":{"kind":"hostile","target":"test-sentinel"}},
+      {"seq":2,"session":"fixture-daybreak2-1","kind":"combat_started","encounter":"encounter-7"},
+      {"seq":3,"session":"fixture-daybreak2-1","kind":"action_registered","encounter":"encounter-7","action":"cast-5","actor":"agnes","ability":"arts-cast","target":"test-sentinel"},
+      {"seq":4,"session":"fixture-daybreak2-1","kind":"encounter_ended","encounter":"encounter-7","outcome":"win"}
+    ]
+  },
+  "kyoto": {
+    "format": "fdkss.structured-gameplay.trace",
+    "version": 1,
+    "game": "kyoto",
+    "build_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+    "scenario": "kyoto-standalone-qa",
+    "session": "fixture-kyoto-1",
+    "mode": "fixture",
+    "producer": "authored-kyoto",
+    "events": [
+      {"seq":0,"session":"fixture-kyoto-1","kind":"scenario_loaded","save":"qa-slot-8","scene":"test-lane"},
+      {"seq":1,"session":"fixture-kyoto-1","kind":"field_ready","field":{"kind":"movement","actor":"runner","from":"courtyard","to":"lane"}},
+      {"seq":2,"session":"fixture-kyoto-1","kind":"combat_started","encounter":"encounter-8"},
+      {"seq":3,"session":"fixture-kyoto-1","kind":"action_registered","encounter":"encounter-8","action":"strike-6","actor":"runner","ability":"wave-strike","target":"test-wraith"},
+      {"seq":4,"session":"fixture-kyoto-1","kind":"encounter_ended","encounter":"encounter-8","outcome":"win"}
+    ]
+  }
+}

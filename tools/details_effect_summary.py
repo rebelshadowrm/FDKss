@@ -6,7 +6,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from combat_observations import encode, output_file
-from details_battle_replay import export_battles
 
 
 MAX_REPLAY = 128 * 1024 * 1024
@@ -128,6 +127,8 @@ def projected_encounter(encounter, *, with_actions=False):
 
 
 def export_effect_summary(source, output, peer, trace_name=None, *, with_actions=False):
+    from details_battle_replay import export_battles
+
     if output.exists():
         raise FileExistsError(output)
     with TemporaryDirectory(dir=output.parent) as temporary:

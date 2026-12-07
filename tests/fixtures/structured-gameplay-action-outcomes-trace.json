@@ -1,0 +1,29 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-counters",
+  "mode": "fixture",
+  "producer": "authored-outcome-history",
+  "session": "action-outcomes-fixture",
+  "combatants": [
+    {"id": "hero", "name": "Training Leader", "team": "Party"},
+    {"id": "wolf", "name": "Training Wolf", "team": "Enemy"},
+    {"id": "boar", "name": "Training Boar", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "action-outcomes-fixture", "kind": "scenario_loaded", "save": "practice-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "action-outcomes-fixture", "kind": "field_ready", "field": {"kind": "hostile", "target": "wolf"}},
+    {"seq": 2, "session": "action-outcomes-fixture", "kind": "combat_started", "encounter": "practice-fight", "observed_at": "2026-12-02T00:00:00Z"},
+    {"seq": 3, "session": "action-outcomes-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "arc-one", "actor": "hero", "ability": "arc", "ability_name": "Training Arc", "target": "wolf", "observed_at": "2026-12-02T00:00:01Z"},
+    {"seq": 4, "session": "action-outcomes-fixture", "kind": "action_outcome_observed", "encounter": "practice-fight", "action": "arc-one", "actor": "hero", "target": "wolf", "attempt": "arc-one-first", "result": "miss", "observed_at": "2026-12-02T00:00:02Z"},
+    {"seq": 5, "session": "action-outcomes-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "counter", "actor": "wolf", "ability": "lunge", "target": "hero", "observed_at": "2026-12-02T00:00:03Z"},
+    {"seq": 6, "session": "action-outcomes-fixture", "kind": "action_outcome_observed", "encounter": "practice-fight", "action": "counter", "actor": "wolf", "target": "hero", "attempt": "counter-first", "result": "evaded", "observed_at": "2026-12-02T00:00:04Z"},
+    {"seq": 7, "session": "action-outcomes-fixture", "kind": "effect_applied", "encounter": "practice-fight", "action": "arc-one", "actor": "hero", "target": "wolf", "attempt": "arc-one-second", "effect": "landed-arc", "effect_kind": "damage", "hp_before": 50, "hp_after": 43, "observed_at": "2026-12-02T00:00:05Z"},
+    {"seq": 8, "session": "action-outcomes-fixture", "kind": "action_outcome_observed", "encounter": "practice-fight", "action": "arc-one", "actor": "hero", "target": "boar", "attempt": "arc-one-third", "result": "fully_blocked", "observed_at": "2026-12-02T00:00:06Z"},
+    {"seq": 9, "session": "action-outcomes-fixture", "kind": "action_registered", "encounter": "practice-fight", "action": "arc-two", "actor": "hero", "ability": "arc", "ability_name": "Training Arc", "target": "wolf", "observed_at": "2026-12-02T00:00:07Z"},
+    {"seq": 10, "session": "action-outcomes-fixture", "kind": "action_outcome_observed", "encounter": "practice-fight", "action": "arc-two", "actor": "hero", "target": "wolf", "attempt": "arc-two-first", "result": "immune", "observed_at": "2026-12-02T00:00:08Z"},
+    {"seq": 11, "session": "action-outcomes-fixture", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "escape", "observed_at": "2026-12-02T00:00:09Z"}
+  ]
+}

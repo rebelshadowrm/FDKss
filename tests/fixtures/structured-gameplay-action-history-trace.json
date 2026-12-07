@@ -1,0 +1,34 @@
+{
+  "format": "fdkss.structured-gameplay.trace",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "repeat-and-counter",
+  "session": "fixture-horizon-action-history",
+  "mode": "fixture",
+  "producer": "authored-action-history",
+  "combatants": [
+    {"id": "leader", "name": "Practice Leader", "team": "Party"},
+    {"id": "primary", "name": "Primary Target", "team": "Enemy"},
+    {"id": "secondary", "name": "Secondary Target", "team": "Enemy"}
+  ],
+  "events": [
+    {"seq": 0, "session": "fixture-horizon-action-history", "kind": "scenario_loaded", "save": "repeat-cast-slot", "scene": "practice-court"},
+    {"seq": 1, "session": "fixture-horizon-action-history", "kind": "field_ready", "field": {"kind": "hostile", "target": "primary"}},
+    {"seq": 2, "session": "fixture-horizon-action-history", "kind": "combat_started", "encounter": "practice-fight", "observed_at": "2026-12-02T01:00:00Z"},
+    {"seq": 3, "session": "fixture-horizon-action-history", "kind": "action_registered", "encounter": "practice-fight", "action": "cast-one", "actor": "leader", "ability": "arc", "target": "primary", "observed_at": "2026-12-02T01:00:01Z"},
+    {"seq": 4, "session": "fixture-horizon-action-history", "kind": "effect_applied", "encounter": "practice-fight", "action": "cast-one", "effect": "first-primary", "actor": "leader", "target": "primary", "effect_kind": "damage", "hp_before": 40, "hp_after": 32, "is_critical": true, "observed_at": "2026-12-02T01:00:02Z"},
+    {"seq": 5, "session": "fixture-horizon-action-history", "kind": "action_registered", "encounter": "practice-fight", "action": "counter", "actor": "primary", "ability": "jab", "target": "leader", "observed_at": "2026-12-02T01:00:03Z"},
+    {"seq": 6, "session": "fixture-horizon-action-history", "kind": "action_registered", "encounter": "practice-fight", "action": "cast-two", "actor": "leader", "ability": "arc", "target": "primary", "observed_at": "2026-12-02T01:00:04Z"},
+    {"seq": 7, "session": "fixture-horizon-action-history", "kind": "effect_applied", "encounter": "practice-fight", "action": "counter", "effect": "counter-hit", "actor": "primary", "target": "leader", "effect_kind": "damage", "hp_before": 30, "hp_after": 24, "observed_at": "2026-12-02T01:00:05Z"},
+    {"seq": 8, "session": "fixture-horizon-action-history", "kind": "effect_applied", "encounter": "practice-fight", "action": "cast-two", "effect": "second-primary", "actor": "leader", "target": "primary", "effect_kind": "damage", "hp_before": 32, "hp_after": 21, "is_critical": false, "observed_at": "2026-12-02T01:00:06Z"},
+    {"seq": 9, "session": "fixture-horizon-action-history", "kind": "effect_applied", "encounter": "practice-fight", "action": "cast-one", "effect": "first-secondary", "actor": "leader", "target": "secondary", "effect_kind": "damage", "hp_before": 17, "hp_after": 10, "observed_at": "2026-12-02T01:00:07Z"},
+    {"seq": 10, "session": "fixture-horizon-action-history", "kind": "effect_applied", "encounter": "practice-fight", "action": "cast-two", "effect": "second-heal", "actor": "leader", "target": "leader", "effect_kind": "healing", "hp_before": 24, "hp_after": 27, "observed_at": "2026-12-02T01:00:08Z"},
+    {"seq": 11, "session": "fixture-horizon-action-history", "kind": "action_registered", "encounter": "practice-fight", "action": "guard", "actor": "leader", "ability": "guard", "target": "leader", "observed_at": "2026-12-02T01:00:09Z"},
+    {"seq": 12, "session": "fixture-horizon-action-history", "kind": "hp_effect_observed", "encounter": "practice-fight", "effect": "observed-damage-without-source", "target": "leader", "effect_kind": "damage", "hp_before": 27, "hp_after": 24, "observed_at": "2026-12-02T01:00:10Z"},
+    {"seq": 13, "session": "fixture-horizon-action-history", "kind": "hp_effect_observed", "encounter": "practice-fight", "effect": "observed-damage-with-source", "actor": "leader", "target": "primary", "effect_kind": "damage", "hp_before": 21, "hp_after": 17, "is_critical": false, "observed_at": "2026-12-02T01:00:11Z"},
+    {"seq": 14, "session": "fixture-horizon-action-history", "kind": "hp_effect_observed", "encounter": "practice-fight", "effect": "observed-healing-without-source", "target": "leader", "effect_kind": "healing", "hp_before": 24, "hp_after": 26, "observed_at": "2026-12-02T01:00:12Z"},
+    {"seq": 15, "session": "fixture-horizon-action-history", "kind": "hp_loss_observed", "encounter": "practice-fight", "loss": "unclassified-drop", "target": "leader", "hp_before": 26, "hp_after": 24, "observed_at": "2026-12-02T01:00:13Z"},
+    {"seq": 16, "session": "fixture-horizon-action-history", "kind": "encounter_ended", "encounter": "practice-fight", "outcome": "win", "observed_at": "2026-12-02T01:00:14Z"}
+  ]
+}

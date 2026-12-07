@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from table_coverage import scan, section_index
 from table_inspect import decode, load_schemas, load_game_schemas, width
 from sky2_encounter_assets import join_placements
 from publication_fixtures import private_evidence
@@ -38,6 +39,122 @@ def arena_stage_table():
 
 
 class TableTests(unittest.TestCase):
+    def test_coverage_section_index_keeps_width_status_and_duplicate_locations(self):
+        def header(index, occurrence, size, status, count):
+            return dict(name='SkillParam', directory_index=index, name_occurrence=occurrence,
+                        record_size=size, status=status, count=count)
+        files = [dict(headers=[header(0, 0, 136, 'raw_unknown_schema', 2),
+                               header(1, 1, 136, 'raw_unknown_schema', 3),
+                               header(2, 2, 144, 'raw_unknown_schema', 0)]),
+                 dict(container_refusal='Invalid table record bounds/budget'),
+                 dict(headers=[header(0, 0, 136, 'raw_unknown_schema', 7),
+                               header(1, 1, 136, 'raw_schema_decode_refused', 1)])]
+        rows = section_index(files)
+        self.assertEqual(len(rows), 3)
+        unknown = next(row for row in rows if row['record_size'] == 136 and row['status'] == 'raw_unknown_schema')
+        self.assertEqual((unknown['tables'], unknown['sections'], unknown['records']), (2, 3, 12))
+        self.assertEqual(unknown['locations'], [dict(file_index=0, directory_index=0, name_occurrence=0),
+                                              dict(file_index=0, directory_index=1, name_occurrence=1),
+                                              dict(file_index=2, directory_index=0, name_occurrence=0)])
+        self.assertEqual(rows[-1]['records'], 0)
+        self.assertEqual(section_index([]), [])
+
+    def test_arena_stage_collection_coverage_is_explicit_and_read_only(self):
+        raw = arena_stage_table()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            copies = root / 'copies'
+            copies.mkdir()
+            source = copies / 'arena.tbl'
+            source.write_bytes(raw)
+            default = scan(copies, 'ysxpn', root / 'default')
+            selected = scan(copies, 'ysxpn', root / 'selected', arena_stage=True, include_section_index=True)
+            scan(copies, 'ysxpn', root / 'repeat', arena_stage=True, include_section_index=True)
+            self.assertEqual((root / 'selected' / 'coverage.json').read_bytes(),
+                             (root / 'repeat' / 'coverage.json').read_bytes())
+            self.assertNotIn('inspection_options', default)
+            self.assertNotIn('section_index', default)
+            self.assertNotEqual(default['files'][0]['headers'][0]['schema']['source'],
+                                'FDKss validated overlay')
+            self.assertEqual(selected['inspection_options'], {'arena_stage': True})
+            schemas, pin = load_game_schemas('ysxpn', arena_stage=True)
+            inspected = decode(raw, schemas, 'ysxpn', pin)
+            self.assertEqual(selected['files'][0]['headers'],
+                             [{k: v for k, v in h.items() if k != 'records'}
+                              for h in inspected['headers']])
+            header, = selected['files'][0]['headers']
+            self.assertTrue(header['schema']['read_only'])
+            self.assertEqual(selected['summary']['decoded_records'], 1)
+            self.assertEqual(selected['section_index'], [dict(name='ArenaStage', record_size=184,
+                status='decoded', records=1, locations=[dict(file_index=0, directory_index=0,
+                name_occurrence=0)], sections=1, tables=1)])
+            self.assertEqual(selected['files'][0]['input_sha256'], hashlib.sha256(raw).hexdigest())
+            self.assertFalse(selected['native_loading_verified'])
+            self.assertEqual(source.read_bytes(), raw)
+            for game in ('ysx', 'kyoto', 'sky2'):
+                output = root / game
+                with self.assertRaisesRegex(ValueError, 'ysxpn profile'):
+                    scan(copies, game, output, arena_stage=True)
+                self.assertFalse(output.exists())
+
+    def test_arena_stage_collection_keeps_invalid_pointer_section_raw(self):
+        raw = bytearray(arena_stage_table())
+        struct.pack_into('<Q', raw, 88 + 0x30, len(raw) + 1)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            copies = root / 'copies'
+            copies.mkdir()
+            source = copies / 'invalid.tbl'
+            source.write_bytes(raw)
+            report = scan(copies, 'ysxpn', root / 'coverage', arena_stage=True)
+            header, = report['files'][0]['headers']
+            self.assertEqual(header['status'], 'raw_schema_decode_refused')
+            self.assertEqual(report['summary']['decoded_records'], 0)
+            self.assertEqual(source.read_bytes(), raw)
+
+    def test_kyoto_mixed_section_coverage_preserves_records(self):
+        kyoto, pin = load_game_schemas('kyoto')
+        daybreak, _ = load_game_schemas('daybreak1')
+        skill_schema, _ = daybreak['SkillParam'][0]
+        foreign_width = sum(map(width, skill_schema['schema'].values()))
+        item_rows = [struct.pack('<I', item_id) + bytes(172) for item_id in (7, 29)]
+        for skill_width in (136, foreign_width):
+            with self.subTest(skill_width=skill_width), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                copies = root / 'copies'
+                copies.mkdir()
+                skill_rows = [bytes(range(skill_width)), bytes(reversed(range(skill_width)))]
+                skill_start = 8 + 2 * 80 + sum(map(len, item_rows))
+                tail = b'\x00opaque\xff'
+                raw = (b'#TBL' + struct.pack('<I', 2) +
+                       b'ItemParam'.ljust(64, b'\0') + struct.pack('<4I', 0, 168, 176, 2) +
+                       b'SkillParam'.ljust(64, b'\0') + struct.pack('<4I', 0, skill_start, skill_width, 2) +
+                       b''.join(item_rows + skill_rows) + tail)
+                source = copies / 'mixed.tbl'
+                source.write_bytes(raw)
+
+                report = scan(copies, 'kyoto', root / 'first')
+                scan(copies, 'kyoto', root / 'repeat')
+                first = (root / 'first' / 'coverage.json').read_bytes()
+                self.assertEqual(first, (root / 'repeat' / 'coverage.json').read_bytes())
+                self.assertEqual(json.loads(first), report)
+                file, = report['files']
+                self.assertEqual(file['input_sha256'], hashlib.sha256(raw).hexdigest())
+                self.assertEqual([(h['name'], h['status'], h['record_size'], h['count']) for h in file['headers']],
+                                 [('ItemParam', 'decoded', 176, 2), ('SkillParam', 'raw_unknown_schema', skill_width, 2)])
+
+                inspected = decode(source.read_bytes(), kyoto, 'kyoto', pin)
+                items, skills = inspected['headers']
+                self.assertEqual(file['headers'], [{k: v for k, v in h.items() if k != 'records'}
+                                                   for h in inspected['headers']])
+                self.assertEqual(items['schema']['explicit_game'], 'Kyoto')
+                self.assertEqual([row['fields']['id'] for row in items['records']], [7, 29])
+                self.assertEqual([bytes.fromhex(row['raw_hex']) for row in items['records']], item_rows)
+                self.assertNotIn('schema', skills)
+                self.assertEqual(skills['records'], [{'raw_hex': row.hex()} for row in skill_rows])
+                self.assertEqual(bytes.fromhex(inspected['trailing_data_hex']), tail)
+                self.assertEqual(source.read_bytes(), raw)
+
     def test_proud_arena_stage_overlay_copies_bounded_arrays_and_keeps_opaque_bytes(self):
         raw = arena_stage_table()
         selected, pin = load_game_schemas('ysxpn', arena_stage=True)

@@ -551,40 +551,74 @@ def quartz_rearrangement(current, desired, counts, capacities, elements, definit
     initial = tuple(slot["item_id"] for slot in current)
     target = tuple(slot["item_id"] for slot in desired)
     lines = slot_lines(desired, definitions)
-    queue = deque([(initial, counts)])
+
+    def can_install(index, incoming, equipped):
+        after = equipped[:index] + (incoming,) + equipped[index+1:]
+        return duplicate_check(index, after, lines, rules)["passes_duplicate_check"]
+
+    return search_quartz_rearrangement(initial, target, counts, capacities, elements, can_install)
+
+
+def search_quartz_rearrangement(initial, target, counts, capacities, elements, can_install, *, max_states=None,
+                               buffers=(), buffer_items=()):
+    def project(change, stock):
+        return project_replacement(change, stock, capacities, elements)
+
+    return search_equipment_rearrangement(initial, target, counts, can_install, project, max_states=max_states,
+                                          buffers=buffers, buffer_items=buffer_items)
+
+
+def search_equipment_rearrangement(initial, target, counts, can_install, project, *, max_states=None, buffers=(),
+                                   buffer_items=()):
+    """Search shorter routes first for a single loadout or routes with buffer slots."""
+    pending = deque([(initial, counts)])
     parents = {initial: None}
     uncertain = False
-    while queue:
-        state, stock = queue.popleft()
+    limited = False
+    shortest_first = max_states is None or bool(buffers)
+    indices = range(len(initial)) if shortest_first else range(len(initial) - 1, -1, -1)
+    while pending:
+        state, stock = pending.popleft() if shortest_first else pending.pop()
         if state == target:
             steps = []
             while parents[state] is not None:
                 state, step = parents[state]
                 steps.append(step)
             return dict(fits=True, steps=steps[::-1])
-        for index, (old, wanted) in enumerate(zip(state, target)):
-            if old == wanted:
+        for index in indices:
+            old, wanted = state[index], target[index]
+            if index in buffers:
+                options = (0,) if old else buffer_items
+            elif old == wanted:
                 continue
-            for incoming in ((wanted, 0) if old and wanted else (wanted,)):
+            else:
+                options = (wanted, 0) if old and wanted else (wanted,)
+            for incoming in options if shortest_first else reversed(options):
                 after = state[:index] + (incoming,) + state[index+1:]
                 if after in parents:
                     continue
-                dupe_ok = duplicate_check(index,after,lines,rules)["passes_duplicate_check"] if incoming else True
-                if dupe_ok is False:
+                installable = can_install(index, incoming, state) if incoming else True
+                if installable is False:
                     continue
                 next_stock = stock.copy()
                 change = dict(index=index,before_item=old,after_item=incoming)
-                fits, step = project_replacement(change,next_stock,capacities,elements)
+                fits, step = project(change, next_stock)
                 if fits is False:
                     continue
-                if fits is None or dupe_ok is None:
+                if fits is None or installable is None:
                     uncertain = True
                     continue
-                # For ordinary Quartz, the slot contents determine the net change to every stack.
+                if max_states is not None and len(parents) >= max_states and after != target:
+                    limited = True
+                    continue
+                # The slot contents determine the net change to each supported stack.
                 step["temporary"] = incoming != wanted
                 parents[after] = (state, step)
-                queue.append((after,next_stock))
-    return dict(fits=None if uncertain else False, steps=None)
+                pending.append((after,next_stock))
+    result = dict(fits=None if uncertain or limited else False, steps=None)
+    if limited:
+        result["search_limit_reached"] = True
+    return result
 
 
 def install_check(game, character, index, incoming, equipped, level, labels, levels, elements, rules, restrictions):
@@ -623,6 +657,75 @@ def sky2_install_check(character, index, incoming, equipped, level, labels, leve
     return install_check("sky2", character, index, incoming, equipped, level, labels, levels, elements, rules, restrictions)
 
 
+def plan_quartz_party(game, current, desired, counts, *, level_words, definitions, stack_limits, elements,
+                      duplicate_rules, character_restrictions, max_states=8192, buffer_slots=()):
+    """Plan ordinary Quartz transfers across captured characters sharing one inventory."""
+    initial, target, coordinates = [], [], []
+    for character, slots in current.items():
+        coordinates.extend((character, index, len(initial)) for index in range(len(slots)))
+        initial.extend(slot["item_id"] for slot in slots)
+        target.extend(slot["item_id"] for slot in desired[character])
+    initial, target = tuple(initial), tuple(target)
+    allowed = set(buffer_slots)
+    buffers = {index for index, (character, slot, _) in enumerate(coordinates) if (character, slot) in allowed}
+    if len(buffers) != len(allowed) or any(initial[index] or target[index] for index in buffers):
+        raise ValueError("Quartz party buffer slots must be empty in the initial and desired loadouts")
+    changes = [(index, old, new) for index, (old, new) in enumerate(zip(initial, target, strict=True)) if old != new]
+    returned = {old for _, old, _ in changes if old}
+    affected = sorted(({new for _, _, new in changes} | returned) - {0})
+    before_equipped, after_equipped = Counter(initial), Counter(target)
+
+    def check(index, item, state):
+        character, slot, start = coordinates[index]
+        slots = current[character]
+        return install_check(game, character, slot, item, state[start:start+len(slots)], slots[slot]["level"],
+                             definitions.get(character, []), level_words, elements, duplicate_rules, character_restrictions)
+
+    blocked = []
+    for index, _, incoming in changes:
+        if incoming:
+            result = check(index, incoming, initial)
+            if result["reason"] in ("character_restriction", "slot_element", "slot_level"):
+                blocked.append(dict(result, char_id=coordinates[index][0]))
+
+    stock = []
+    for item in affected:
+        observed = counts.get(item)
+        ordinary = ordinary_quartz_stack(item, elements, observed)
+        capacity = stack_limits.get(item)
+        known = ordinary and (item not in returned or capacity is not None and 0 <= capacity <= 65535)
+        final_count = observed + before_equipped[item] - after_equipped[item] if ordinary else None
+        stock.append(dict(item_id=item, observed_inventory=observed, projected_inventory=final_count,
+                          return_capacity=capacity, known=known))
+    result = {"stock": stock, "blocked_installs": blocked, "steps": None}
+    if blocked or any(row["projected_inventory"] is not None and row["projected_inventory"] < 0 for row in stock):
+        return {**result, "fits": False, "reason": "incompatible_slot_or_insufficient_stock"}
+    if any(not row["known"] for row in stock):
+        return {**result, "fits": None, "reason": "missing_ordinary_stock_or_capacity"}
+
+    def can_install(index, incoming, state):
+        code = check(index, incoming, state)["code"]
+        return None if code is None else code == 0
+
+    route_stock = {item: counts[item] for item in affected}
+    plan = search_quartz_rearrangement(initial, target, route_stock, stack_limits, elements, can_install,
+                                      max_states=max_states)
+    if not plan["fits"] and buffers:
+        plan = search_quartz_rearrangement(initial, target, route_stock, stack_limits, elements, can_install,
+                                          max_states=max_states, buffers=buffers, buffer_items=affected)
+    if plan["steps"] is not None:
+        if len(plan["steps"]) > 2 * len(initial):
+            return {**result, "fits": None, "reason": "route_step_limit_reached"}
+        steps = []
+        for step in plan["steps"]:
+            character, slot, _ = coordinates[step["index"]]
+            steps.append(dict(step, index=slot, char_id=character))
+        return {**result, "fits": True, "steps": steps}
+    reason = ("search_limit_reached" if plan.get("search_limit_reached") else
+              "missing_install_evidence" if plan["fits"] is None else "no_supported_sequence")
+    return {**result, "fits": plan["fits"], "reason": reason}
+
+
 def compatible_rearrangement(plan, initial_checks, current_slots):
     """Combine static slot gates with the shortest stock and duplicate-checked path."""
     # The search installs only the desired item in each changed slot. Clearing a
@@ -655,6 +758,18 @@ def observed_inventory(current):
             raise ValueError("Invalid inventory observation")
         counts[item] = count
     return counts
+
+
+def observed_acquisition_marks(snapshot):
+    marks = {}
+    for row in snapshot.get('inventory', ()):
+        if 'acquisition_mark' not in row:
+            continue
+        mark = row['acquisition_mark']
+        if type(mark) is not bool or not has_acquisition_mark(row['item_id']):
+            raise ValueError('Invalid ordinary inventory acquisition mark')
+        marks[row['item_id']] = mark
+    return marks
 
 
 def slot_options(current, index, names, tables):
@@ -703,22 +818,11 @@ def verify_restoration(before, after, stock_items=()):
     same_process = capture_scope(before, after)
     initial_counts, final_counts = observed_inventory(before), observed_inventory(after)
 
-    def marks(snapshot):
-        result = {}
-        for row in snapshot.get('inventory', ()):
-            if 'acquisition_mark' not in row:
-                continue
-            mark = row['acquisition_mark']
-            if type(mark) is not bool or not has_acquisition_mark(row['item_id']):
-                raise ValueError('Invalid ordinary inventory acquisition mark')
-            result[row['item_id']] = mark
-        return result
-
     if (len(stock_items) > 64 or not all(map(has_acquisition_mark, stock_items)) or
             len(set(stock_items)) != len(stock_items)):
         raise ValueError('Expected up to 64 distinct ordinary inventory IDs')
     items = sorted(stock_items or filter(has_acquisition_mark, initial_counts.keys() | final_counts.keys()))
-    initial_marks, final_marks = marks(before), marks(after)
+    initial_marks, final_marks = observed_acquisition_marks(before), observed_acquisition_marks(after)
     changes = compare(before, after)['changes']
     inventory = []
     for item in items:
@@ -737,6 +841,20 @@ def verify_restoration(before, after, stock_items=()):
                 same_process=same_process, state=state, changed_slots=changes, inventory=inventory, atomic=False)
 
 
+def compare_step_inventory(first, second, outgoing, incoming):
+    affected = {item for item in (outgoing, incoming) if item}
+    unexpected = [item for item in sorted((first.keys() & second.keys()) - affected) if first[item] != second[item]]
+    stacks = []
+    for item in sorted(affected):
+        old, new = first.get(item), second.get(item)
+        if any(count is not None and count > 65535 for count in (old, new)):
+            raise ValueError("Ordinary Quartz count exceeds its stored width")
+        delta = 1 if item == outgoing else -1
+        matches = None if old is None or new is None else new == old + delta
+        stacks.append(dict(item_id=item, before=old, after=new, expected_delta=delta, matches=matches))
+    return stacks, unexpected
+
+
 def verify_step(before, after, index, incoming, elements):
     """Compare observed postconditions for one ordinary inventory-backed Quartz change."""
     same_process = capture_scope(before, after)
@@ -753,15 +871,7 @@ def verify_step(before, after, index, incoming, elements):
     slot_matches = after["slots"][index]["item_id"] == incoming
     other_changes = [r["index"] for r in changes if r["index"] != index and r["before_item"] != r["after_item"]]
     level_changes = [r["index"] for r in changes if r["before_level"] != r["after_level"]]
-    unexpected = [i for i in sorted((first.keys() & second.keys()) - affected) if first[i] != second[i]]
-    stacks = []
-    for item in sorted(affected):
-        old, new = first.get(item), second.get(item)
-        if any(n is not None and n > 65535 for n in (old, new)):
-            raise ValueError("Ordinary Quartz count exceeds its stored width")
-        delta = 1 if item == outgoing else -1
-        matches = None if old is None or new is None else new == old + delta
-        stacks.append(dict(item_id=item, before=old, after=new, expected_delta=delta, matches=matches))
+    stacks, unexpected = compare_step_inventory(first, second, outgoing, incoming)
     matches = [r["matches"] for r in stacks]
     mismatch = not slot_matches or other_changes or level_changes or unexpected or False in matches
     state = "mismatched" if mismatch else "incomplete" if None in matches else "matched"
@@ -1012,24 +1122,23 @@ def main():
             raise SystemExit(1)
         return
     if args.command == "verify-step":
-        from quartz_catalog import item_rows
+        from quartz_catalog import ordinary_quartz_elements
         before, after = load(args.before), load(args.after)
         validate(before)
-        elements = {i:row["element"] for i,row in item_rows(args.tables, before["game"]).items() if row["category"]==0x12}
+        elements = ordinary_quartz_elements(args.tables, before["game"])
         result = verify_step(before, after, args.slot, args.item, elements)
         print(json.dumps(result, indent=2))
         if result["state"] != "matched":
             raise SystemExit(1)
         return
     if args.command == 'verify-route':
-        from quartz_catalog import item_rows
+        from quartz_catalog import ordinary_quartz_elements
         from quartz_route import verify_route
         plan_data = read_loadout_file(args.preview)
         captures_data = [read_loadout_file(path) for path in args.captures]
         captures = [json.loads(data) for data in captures_data]
         validate(captures[0])
-        elements = {item:row['element'] for item,row in item_rows(args.tables, captures[0]['game']).items()
-                    if row['category'] == 0x12}
+        elements = ordinary_quartz_elements(args.tables, captures[0]["game"])
         result = verify_route(json.loads(plan_data), captures, elements)
         result['preview_sha256'] = hashlib.sha256(plan_data).hexdigest()
         result['capture_sha256'] = [hashlib.sha256(data).hexdigest() for data in captures_data]

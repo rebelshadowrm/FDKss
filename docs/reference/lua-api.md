@@ -75,6 +75,36 @@ without opening files or descending into subdirectories. It examines up to
 4,096 directory entries and raises an error if the directory exceeds that
 bound. A subsequent read checks the file and its size again.
 
+### Revisioned mod settings
+
+Copy `include/fdkss/configuration.lua` into your mod's `Scripts` directory.
+The module uses the Lua Data API and can store settings such as a Details
+meter grouping preference or the selected preset for a Quartz loadout.
+
+```lua
+local configuration = require('configuration')
+local settings, revision = configuration.read('details')
+settings = settings or {group_by = 'actor', include_healing = true}
+settings.include_healing = false
+local saved_revision, reason = configuration.commit('details', revision, settings)
+if not saved_revision then
+    print(reason)
+end
+```
+
+`read(key)` returns the decoded value and its revision. A missing key returns
+`nil, 0`. Use the returned revision for `commit(key, revision, value)`. If a
+writer publishes first, `commit` returns `nil, "revision conflict"`. Read the
+latest revision before reapplying an intended change. Invalid JSON, I/O
+errors, and size limits raise errors. The caller owns the settings schema.
+
+Keys use 1 to 64 lowercase ASCII letters, digits, hyphens or underscores.
+Each successful commit creates an immutable revision file in the calling mod's
+Data directory. Keep the revision files together across reload or restart.
+The normal 64 KiB file and 4,096-entry directory bounds apply. The standalone
+`fdk_mod_configuration` CTest exercises the Data and JSON primitives with
+settings keyed by all eight game profiles and a synthetic Quartz fixture.
+
 `fdk.call(name, input_string)` invokes a registered string binding.
 `fdk.invoke(name, ...)` invokes a typed binding with nil, booleans, signed 64-bit
 integers, finite numbers and binary strings, including multiple results. There

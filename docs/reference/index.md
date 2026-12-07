@@ -26,6 +26,7 @@ UE4SS APIs, Unreal reflection and Blueprint assets are not interchangeable here.
 - [Console, inspector, SDK and export tools](tools.md)
 - [Save-driven Sky2 live integration](live-integration.md)
 - [Shared autonomous tests, startup readiness and ownership limits](game-tests.md)
+- [Offline structured gameplay acceptance](structured-gameplay-qa.md)
 - [Feature-based release gates and representative mods](release-definition.md)
 - [Source preview changelog](changelog.md)
 - [TTD, ReClass.NET, BSim and Sky1 checksum assessment](integration-research.md)

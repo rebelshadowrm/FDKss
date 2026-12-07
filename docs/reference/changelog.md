@@ -1,5 +1,22 @@
 # Source preview changelog
 
+## 0.6.0-rc.1 ? Offline gameplay QA and loadout verification
+
+- Check saved combat traces for encounter boundaries, action attribution,
+  HP continuity, explicit outcomes and barrier absorption. The installed
+  fixture matrix exercises all eight pinned profiles with generated inputs.
+- Replay verified observations into a Details-compatible timeline and combine
+  accepted encounters from a pinned batch of inputs.
+- Preflight and verify copied Quartz loadout routes, including intermediate
+  stock and restoration captures. Daybreak I, Daybreak II and Horizon Xipha
+  planning requires explicit observed slot, stock and eligibility rules.
+- Inspect revisioned Lua mod settings and copied table evidence for selected
+  Quartz and encounter records.
+
+[Structured gameplay QA](structured-gameplay-qa.md) documents the input
+contracts. Fresh in-game action capture and live loadout application require
+supported producers and separate game evidence.
+
 ## 0.5.0-rc.1 ? SDK, inspection and observations
 
 - Lua mods can subscribe to sampled battle windows on both Sky builds, both

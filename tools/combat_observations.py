@@ -590,7 +590,7 @@ class PartyHealthChanges:
         self.scene = None
         self.members = {}
 
-    def observe(self, row, *, include_unchanged=False):
+    def predecessor(self, row):
         raw = row["raw"]
         member = raw["member_id"]
         previous = self.members.pop(member, None)
@@ -604,10 +604,20 @@ class PartyHealthChanges:
         identity = (raw["party_row"], raw["stored_name_hash"], raw["stored_name_hex"])
         values = row["values"]
         self.members[member] = (identity, raw["sequence"], values)
-        if previous is None or previous[0] != identity or (not include_unchanged and previous[2] == values):
+        if previous is None or previous[0] != identity:
             return None
-        return dict(from_sample=previous[1], hp_delta=values["hp"]-previous[2]["hp"],
-                    max_hp_delta=values["max_hp"]-previous[2]["max_hp"])
+        return previous[1], previous[2]
+
+    def observe(self, row, *, include_unchanged=False):
+        previous = self.predecessor(row)
+        if previous is None:
+            return None
+        values = row["values"]
+        if not include_unchanged and previous[1] == values:
+            return None
+        sequence, before = previous
+        return dict(from_sample=sequence, hp_delta=values["hp"]-before["hp"],
+                    max_hp_delta=values["max_hp"]-before["max_hp"])
 
 
 def timeline_row(adapter, sequence, raw):

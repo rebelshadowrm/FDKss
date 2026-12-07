@@ -1,0 +1,30 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-barriers",
+  "save": "practice-slot",
+  "scene": "practice-court",
+  "field": {"kind": "hostile", "target": "wolf"},
+  "actor": "leader",
+  "ability": "arc",
+  "target": "wolf",
+  "outcome": "escape",
+  "encounter_actions": [
+    {"actor": "leader", "ability": "arc", "target": "wolf", "effects": [
+      {"target": "wolf", "effect_kind": "damage", "hp_before": 8, "hp_after": 0}
+    ]},
+    {"actor": "ally", "ability": "sweep", "target": "boar", "effects": [
+      {"target": "boar", "effect_kind": "damage", "hp_before": 18, "hp_after": 13}
+    ]}
+  ],
+  "action_outcomes": [
+    {"registration": 2, "actor": "ally", "ability": "sweep", "registered_target": "boar", "target": "boar", "result": "fully_blocked"}
+  ],
+  "damage_absorptions": [
+    {"registration": 1, "resolution": "damage", "ordinal": 1, "target": "wolf", "barrier": "outer-ward", "before": 9, "after": 4, "incoming_amount": 25},
+    {"registration": 1, "resolution": "damage", "ordinal": 1, "target": "wolf", "barrier": "inner-ward", "before": 11, "after": 5, "incoming_amount": 25},
+    {"registration": 2, "resolution": "blocked", "ordinal": 1, "target": "boar", "barrier": "guard-ward", "before": 12, "after": 0, "incoming_amount": 12}
+  ]
+}

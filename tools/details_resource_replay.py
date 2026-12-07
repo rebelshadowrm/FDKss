@@ -2,7 +2,10 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 
-from combat_observations import HORIZON, JOURNAL, PLAYER_JOURNAL, SKY1, SKY2, encode, output_file, read_recording
+from combat_observations import (
+    JOURNAL, NORDICS_PARTY_JOURNAL, PLAYER_JOURNAL, SKY2, PartyHealthChanges,
+    encode, output_file, read_recording, timeline_row,
+)
 
 
 def details_time(seconds):
@@ -16,10 +19,8 @@ def resource_window(stream):
     header, rows = read_recording(stream)
     # read_recording checks each journal's exact game/build pairing and validates
     # its rows and footer as the caller consumes them.
-    build, adapter = header["build_sha256"], header["adapter"]
-    if not ((build in (SKY1, SKY2) and adapter in (PLAYER_JOURNAL, JOURNAL)) or
-            (build == HORIZON and adapter == PLAYER_JOURNAL)):
-        raise ValueError("Details resource windows require a pinned Sky journal or Horizon player samples")
+    if header["adapter"] not in (PLAYER_JOURNAL, JOURNAL, NORDICS_PARTY_JOURNAL):
+        raise ValueError("Details resource windows require a supported player, party or setter journal")
     return header, rows
 
 
@@ -28,6 +29,8 @@ def export_details_replay(source, output):
         header, rows = resource_window(stream)
         if header["adapter"] == JOURNAL:
             write_setter_window(header, rows, dest)
+        elif header["adapter"] == NORDICS_PARTY_JOURNAL:
+            write_party_window(header, rows, dest)
         else:
             write_player_window(header, rows, dest)
 
@@ -116,6 +119,8 @@ def export_details_messages(source, output):
     """Write a fixture connection for one sealed resource window, using its replay ID."""
     with source.open("rb") as stream, output_file(output) as dest:
         header, rows = resource_window(stream)
+        if header["adapter"] == NORDICS_PARTY_JOURNAL:
+            raise ValueError("Details fixture messages require a supported player or setter journal")
         setters = header["adapter"] == JOURNAL
         started, previous, has_setters = None, None, False
         actors = {}
@@ -227,5 +232,61 @@ def write_player_window(header, rows, dest):
                     observationIdentity=recorded_identity(header),
                     issues=["Sampled window; encounter boundaries, action attribution and intervening writes are unknown.",
                             f"Unavailable or interrupted observations: {interruptions}.",
+                            f"FDKss observation digest: {signature}."])
+    dest.write(b"]," + encode(metadata)[1:].rstrip() + b"]\n")
+
+
+def write_party_window(header, rows, dest):
+    digest = hashlib.sha256(encode(header))
+    party = PartyHealthChanges()
+    actors = {}
+    earliest = latest = None
+    events = gaps = omitted = 0
+    dest.write(b'[{"events":[')
+    for ordinal, raw in enumerate(rows, 1):
+        digest.update(encode(dict(sequence=ordinal, raw=raw)))
+        if raw["kind"] != "sample":
+            continue
+        at = raw["at_unix"]
+        if latest is not None and at < latest:
+            raise ValueError("Party health observation timestamp regressed")
+        latest = at
+        if earliest is None:
+            earliest = at
+        row = timeline_row(NORDICS_PARTY_JOURNAL, ordinal, raw)
+        previous = party.predecessor(row)
+        if raw["state"] != "present" or "scene_kind" not in raw:
+            gaps += 1
+        if previous is None or previous[1] == row["values"]:
+            continue
+        _, before = previous
+        after = row["values"]
+        endpoints = [point[field] for point in (before, after) for field in ("hp", "max_hp")]
+        if any(not value.is_integer() or not 0 <= value <= 0x7fffffff for value in endpoints):
+            omitted += 1
+            continue
+
+        member = row["member_id"]
+        target = f"party-member-{member}"
+        actors[member] = dict(id=target, name=f"Party member {member}", team="Other",
+                              nameProvenance="FDKss sampled party ID")
+        hp_before, max_before, hp_after, max_after = map(int, endpoints)
+        event = dict(sequence=raw["sequence"], observedAt=details_time(at), kind="ResourceChange",
+                     targetId=target, sourceId=None, actionId=None, moveId=None, effectiveAmount=None,
+                     eventStage="sampled-party-health", resource="HP", resourceBefore=hp_before,
+                     resourceMaximum=max_before, resourceObservedAfter=hp_after, resourceMaximumAfter=max_after)
+        if events:
+            dest.write(b",")
+        dest.write(encode(event))
+        events += 1
+    if earliest is None:
+        raise ValueError("The recording contains no timed party sample")
+    signature = digest.hexdigest()
+    metadata = dict(schemaVersion=3, id="fdkss-party-"+signature, label="Party HP samples: "+header["session"],
+                    startedAt=details_time(earliest), outcome="Unknown", isComplete=False, actors=list(actors.values()),
+                    observationIdentity=recorded_identity(header),
+                    issues=["Sampled party window. Encounter boundaries, action attribution and intervening writes are unknown.",
+                            f"Unavailable or interrupted observations: {gaps}.",
+                            f"Observed changes without exact integer endpoints: {omitted}.",
                             f"FDKss observation digest: {signature}."])
     dest.write(b"]," + encode(metadata)[1:].rstrip() + b"]\n")

@@ -368,6 +368,30 @@ class RecordingTests(unittest.TestCase):
                 self.assertEqual(summary["interrupted_samples"], 1)
                 self.assertEqual([(r["subject"],r["baselines"],r["comparisons"],r["increased"],r["decreased"])
                                   for r in summary["totals"]], [(1,2,1,2,0),(2,3,1,0,1.5)])
+                export_details_replay(root/"record", root/"details.json")
+                [window] = json.loads((root/"details.json").read_bytes())
+                self.assertEqual(window["observationIdentity"]["executableSha256"], build)
+                self.assertEqual(window["outcome"], "Unknown")
+                self.assertFalse(window["isComplete"])
+                self.assertIn("Observed changes without exact integer endpoints: 1.", window["issues"])
+                self.assertIn("Unavailable or interrupted observations: 1.", window["issues"])
+                [change] = window["events"]
+                self.assertEqual((change["sequence"], change["targetId"], change["resource"]), (4, "party-member-1", "HP"))
+                self.assertEqual((change["resourceBefore"], change["resourceObservedAfter"]), (100, 102))
+                self.assertEqual((change["resourceMaximum"], change["resourceMaximumAfter"]), (200, 200))
+                self.assertIsNone(change["actionId"])
+                self.assertIsNone(change["sourceId"])
+                self.assertIsNone(change["effectiveAmount"])
+                with self.assertRaisesRegex(ValueError, "fixture messages require"):
+                    export_details_messages(root/"record", root/"messages")
+                self.assertFalse((root/"messages").exists())
+
+                regressed = [*rows[:4], dict(rows[4], at_unix=19), *rows[5:]]
+                (root/"log").write_bytes(b"".join(b"[NordicsParty] " + encode(row) for row in regressed))
+                record_trace(root/"log", root/"regressed", "party-clock", nordics_party=1)
+                with self.assertRaisesRegex(ValueError, "timestamp regressed"):
+                    export_details_replay(root/"regressed", root/"refused.json")
+                self.assertFalse((root/"refused.json").exists())
             for bad in (dict(rows[1],member_id=2),dict(rows[1],controlled=1),dict(rows[5],controlled=False)):
                 with self.assertRaises(ValueError):
                     list(nordics_sample_rows(iter([header,dict(bad,sequence=1),dict(kind="stop",sequence=1)]),
@@ -666,27 +690,22 @@ class RecordingTests(unittest.TestCase):
                 self.assertIsNone(report["action_attribution"])
                 cp = [row for row in report["totals"] if row["resource"] == "cp"]
                 self.assertEqual([(row["subject"], row["decreased"]) for row in cp], [(1, 1), (2, None)])
-                if game == "horizon":
-                    export_details_replay(record, root/"replay.json")
-                    export_details_messages(record, root/"messages")
-                    partial, = json.loads((root/"replay.json").read_bytes())
-                    self.assertFalse(partial["isComplete"])
-                    self.assertEqual(partial["observationIdentity"],
-                                     dict(game=game, executableSha256=build, adapter=PLAYER_JOURNAL, session="field"))
-                    effect, = partial["events"]
-                    self.assertEqual((effect["resourceBefore"], effect["resourceObservedAfter"]), (99, 98))
-                    self.assertIsNone(effect["sourceId"])
-                    self.assertIsNone(effect["actionId"])
-                    self.assertIsNone(effect["effectiveAmount"])
-                    packets = list(map(json.loads, (root/"messages").read_bytes().splitlines()))
-                    self.assertEqual(packets[0]["message"]["origin"], "Fixture")
-                    self.assertEqual(packets[0]["message"]["executableSha256"], build)
-                    self.assertEqual([p["message"]["effect"] for p in packets if p["type"]=="effect"], [effect])
-                else:
-                    for export in (export_details_replay, export_details_messages):
-                        with self.assertRaisesRegex(ValueError, "require a pinned Sky"):
-                            export(record, root/"details")
-                        self.assertFalse((root/"details").exists())
+                export_details_replay(record, root/"replay.json")
+                export_details_messages(record, root/"messages")
+                partial, = json.loads((root/"replay.json").read_bytes())
+                self.assertFalse(partial["isComplete"])
+                self.assertEqual(partial["outcome"], "Unknown")
+                self.assertEqual(partial["observationIdentity"],
+                                 dict(game=game, executableSha256=build, adapter=PLAYER_JOURNAL, session="field"))
+                effect, = partial["events"]
+                self.assertEqual((effect["resourceBefore"], effect["resourceObservedAfter"]), (99, 98))
+                self.assertIsNone(effect["sourceId"])
+                self.assertIsNone(effect["actionId"])
+                self.assertIsNone(effect["effectiveAmount"])
+                packets = list(map(json.loads, (root/"messages").read_bytes().splitlines()))
+                self.assertEqual(packets[0]["message"]["origin"], "Fixture")
+                self.assertEqual(packets[0]["message"]["executableSha256"], build)
+                self.assertEqual([p["message"]["effect"] for p in packets if p["type"]=="effect"], [effect])
 
     def test_timeline_keeps_candidates_distinct_from_observed_values(self):
         records = [
@@ -717,6 +736,10 @@ class RecordingTests(unittest.TestCase):
                              ("probe_watched_write",2,0,1))
             self.assertIsNone(summary["source_attribution"])
             self.assertEqual(footer["records"],len(records))
+            for export in (export_details_replay, export_details_messages):
+                with self.assertRaisesRegex(ValueError, "require a supported player, party or setter journal"):
+                    export(log, root/"wrong-family")
+                self.assertFalse((root/"wrong-family").exists())
             log.write_bytes(b"".join(log.read_bytes().splitlines(keepends=True)[:-1]))
             with self.assertRaises(ValueError):
                 export_timeline(log,root/"partial")

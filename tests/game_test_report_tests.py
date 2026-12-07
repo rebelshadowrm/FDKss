@@ -8,12 +8,54 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'tools'))
-from game_test_report import audit, report
+from game_test_report import archived_launch_report, audit, report
 from game_state_trace import compact
 from run_game_tests import select_profile
 
 
 class ReportTests(unittest.TestCase):
+    def test_archived_launch_requires_audited_phase_order_and_process_identity(self):
+        with tempfile.TemporaryDirectory() as folder:
+            matrix = Path(folder).resolve() / 'matrix.json'
+            trial = matrix.parent / 'sky2-field'
+            trial.mkdir()
+            matrix.write_text(json.dumps(dict(format='fdkss.game-matrix-result', runs=[
+                dict(output=trial.name, game='sky2', scenario='saved-field', status='passed')])), encoding='utf8')
+            build = '1' * 64
+            identity = dict(pid=41, creation_filetime=398, path='C:/Games/sky2.exe', sha256=build)
+            receipt = trial / 'result.json'
+            value = dict(launch_pid=41, inputs=dict(executable_sha256=build), phases=[
+                dict(name='launch-owned-process', status='passed', completed_utc='2026-11-16T10:00:00+00:00'),
+                dict(name='bind-fresh-identity', status='passed', completed_utc='2026-11-16T10:00:02+00:00')],
+                startup_transitions=[dict(transition='fresh-process-readable', utc='2026-11-16T10:00:01+00:00',
+                                          evidence=identity)])
+            receipt.write_text(json.dumps(value), encoding='utf8')
+            audited = dict(status='passed', errors=[], runs=[
+                dict(receipt=str(receipt), status='passed', sha256=hashlib.sha256(receipt.read_bytes()).hexdigest(),
+                     state_traces=[dict(label='saved-field', sha256='9' * 64)])])
+            identity_path = trial / 'identity.json'
+            with patch('game_test_report.audit_matrix', return_value=audited) as audit_saved:
+                unavailable = archived_launch_report(matrix, require_traces=True)['runs'][0]
+                self.assertEqual(unavailable['launch']['status'], 'unavailable')
+                self.assertIsNone(unavailable['saved_field_trace_sha256'])
+                identity_path.write_text(json.dumps(identity), encoding='utf8')
+                passed = archived_launch_report(matrix, require_traces=True)
+                audit_saved.assert_called_with(matrix, True)
+                self.assertFalse(passed['fresh_live_acceptance'])
+                self.assertEqual(passed['runs'][0]['launch']['pid'], identity['pid'])
+                self.assertEqual(passed['runs'][0]['saved_field_trace_sha256'], '9' * 64)
+                identity_path.write_text(json.dumps(dict(identity, creation_filetime=399)), encoding='utf8')
+                failed = archived_launch_report(matrix)['runs'][0]
+                self.assertIn('differs', failed['launch']['reason'])
+                self.assertEqual(failed['launch']['status'], 'failed')
+                identity_path.write_text(json.dumps(identity), encoding='utf8')
+                receipt.write_text(json.dumps(value) + '\n', encoding='utf8')
+                self.assertIn('changed', archived_launch_report(matrix)['runs'][0]['launch']['reason'])
+                audited.update(status='failed', errors=['saved matrix failed'])
+                withheld = archived_launch_report(matrix)
+                self.assertEqual(withheld['matrix']['errors'], ['saved matrix failed'])
+                self.assertEqual(withheld['runs'][0]['launch']['status'], 'unavailable')
+
     def test_sky1_background_update_audit_binds_original_process_frames_and_single_write(self):
         from game_test_report import sky1_background_evidence
         from run_game_tests import SKY1_FRAMEWORK_TABLE_RVA

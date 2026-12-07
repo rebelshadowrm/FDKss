@@ -4,6 +4,10 @@ Use this register before adding archive, table, model, animation or compression 
 
 The Sky2 battle replay bridge runs six pinned projector sources from the local Details checkout. The register records their normalized source hashes. [Replay procedure](combat-observations.md#open-projected-battles-in-details)
 
+The structured gameplay exporter also targets the Details replay loader.
+The pinned meter regression compiles unchanged consumer sources in a
+temporary workspace and compares synthetic Horizon totals. [Structured replay](structured-gameplay-qa.md#open-verified-effects-in-details)
+
 ## Resource register
 
 | Resource | Inspected revision / license | Use when | Reuse and fork decision |
@@ -62,6 +66,10 @@ records). Unknown/mismatched sections retain raw bytes. Daybreak item/NPC layout
 have pinned corrections, provenance and a reconstructible local fork patch.
 KuroTools at `8b568364232d6a51b03b85b7ed7723f6a1218750` (MIT) provides unchanged
 explicit-game schema metadata and independent copied table comparisons.
+The scoped Horizon inspector uses the pinned Kai `ShardSkillParam`
+definition. The separate Quartz catalog checks the pinned English item table
+with a bounded layout validated against its stored records and descriptions.
+[Horizon catalogs](offline-assets.md#horizon-shard-skill-catalog)
 PH3 access, all four installed tool versions' game-specific packages and
 raw/LZ4/Zstd tool-only extraction baselines passed offline content checks.
 External kuro_mdl_tool covers selected real v1/v2/v4 mesh/motion, D9BA, material
@@ -75,7 +83,8 @@ implied by these results.
 
 - **FPAC:** `tools/pac.py` already provides bounded inventory and exact extraction. Evaluate FPACker for missing packing/interoperability operations.
 - **P3A:** both Daybreak and both Ys installs under `C:/Games/FDK` contained `p3a_tool.exe` at the October 9 inspection. Discover its fresh path/hash and inspect help. Original Ys help exposed `info`, `extract`, `archive`, `verify` and `benchmark`; verify options on each selected installed version. Tool availability does not establish FDKss runtime overlays.
-- **Tables:** `table_inspect.py`, `table_coverage.py` and `table_edit.py` use seven explicit profiles and pinned compatible definitions. Unknown records remain raw.
+- **Tables:** `table_inspect.py` and `table_coverage.py` also offer the read-only Horizon Shard Skill profile alongside seven authoring profiles. Coverage can index section names, widths, statuses and exact directory locations with `--section-index`, and select the validated Proud Nordics read-only layout with `--arena-stage`. Unknown records remain raw.
+- **Kyoto item slots:** `table_effect_slots.py` inventories all five serialized ItemParam slots with exact record locations and optional raw ID filtering. Its pinned same-game schema annotations do not establish runtime effect meanings.
 - **Models/animation:** retain verified FDKss exports. Use kuro_mdl_tool externally for missing authoring and comparison outputs; check version/port restrictions. Acceptance is operation-specific; consult the measured cases in the offline guide.
 
 Keep extraction/import/repack outputs in an isolated workspace. External tools may overwrite inputs or process every file in their working directory; inspect commands and run on copies. Preserve original archive/model hashes. The initial assessment checked source/help; the October 11 integrations additionally tested the documented real copied workflows.

@@ -1,0 +1,133 @@
+{
+  "format": "fdkss.structured-gameplay.expectation",
+  "version": 1,
+  "game": "horizon",
+  "build_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "scenario": "practice-producer-continuity",
+  "save": "practice-slot",
+  "scene": "practice-court",
+  "field": {
+    "kind": "hostile",
+    "target": "wolf"
+  },
+  "actor": "leader",
+  "ability": "arc",
+  "target": "wolf",
+  "outcome": "escape",
+  "encounter_actions": [
+    {
+      "actor": "leader",
+      "ability": "arc",
+      "target": "wolf",
+      "effects": [
+        {
+          "target": "wolf",
+          "effect_kind": "damage",
+          "hp_before": 44,
+          "hp_after": 40
+        },
+        {
+          "target": "wolf",
+          "effect_kind": "damage",
+          "hp_before": 40,
+          "hp_after": 33
+        }
+      ]
+    },
+    {
+      "actor": "ally",
+      "ability": "focus",
+      "target": "wolf",
+      "effects": [
+        {
+          "target": "wolf",
+          "effect_kind": "damage",
+          "hp_before": 33,
+          "hp_after": 24
+        }
+      ]
+    },
+    {
+      "actor": "wolf",
+      "ability": "lunge",
+      "target": "leader",
+      "effects": [
+        {
+          "target": "leader",
+          "effect_kind": "damage",
+          "hp_before": 20,
+          "hp_after": 17
+        }
+      ]
+    }
+  ],
+  "combat_phases": [
+    {
+      "mode": "field",
+      "registrations": [
+        1
+      ],
+      "effects": [
+        {
+          "registration": 1,
+          "ordinal": 1
+        }
+      ]
+    },
+    {
+      "mode": "command",
+      "registrations": [
+        2
+      ],
+      "effects": [
+        {
+          "registration": 1,
+          "ordinal": 2
+        },
+        {
+          "registration": 2,
+          "ordinal": 1
+        }
+      ]
+    },
+    {
+      "mode": "field",
+      "registrations": [
+        3
+      ],
+      "effects": [
+        {
+          "registration": 3,
+          "ordinal": 1
+        }
+      ]
+    }
+  ],
+  "knockouts": [],
+  "combat_streams": {
+    "actions": {
+      "kinds": [
+        "action_registered"
+      ],
+      "records": 3
+    },
+    "hp": {
+      "kinds": [
+        "effect_applied"
+      ],
+      "records": 4
+    },
+    "phases": {
+      "kinds": [
+        "combat_phase_changed"
+      ],
+      "records": 2
+    },
+    "knockouts": {
+      "kinds": [
+        "knockout_observed"
+      ],
+      "records": 0
+    }
+  }
+}
