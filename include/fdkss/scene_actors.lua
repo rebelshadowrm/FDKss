@@ -1,0 +1,13 @@
+---@meta
+---@class FdkSceneActorCopy
+---@field class_name string Decorated pinned RTTI class.
+---@field name_hex string Lowercase raw name bytes; at most31 bytes; encoding unspecified.
+---@field name_hash integer Opaque uint32; not an instance ID or hash of the truncated copy.
+---@field update_flags integer Opaque uint32; not an active/gameplay predicate.
+---@class FdkSceneActorsCopy
+---@field actor_count integer
+---@field scene_count integer
+---@field actors FdkSceneActorCopy[] Stored traversal order; no persistent identity.
+---@field atomic false
+---@return FdkSceneActorsCopy? owned_copy
+function fdk.scene_actors_snapshot() end

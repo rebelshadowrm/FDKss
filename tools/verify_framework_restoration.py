@@ -87,18 +87,16 @@ def protect_output(destination, inputs):
             raise ValueError('Evidence output collides with an input or loaded module')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('identity', help='fresh JSON identity including PID, creation_filetime, path, sha256 and image_base')
-    parser.add_argument('manifest', help='baseline output, or existing baseline with --verify')
-    parser.add_argument('--verify', action='store_true')
-    args = parser.parse_args()
-    identity_path, manifest_path = Path(args.identity).resolve(), Path(args.manifest).resolve()
-    destination = Path(str(manifest_path) + '.verified.json') if args.verify else manifest_path
+def capture(identity_path, manifest_path, *, verify=False, repo_root=None, require_owner=True):
+    """Read and record the exact original-frame evidence for one fresh identity."""
+    if type(verify) is not bool or type(require_owner) is not bool:
+        raise ValueError('Verification mode must be a boolean')
+    identity_path, manifest_path = Path(identity_path).resolve(), Path(manifest_path).resolve()
+    destination = Path(str(manifest_path) + '.verified.json') if verify else manifest_path
     identity = json.loads(identity_path.read_text(encoding='utf-8-sig'))
     executable = Path(identity['path']).resolve()
     profile = select_profile(identity)
-    protect_output(destination, [identity_path, executable] + ([manifest_path] if args.verify else []))
+    protect_output(destination, [identity_path, executable] + ([manifest_path] if verify else []))
     if not type(identity['pid']) is int or not 0 < identity['pid'] <= 0xffffffff:
         raise ValueError('Invalid PID')
     if not type(identity['creation_filetime']) is int or not 0 < identity['creation_filetime'] <= 0xffffffffffffffff:
@@ -108,12 +106,15 @@ def main():
     data = executable.read_bytes()
     if hashlib.sha256(data).hexdigest() != profile['sha256']:
         raise ValueError('Unknown executable build')
-    local_header = Path(__file__).with_name('framework_profiles.h')
-    header = local_header if local_header.exists() else Path(__file__).resolve().parents[1] / 'src/windows/framework_profiles.h'
+    root = Path(__file__).resolve().parents[1] if repo_root is None else Path(repo_root).resolve()
+    tools_dir = Path(__file__).parent if repo_root is None else root / 'tools'
+    local_header = tools_dir / 'framework_profiles.h'
+    header = local_header if local_header.exists() else root / 'src/windows/framework_profiles.h'
     protect_output(destination, [header])
     body = original_body(header.read_text(encoding='utf-8'), profile)
     import pefile
-    pe = pefile.PE(data=data)
+    # Mapping the pinned frame needs the headers and sections only.
+    pe = pefile.PE(data=data, fast_load=True)
     if (pe.FILE_HEADER.Machine, pe.OPTIONAL_HEADER.Magic, pe.OPTIONAL_HEADER.SizeOfImage) != (0x8664, 0x20b, profile['image_size']):
         raise ValueError('Image layout differs from frame contract')
     require_original(pe.get_memory_mapped_image()[profile['frame']:profile['frame'] + len(body)], body)
@@ -157,7 +158,7 @@ def main():
                 raise OSError('Frame contract memory is unreadable')
             return value.raw
         expected = contract(identity, base, body)
-        if args.verify:
+        if verify:
             require_manifest(json.loads(manifest_path.read_text(encoding='utf-8')), expected)
         require_original(read(base + profile['frame'], len(body)), body)
         root = struct.unpack('<Q', read(base + profile['root'], 8))[0]
@@ -169,18 +170,28 @@ def main():
             try:
                 table = struct.unpack('<Q', read(root, 8))[0]
             except OSError:
-                if not args.verify:
+                if not verify and require_owner:
                     raise
-        if not args.verify and (not root or table != base + profile['table'] or not owner):
+        if not verify and require_owner and (not root or table != base + profile['table'] or not owner):
             raise ValueError('Framework owner/root is not ready for a baseline')
         result = expected | dict(utc=datetime.now(timezone.utc).isoformat(),
-                                 verified=args.verify, complete_original_matches=True,
+                                 verified=verify, complete_original_matches=True,
                                  framework=root, framework_table=table, main_thread=owner,
                                  fdkss_modules=[m for m in modules if m['name'].lower() == 'fdkss.dll'])
         destination.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
-        print(json.dumps({key: result[key] for key in ('utc', 'pid', 'scope', 'verified', 'body_bytes', 'complete_original_matches')}))
+        return result
     finally:
         kernel.CloseHandle(handle)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('identity', help='fresh JSON identity including PID, creation_filetime, path, sha256 and image_base')
+    parser.add_argument('manifest', help='baseline output, or existing baseline with --verify')
+    parser.add_argument('--verify', action='store_true')
+    args = parser.parse_args(argv)
+    result = capture(args.identity, args.manifest, verify=args.verify)
+    print(json.dumps({key: result[key] for key in ('utc', 'pid', 'scope', 'verified', 'body_bytes', 'complete_original_matches')}))
 
 
 if __name__ == '__main__':

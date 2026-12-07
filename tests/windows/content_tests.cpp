@@ -40,10 +40,47 @@ int main() {
         require(seen.mode == 2 && seen.flags == 0x84 && seen.extra == 0xfedc);
         auto state = status(); require(state.enabled && state.files == 1 && state.redirects == 2 && state.opens == 5);
         auto requests = drain(); require(requests.size() == 5 && requests[0].redirected && !requests[1].redirected);
+        std::string provider_name;
+        auto only = +[](const char *name, void *selected) {
+            return std::string_view(name) == static_cast<const char *>(selected);
+        };
+        char layer_a[] = "A", neither[] = "";
+        require(provider("SCRIPT\\SCENA/map.dat", provider_name) && provider_name == "Z");
+        require(!provider("script/../map.dat", provider_name));
+        select_layers(only, layer_a);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        call(stream, "script/scena/map.dat", 0, 3, 99);
+        require(fs::path(seen.path) == fs::canonical(first / "map.dat"));
+        select_layers(only, neither);
+        require(status().files == 0 && provider("script/scena/map.dat", provider_name) && provider_name.empty());
+        call(stream, "script/scena/map.dat", 2, 3, 99);
+        require(seen.path == "script/scena/map.dat" && seen.flags == 3 && seen.mode == 2);
+        require(refresh(root, only, layer_a) && status().files == 1);
         // Failed indexing retains the previous immutable overlay map.
         std::ofstream(root / "Z" / "Assets" / fs::path(L"unsupported-\u00e9.dat")) << 'x';
         require(!refresh(root) && !error().empty() && status().files == 1);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
         fs::remove(root / "Z" / "Assets" / fs::path(L"unsupported-\u00e9.dat"));
+        std::ofstream(second / "other.dat") << "other";
+        auto exclusions = +[](const char *name, const Exclusions &prior, Exclusions &next, void *) {
+            if (std::string_view(name) != "Z" || prior.revision == 1) return false;
+            next.keys = parse_exclusions("SCRIPT\\SCENA/map.DAT");
+            next.revision = 1;
+            return true;
+        };
+        auto all = +[](const char *, void *) { return true; };
+        require(refresh(root, all, nullptr, exclusions) && status().files == 2);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        require(provider("script/scena/other.dat", provider_name) && provider_name == "Z");
+        select_layers(only, neither, exclusions);
+        require(status().files == 0);
+        select_layers(all, nullptr, exclusions);
+        call(stream, "script/scena/map.dat", 0, 3, 99);
+        require(fs::path(seen.path) == fs::canonical(first / "map.dat"));
+        call(stream, "script/scena/other.dat", 0, 3, 99);
+        require(fs::path(seen.path) == fs::canonical(second / "other.dat"));
+        require(parse_exclusions("a\nA").empty() && parse_exclusions("good\n../bad").empty());
+        require(parse_exclusions("a\n").empty() && parse_exclusions("b\nA") == std::vector<std::string>({"a","b"}));
         fs::remove(root / "Z" / "enabled.txt"); require(refresh(root));
         call(stream, "script/scena/map.dat", 0, 3, 99); require(fs::path(seen.path) == fs::canonical(first / "map.dat"));
         require(stop() && !status().enabled);

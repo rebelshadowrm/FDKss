@@ -29,7 +29,7 @@ def width(datatype, depth=0):
             return struct.calcsize(SCALARS[datatype])
         if datatype in ('ptr_str_utf8', 'ptr_str_latin1'):
             return 8
-        if datatype in ('arr_u8', 'arr_u16', 'arr_u32'):
+        if datatype in ('arr_u8', 'arr_u16', 'arr_u32', 'arr_f32'):
             return 12
         if datatype.startswith('d') and datatype[1:].isdigit() and 0 < int(datatype[1:]) <= MAX_SIZE:
             return int(datatype[1:])
@@ -124,7 +124,10 @@ def decode(data, schemas, game, schema_manifest=None, *, strict_schema=True):
         element_size = width(element_type)
         if entries and (pointer < tail_start or pointer > len(data) or entries * element_size > len(data) - pointer):
             raise ValueError('Array pointer/count outside trailing data')
-        return list(struct.unpack_from('<' + str(entries) + SCALARS[element_type][1:], data, pointer)) if entries else [], offset + 12
+        elements = list(struct.unpack_from('<' + str(entries) + SCALARS[element_type][1:], data, pointer)) if entries else []
+        if element_type == 'f32' and not all(map(math.isfinite, elements)):
+            raise ValueError('Nonfinite table array float')
+        return elements, offset + 12
 
     for header in headers:
         schema_name = ALIASES.get(header['name'], header['name'])
@@ -223,7 +226,7 @@ def load_schemas(root, game='ysx'):
     return result, dict(manifest, selected_game=game)
 
 
-def load_game_schemas(game, root=None):
+def load_game_schemas(game, root=None, *, arena_stage=False):
     """Combine pinned sources only within an explicitly selected game profile.
 
     FalcomSchema is preferred when its size matches. Alternate same-game KuroTools
@@ -232,6 +235,8 @@ def load_game_schemas(game, root=None):
     """
     if game not in PROFILES:
         raise ValueError('Unknown game profile')
+    if arena_stage and game != 'ysxpn':
+        raise ValueError('ArenaStage inspection requires the ysxpn profile')
     root = Path(root) if root else Path(__file__).parent / 'schemas'
     if PROFILES[game] is not None:
         base, manifest = load_schemas(root / 'falcom', game)
@@ -276,6 +281,8 @@ def load_game_schemas(game, root=None):
         if Path(filename).name!=filename or hashlib.sha256((overlay_root/filename).read_bytes()).hexdigest()!=overlays['patch_sha256']:
             raise ValueError('Maintained schema patch identity differs from manifest')
     for name, identity in overlays['profiles'].get(game,{}).items():
+        if identity.get('inspection_option') == '--arena-stage' and not arena_stage:
+            continue
         filename = identity['file']
         if Path(filename).name != filename:
             raise ValueError('Unsafe overlay filename')
@@ -297,13 +304,14 @@ def main():
     parser.add_argument('--schemas', type=Path, default=Path(__file__).parent / 'schemas', help='Pinned schema collection root')
     parser.add_argument('--output', type=Path, required=True, help='New JSON output file')
     parser.add_argument('--strict-schema', action='store_true', help='Refuse the entire input on schema pointer/type errors instead of preserving the section raw')
+    parser.add_argument('--arena-stage', action='store_true', help='Use the checked read-only ArenaStage layout for Proud Nordics')
     args = parser.parse_args()
     try:
         if args.output.exists() or args.output.is_symlink():
             raise ValueError('Output must be a new file')
         if args.table.stat().st_size > MAX_SIZE:
             raise ValueError('Table file exceeds inspection budget')
-        schemas, manifest = load_game_schemas(args.game, args.schemas)
+        schemas, manifest = load_game_schemas(args.game, args.schemas, arena_stage=args.arena_stage)
         result = decode(args.table.read_bytes(), schemas, args.game, manifest, strict_schema=args.strict_schema)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open('x', encoding='utf-8') as stream:

@@ -23,4 +23,9 @@ bool install(const Profile &profile, Callback callback);
 bool stop();
 // Whether callback dispatch is enabled, not a claim that code has been restored.
 bool active();
+// An owner callback is in progress and its installed frame still matches.
+bool owns_dispatch(std::uintptr_t image_base,std::uint32_t frame_rva);
+// Check an installed five-byte frame trampoline from its active callback.
+// The displaced instructions must be copied verbatim and jump back to frame+5.
+bool owns_frame_trampoline(std::uintptr_t image_base, std::uint32_t frame_rva);
 }

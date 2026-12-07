@@ -1,0 +1,440 @@
+"""Synthetic owned-copy transport through the actual Lua runtime/C ABI.
+
+No executable originals, game process or attachment. Native field extraction has
+its separate synthetic/private/live checks; these tests exercise transfer and
+cleanup semantics, including the ordinary console output bound.
+"""
+import argparse
+import ctypes as C
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
+from export_scene_actors import capture,reconcile,CaptureError,PAGE_BYTES,MAX_BYTES
+from scene_actors import PROFILES
+
+parser=argparse.ArgumentParser(add_help=False);parser.add_argument('--library',type=Path,required=True)
+options,remaining=parser.parse_known_args();LIBRARY=options.library.resolve()
+
+
+class ExportTests(unittest.TestCase):
+    def query_with_flush(self,source):
+        if sys.platform!='win32':
+            return self.query(source)
+        control=C.CDLL('ucrtbase')._controlfp_s
+        current=C.c_uint()
+        mask=0x03000000  # _MCW_DN
+        self.assertEqual(control(C.byref(current),0,0),0)
+        saved=current.value
+        try:
+            self.assertEqual(control(C.byref(current),0x01000000,mask),0)  # _DN_FLUSH
+            self.assertEqual(current.value&mask,0x01000000)
+            return self.query(source)
+        finally:
+            self.assertEqual(control(C.byref(current),saved,mask),0)
+
+    def test_spatial_and_detail_transports_match_float32_words_with_flush_enabled(self):
+        import struct
+        from export_scene_actor_spatial import capture as spatial_capture
+        from export_scene_actor_details import capture as details_capture
+
+        self.query("""local t={2^-149,-2^-149,-0.0}
+            local q={(2^23-1)*2^-149,2^-126,(2^24-1)*2^104,1}
+            local class='.?AVBasicActor@fdk@@'
+            fdk.scene_actor_spatial_snapshot=function()
+                return {actor_count=1,scene_count=1,atomic=false,
+                        actors={{class_name=class,translation=t,rotation_xyzw=q}}}
+            end
+            fdk.scene_actor_details_snapshot=function()
+                local s=fdk.scene_actor_spatial_snapshot()
+                s.string_hashes={true}
+                s.actors[1].update_flags=0
+                s.actors[1].strings={{hex='',hash=0}}
+                return s
+            end""")
+        expected=(1,0x80000001,0x80000000,0x007fffff,0x00800000,0x7f7fffff,0x3f800000)
+        for capture_pose in (spatial_capture,details_capture):
+            result=capture_pose(self.query_with_flush,self.profile)
+            actor=result['snapshot']['actors'][0]
+            raw=struct.pack('<7f',*actor['translation'],*actor['rotation_xyzw'])
+            self.assertEqual(struct.unpack('<7I',raw),expected)
+            self.assertTrue(result['transfer']['cleanup_confirmed'])
+
+    def test_placement_query_compiles_for_negative_coordinates(self):
+        from isolated_actor_placement import edit_code
+
+        source = edit_code(dict(player_address='0x20000',map_id='mp2000'),-1018.25,-1018.24,
+                           (-1018.25,24.5,-1005.75),2.2)
+        self.assertEqual(self.query(f"return type(assert(load([==[{source}]==],'@placement-test','t')))"),'function')
+
+    def test_combined_copy_matches_one_independent_walk_on_six_profiles(self):
+        import struct
+        from application_state import ObservationTransition
+        from export_scene_actor_details import capture as export_details
+        from scene_actor_details import PROFILES as details_profiles, capture_from, compare
+        from scene_actor_metadata_tests import Memory
+        from scene_actor_spatial import PROFILES as spatial_profiles
+
+        for game,profile in details_profiles.items():
+            memory=Memory(game)
+            spatial=spatial_profiles[game]
+            for index,address in enumerate(memory.actors,1):
+                memory.write(address+spatial['translation'],struct.pack('<3f',-0.,index+.5,0.))
+                memory.write(address+spatial['rotation'],struct.pack('<4f',2.,0.,0.,-1.))
+            self.query(f"fdk.call=function() return '{profile['sha256']}' end; details_calls=0")
+            hashed=memory.layout['strings'][0]['has_hash']
+            self.query('''fdk.scene_actor_details_snapshot=function(class_name,slot,name,derived)
+                details_calls=details_calls+1
+                if type(slot)=='boolean' then derived,slot=slot,nil end
+                local rows={}
+                for i=1,3 do
+                    local class=i==2 and '.?AVBasicActor@fdk@@' or '.?AVActor@fdk@@'
+                    local strings={{hex='81ff',hash=@HASH@}}
+                    if @DUAL@ then strings[2]={hex='7365636f6e64'} end
+                    local expected=slot==1 and string.char(129,255) or 'second'
+                    local matches=class_name==nil or class_name==class or (derived and class_name=='.?AVActor@fdk@@')
+                    if matches and (slot==nil or name==expected) then
+                        rows[#rows+1]={class_name=class,update_flags=2147483647+i,strings=strings,
+                                       translation={-0.0,i+.5,0},rotation_xyzw={2,0,0,-1}}
+                    end
+                end
+                return {actor_count=#rows,scene_count=2,string_hashes=@HASHES@,actors=rows,atomic=false}
+            end'''.replace('@HASH@','4294967295' if hashed else 'nil').replace('@DUAL@','false' if hashed else 'true')
+                .replace('@HASHES@','{true}' if hashed else '{false,false}'))
+            before=capture_from(memory,memory.profile)
+            self.assertEqual(memory.calls[memory.root],2)
+            exported=export_details(self.query,profile)
+            api=exported['snapshot']
+            self.assertEqual(compare(before,api,capture_from(memory,memory.profile),memory.profile),before)
+            self.assertEqual(self.query('return details_calls'),'1')
+            self.assertEqual(self.caches(),0)
+            self.assertEqual(api['actors'][0]['class_name'],api['actors'][2]['class_name'])
+            self.assertEqual(api['actors'][2]['translation'][1],3.5)
+            selected = api['actors'][0]['class_name']
+            filtered = export_details(self.query,profile,class_name=selected)
+            self.assertEqual(filtered['class_name'],selected)
+            independent = capture_from(memory,memory.profile,class_name=selected)
+            self.assertEqual(compare(independent,filtered['snapshot'],independent,memory.profile)['actor_count'],2)
+            empty = export_details(self.query,profile,class_name='missing "\\ class')
+            self.assertEqual(empty['snapshot']['actor_count'],0)
+            named = export_details(self.query,profile,class_name=selected,slot=1,stored_name='81ff')
+            self.assertEqual((named['class_name'],named['slot'],named['stored_name']),(selected,1,'81ff'))
+            named_memory = capture_from(memory,memory.profile,class_name=selected,slot=1,stored_name='81ff')
+            self.assertEqual(compare(named_memory,named['snapshot'],independent,memory.profile)['actor_count'],2)
+            self.assertEqual(capture_from(memory,memory.profile,slot=1,stored_name='')['actor_count'],0)
+            inherited = export_details(self.query,profile,class_name=selected,include_derived=True)
+            self.assertIs(inherited['include_derived'],True)
+            self.assertNotIn('include_derived',filtered)
+            self.assertEqual(compare(before,inherited['snapshot'],before,memory.profile)['actor_count'],3)
+            inherited_name = export_details(self.query,profile,class_name=selected,slot=1,stored_name='81ff',include_derived=True)
+            self.assertEqual(compare(before,inherited_name['snapshot'],before,memory.profile)['actor_count'],3)
+            calls = self.query('return details_calls')
+            with self.assertRaisesRegex(ValueError,'requires a class name'):
+                export_details(self.query,profile,include_derived=True)
+            self.assertEqual(self.query('return details_calls'),calls)
+            self.assertEqual(export_details(self.query,profile,slot=1,stored_name='')['snapshot']['actor_count'],0)
+            for slot,name in [(None,'81ff'),(1,None),(1,'00'),(1,'A0'),(True,'81ff'),(3,'81ff'),(1,'af'*32)]:
+                with self.assertRaises(ValueError):
+                    export_details(self.query,profile,slot=slot,stored_name=name)
+                with self.assertRaises(ValueError):
+                    capture_from(memory,memory.profile,slot=slot,stored_name=name)
+            if hashed:
+                with self.assertRaisesRegex(ValueError,'slot is unavailable'):
+                    export_details(self.query,profile,slot=2,stored_name='')
+            else:
+                self.assertEqual(export_details(self.query,profile,slot=2,stored_name='7365636f6e64')['snapshot']['actor_count'],3)
+                self.assertEqual(capture_from(memory,memory.profile,slot=2,stored_name='7365636f6e64')['actor_count'],3)
+            slot = memory.layout['strings'][0]
+            excluded_name = memory.actors[0]+slot['offset']
+            excluded_pose = memory.actors[0]+spatial['translation']
+            name_count = memory.calls[excluded_name]
+            pose_count = memory.calls[excluded_pose]
+            digest = 0xffffffff if slot['has_hash'] else None
+            memory.string(excluded_name,b'other',digest)
+            only = capture_from(memory,memory.profile,class_name=selected,slot=1,stored_name='81ff')
+            self.assertEqual(only['actors'],[before['actors'][2]])
+            self.assertEqual(memory.calls[excluded_name],name_count+2)
+            self.assertEqual(memory.calls[excluded_pose],pose_count)
+            changed_at = memory.calls[excluded_name]+2
+
+            def rename_on_reread(address,size,count):
+                if address==excluded_name and count==changed_at:
+                    memory.string(address,b'\x81\xff',digest)
+
+            memory.mutate = rename_on_reread
+            with self.assertRaises(ObservationTransition):
+                capture_from(memory,memory.profile,class_name=selected,slot=1,stored_name='81ff')
+            memory.mutate = None
+            self.assertEqual(self.caches(),0)
+            api['actors'][2]['translation'][0]=0.
+            with self.assertRaisesRegex(AssertionError,'differs from the independent copy'):
+                compare(before,api,before,memory.profile)
+            with self.assertRaises(ObservationTransition):
+                compare(before,before,api,memory.profile)
+            memory.calls.clear()
+            target=memory.actors[2]+spatial['rotation']
+
+            def mutate(address,size,count):
+                if address==target and count==2:
+                    memory.write(address,struct.pack('<f',17.))
+
+            memory.mutate=mutate
+            with self.assertRaises(ObservationTransition):
+                capture_from(memory,memory.profile)
+
+    def test_combined_large_transfer_cleans_up_one_copy_and_lost_reply(self):
+        from export_scene_actor_details import capture as export_details
+        from scene_actor_details import PROFILES as details_profiles
+
+        profile=details_profiles['kyoto']
+        self.query(f"fdk.call=function() return '{profile['sha256']}' end; details_calls=0")
+        self.query('''fdk.scene_actor_details_snapshot=function()
+            details_calls=details_calls+1
+            local rows={}
+            for i=1,4096 do
+                rows[i]={class_name='.?AVActor@fdk@@',update_flags=4294967295,
+                         strings={{hex=string.rep('af',31)},{hex=string.rep('ba',31)}},
+                         translation={-0.0,i,0},rotation_xyzw={2,0,0,-1}}
+            end
+            return {actor_count=4096,scene_count=1,string_hashes={false,false},actors=rows,atomic=false}
+        end''')
+        result=export_details(self.query,profile)
+        self.assertEqual(result['snapshot']['actors'][-1]['translation'][1],4096.)
+        self.assertEqual(result['snapshot']['actors'][-1]['strings'][1],dict(hex='ba'*31,hash=None))
+        transfer=result['transfer']
+        self.assertGreater(transfer['bytes'],16384)
+        self.assertLessEqual(transfer['bytes'],MAX_BYTES)
+        self.assertEqual(transfer['pages'],(transfer['bytes']+PAGE_BYTES-1)//PAGE_BYTES)
+        self.assertEqual(self.caches(),0)
+
+        def lost_reply(source):
+            result=self.query(source)
+            if 'local snapshot=fdk.scene_actor_details_snapshot()' in source:
+                raise TimeoutError('synthetic lost combined begin reply')
+            return result
+
+        with self.assertRaises(CaptureError) as caught:
+            export_details(lost_reply,profile)
+        self.assertEqual(caught.exception.receipt['cleanup_state'],'deleted')
+        self.assertEqual(self.query('return details_calls'),'2')
+        self.assertEqual(self.caches(),0)
+
+    def test_spatial_export_preserves_signed_zero_nonunit_values_and_large_copy(self):
+        import struct
+        from export_scene_actor_spatial import capture as spatial_capture,wire_bytes,decode
+        from scene_actor_spatial import PROFILES as spatial_profiles
+        for game in spatial_profiles:
+            profile=spatial_profiles[game]
+            self.query("fdk.call=function() return '"+profile['sha256']+"' end; spatial_calls=0")
+            self.query('''fdk.scene_actor_spatial_snapshot=function()
+                spatial_calls=spatial_calls+1;local rows={}
+                for i=1,4096 do rows[i]={class_name='.?AVBasicActor@fdk@@',translation={-0.0,1.5,-2.25},rotation_xyzw={2,-3,4,-0.5}} end
+                return {actor_count=4096,scene_count=1,actors=rows,atomic=false}
+            end''')
+            exported=spatial_capture(self.query,profile);snapshot=exported['snapshot']
+            self.assertEqual(snapshot['actor_count'],4096);self.assertEqual(self.query('return spatial_calls'),'1')
+            self.assertEqual(struct.pack('<f',snapshot['actors'][0]['translation'][0]),b'\0\0\0\x80')
+            self.assertEqual(snapshot['actors'][0]['rotation_xyzw'],[2.,-3.,4.,-.5])
+            self.assertEqual(exported['transfer']['bytes'],wire_bytes(snapshot));self.assertGreater(exported['transfer']['pages'],1)
+            self.assertEqual(self.caches(),0)
+        profile=spatial_profiles['ysx']
+        for raw in ['00'*27,'00'*29,'FF'*28,struct.pack('<7f',float('nan'),0,0,0,0,0,1).hex()]:
+            wire=json.dumps(dict(actor_count=1,scene_count=1,atomic=False,actors=[['.?AVBasicActor@fdk@@',raw]]))
+            with self.assertRaises(ValueError):decode(wire,profile)
+
+    def test_metadata_export_preserves_optional_hashes_and_large_dual_strings(self):
+        from export_scene_actor_metadata import capture as metadata_capture,wire_bytes
+        from scene_actor_metadata import PROFILES as metadata_profiles
+        for game in ('ysx','daybreak2'):
+            profile=metadata_profiles[game];hashed=game=='ysx'
+            self.query("fdk.call=function() return '"+profile['sha256']+"' end; metadata_calls=0")
+            self.query('''fdk.scene_actor_metadata_snapshot=function()
+                metadata_calls=metadata_calls+1;local rows={}
+                for i=1,4096 do
+                    local strings={{hex='81ff',hash=HASH}}
+                    if DUAL then strings[2]={hex='7365636f6e64'} end
+                    rows[i]={class_name='.?AVBasicActor@fdk@@',update_flags=4294967295,strings=strings}
+                end
+                return {actor_count=4096,scene_count=1,string_hashes=HASHES,actors=rows,atomic=false}
+            end'''.replace('HASHES','{true}' if hashed else '{false,false}').replace('HASH','4294967295' if hashed else 'nil').replace('DUAL','false' if hashed else 'true'))
+            value=metadata_capture(self.query,profile);snapshot=value['snapshot']
+            self.assertEqual(snapshot['actor_count'],4096);self.assertEqual(self.query('return metadata_calls'),'1')
+            self.assertEqual(snapshot['actors'][0]['strings'][0],dict(hex='81ff',hash=4294967295 if hashed else None))
+            if not hashed:self.assertEqual(snapshot['actors'][0]['strings'][1],dict(hex='7365636f6e64',hash=None))
+            self.assertEqual(value['transfer']['bytes'],wire_bytes(snapshot));self.assertGreater(value['transfer']['pages'],1)
+            self.assertEqual(self.caches(),0)
+    @classmethod
+    def setUpClass(cls):
+        cls.api=C.CDLL(str(LIBRARY))
+        for name,args in dict(fdkss_create=[C.c_char_p,C.c_void_p,C.c_void_p,C.POINTER(C.c_void_p)],
+            fdkss_start=[C.c_void_p],fdkss_execute=[C.c_void_p,C.c_char_p,C.c_char_p,C.c_void_p,C.c_size_t],
+            fdkss_reload=[C.c_void_p,C.c_char_p],fdkss_destroy=[C.c_void_p]).items():
+            f=getattr(cls.api,name);f.argtypes=args;f.restype=C.c_int
+        cls.api.fdkss_last_error.argtypes=[C.c_void_p];cls.api.fdkss_last_error.restype=C.c_char_p
+
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory(prefix='fdk-owned-transport-');self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name);self.handle=C.c_void_p();self.addCleanup(self.destroy)
+        self.profile=dict(PROFILES['ysx']);self.sent=[]
+        mod=self.root/'Export';(mod/'Scripts').mkdir(parents=True);(mod/'enabled.txt').write_text('1',encoding='utf8')
+        self.script='''calls=0;count=4096;scenes=1;absent=false;wrong_build=false;bad_count=false
+            unrelated={preserved=true}
+            fdk.call=function(name) assert(name=='game.build_sha256');return wrong_build and string.rep('0',64) or '@SHA@' end
+            fdk.scene_actors_snapshot=function()
+                calls=calls+1;if absent then return nil end;local rows={}
+                for i=1,count do rows[i]={class_name='.?AVBasicActor@fdk@@',name_hex=string.rep('ff',31),name_hash=4294967295,update_flags=7} end
+                return {actor_count=bad_count and count+1 or count,scene_count=scenes,actors=rows,atomic=false}
+            end
+        '''.replace('@SHA@',self.profile['sha256'])
+        (mod/'Scripts/main.lua').write_text(self.script,encoding='utf8')
+        self.assertEqual(self.api.fdkss_create(str(self.root).encode('utf8'),None,None,C.byref(self.handle)),0)
+        self.assertEqual(self.api.fdkss_start(self.handle),0)
+
+    def destroy(self):
+        if self.handle:
+            self.assertEqual(self.api.fdkss_destroy(self.handle),0);self.handle=C.c_void_p()
+
+    def query(self,source):
+        self.sent.append(source);out=C.create_string_buffer(16384)
+        result=self.api.fdkss_execute(self.handle,b'Export',source.encode('ascii'),out,len(out))
+        if result:raise RuntimeError(self.api.fdkss_last_error(self.handle).decode('utf8'))
+        return out.value.decode('ascii')
+
+    def caches(self):
+        return int(self.query("local n=0;for k in pairs(_G) do if k:find('__fdkss_owned_',1,true)==1 then n=n+1 end end;return n"))
+
+    def test_maximum_copy_is_captured_once_paged_and_deleted(self):
+        value=capture(self.query,self.profile);snapshot=value['snapshot'];transfer=value['transfer']
+        self.assertEqual(snapshot['actor_count'],4096);self.assertEqual(len(snapshot['actors']),4096)
+        self.assertEqual(snapshot['actors'][-1],dict(class_name='.?AVBasicActor@fdk@@',name_hex='ff'*31,name_hash=4294967295,update_flags=7))
+        self.assertGreater(transfer['bytes'],16384);self.assertLessEqual(transfer['bytes'],MAX_BYTES)
+        self.assertEqual(transfer['pages'],(transfer['bytes']+PAGE_BYTES-1)//PAGE_BYTES)
+        self.assertTrue(transfer['cleanup_confirmed']);self.assertEqual(transfer['cleanup_state'],'deleted')
+        self.assertEqual(self.query('return calls'),'1');self.assertEqual(self.caches(),0)
+        self.assertEqual(self.query('return unrelated.preserved'),'true')
+        with self.assertRaises(RuntimeError):self.query("return string.rep('x',16384)")
+
+    def test_absent_and_available_empty_remain_distinct(self):
+        self.query('absent=true');self.assertIsNone(capture(self.query,self.profile)['snapshot'])
+        self.query('absent=false;count=0');value=capture(self.query,self.profile)['snapshot']
+        self.assertEqual(value,dict(actor_count=0,scene_count=1,actors=[],atomic=False));self.assertEqual(self.caches(),0)
+
+    def test_unknown_field_builds_and_deadlines_refuse_without_queries(self):
+        for p in [dict(self.profile,sha256='0'*64),dict(self.profile,id='kyoto')]:
+            before=len(self.sent)
+            with self.assertRaises(ValueError):capture(self.query,p)
+            self.assertEqual(len(self.sent),before)
+        for timeout in [True,0,-1,61,float('nan'),float('inf')]:
+            before=len(self.sent)
+            with self.assertRaises(ValueError):capture(self.query,self.profile,timeout=timeout)
+            self.assertEqual(len(self.sent),before)
+
+    def test_wrong_live_build_refuses_before_copy_and_still_reconciles(self):
+        self.query('wrong_build=true')
+        with self.assertRaises(CaptureError) as caught:capture(self.query,self.profile)
+        self.assertTrue(caught.exception.receipt['cleanup_confirmed']);self.assertEqual(self.query('return calls'),'0')
+        self.assertEqual(self.caches(),0)
+
+    def test_lost_begin_reply_is_not_replayed_and_its_copy_is_deleted(self):
+        lost=[False]
+        def query(source):
+            result=self.query(source)
+            if 'local s=fdk.scene_actors_snapshot()' in source and not lost[0]:
+                lost[0]=True;raise TimeoutError('synthetic lost begin reply')
+            return result
+        with self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+        self.assertTrue(caught.exception.receipt['cleanup_confirmed']);self.assertEqual(caught.exception.receipt['cleanup_state'],'deleted')
+        self.assertEqual(self.query('return calls'),'1');self.assertEqual(self.caches(),0)
+
+    def test_bad_page_does_not_become_a_truncated_success(self):
+        def query(source):
+            result=self.query(source)
+            return result[:-1] if 'return string.sub' in source else result
+        with self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+        self.assertIn('length/encoding',caught.exception.receipt['error']);self.assertTrue(caught.exception.receipt['cleanup_confirmed'])
+        self.assertEqual(self.query('return calls'),'1');self.assertEqual(self.caches(),0)
+
+    def test_assembled_record_schema_is_independently_validated(self):
+        self.query('count=1;bad_count=true')
+        with self.assertRaises(CaptureError) as caught:capture(self.query,self.profile)
+        self.assertIn('bounds',caught.exception.receipt['error']);self.assertTrue(caught.exception.receipt['cleanup_confirmed'])
+        self.assertEqual(self.caches(),0)
+
+    def test_reload_discards_the_old_copy_and_transfer_refuses(self):
+        reloaded=[False]
+        def query(source):
+            if 'return string.sub' in source and not reloaded[0]:
+                reloaded[0]=True;self.assertEqual(self.api.fdkss_reload(self.handle,b'Export'),0)
+            return self.query(source)
+        with self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+        self.assertIn('missing or mod reloaded',caught.exception.receipt['error'])
+        self.assertTrue(caught.exception.receipt['cleanup_confirmed']);self.assertEqual(self.caches(),0)
+
+    def test_cleanup_failure_has_a_reconcilable_receipt_without_recapture(self):
+        def query(source):
+            if "return 'deleted'" in source:raise TimeoutError('synthetic cleanup timeout')
+            return self.query(source)
+        with self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+        receipt=caught.exception.receipt;self.assertFalse(receipt['cleanup_confirmed']);self.assertEqual(self.caches(),1)
+        self.assertEqual(reconcile(self.query,receipt['key'],receipt['token']),'deleted')
+        self.assertEqual(reconcile(self.query,receipt['key'],receipt['token']),'absent')
+        self.assertEqual(self.query('return calls'),'1');self.assertEqual(self.caches(),0)
+
+    def test_lost_cleanup_reply_reconciles_absence_without_recapture(self):
+        def query(source):
+            result=self.query(source)
+            if "return 'deleted'" in source:raise TimeoutError('synthetic lost cleanup reply')
+            return result
+        with self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+        receipt=caught.exception.receipt;self.assertFalse(receipt['cleanup_confirmed']);self.assertEqual(self.caches(),0)
+        self.assertEqual(reconcile(self.query,receipt['key'],receipt['token']),'absent')
+        self.assertEqual(self.query('return calls'),'1')
+
+    def test_bad_metadata_refuses_before_pages_and_cleans_its_copy(self):
+        self.query('count=1')
+        for change in [dict(bytes=True),dict(bytes=MAX_BYTES+1),dict(key='foreign'),dict(build_sha256='0'*64),dict(collision=1)]:
+            pages=[]
+            def query(source):
+                result=self.query(source)
+                if 'return string.sub' in source:pages.append(source)
+                if 'local s=fdk.scene_actors_snapshot()' in source:
+                    metadata=json.loads(result)
+                    if 'collision' in change:metadata=dict(key=metadata['key'],**change)
+                    else:metadata.update(change)
+                    return json.dumps(metadata)
+                return result
+            with self.subTest(change=change),self.assertRaises(CaptureError) as caught:capture(query,self.profile)
+            self.assertTrue(caught.exception.receipt['cleanup_confirmed']);self.assertEqual(pages,[]);self.assertEqual(self.caches(),0)
+
+    def test_collision_and_foreign_cache_are_preserved(self):
+        class Id:hex='a'*32
+        key='__fdkss_owned_'+Id.hex
+        self.query(f'_G.{key}={{token="{Id.hex}",original=true}}')
+        with patch('export_scene_actors.uuid.uuid4',return_value=Id()):
+            with self.assertRaises(CaptureError) as caught:capture(self.query,self.profile)
+        self.assertEqual(caught.exception.receipt['cleanup_state'],'collision-preserved')
+        self.assertEqual(self.query(f'return _G.{key}.original'),'true');self.assertEqual(self.query('return calls'),'0')
+        self.assertEqual(reconcile(self.query,key,'b'*32),'foreign-preserved')
+        self.assertEqual(self.query(f'return _G.{key}.original'),'true')
+
+    def test_deadline_and_interrupt_attempt_cleanup_without_another_copy(self):
+        clock=[0]
+        def query(source):
+            result=self.query(source)
+            if 'local s=fdk.scene_actors_snapshot()' in source:clock[0]=100
+            return result
+        with patch('export_scene_actors.time.monotonic',side_effect=lambda:clock[0]):
+            with self.assertRaises(CaptureError) as caught:capture(query,self.profile,timeout=1)
+        self.assertTrue(caught.exception.receipt['cleanup_confirmed']);self.assertEqual(self.caches(),0)
+        def interrupted(source):
+            if 'return string.sub' in source:raise KeyboardInterrupt()
+            return self.query(source)
+        with self.assertRaises(KeyboardInterrupt) as caught:capture(interrupted,self.profile)
+        self.assertTrue(caught.exception.export_receipt['cleanup_confirmed']);self.assertEqual(self.caches(),0)
+
+
+if __name__=='__main__':unittest.main(argv=[sys.argv[0],*remaining])

@@ -45,5 +45,10 @@ FDK-specific workflows. Read them directly or copy them into your agent's skill
 directory. They do not authorize game launches, save changes, publication or
 messages. Local navigation/session skills are deliberately absent.
 
+The [state-testing skill](skills/fdk-state-testing/SKILL.md) covers structured
+game observations and independent comparisons through the shared runner.
+The [results skill](skills/fdk-test-results/SKILL.md) processes saved test matrices
+and distinguishes complete cleanup evidence from missing or failed runs.
+
 Project-owned code and guidance use the root MIT license; third-party materials
 retain their terms. See [NOTICE.md](NOTICE.md).

@@ -9,11 +9,18 @@ Plans are not release commitments or completion dates.
 ## Verification foundation
 
 The [shared autonomous orchestrator](docs/reference/game-tests.md) reuses the
-Sky2 runner and provides Sky2 known-save field observations plus core lifecycle
+Sky2 runner and provides pinned Sky1/Sky2 field observations plus core lifecycle
 scenarios for all eight targeted games. These require nonvisual
 assertions, independent memory evidence, exact identities and safe cleanup.
 Startup timestamps distinguish engine readiness from Sky2's bounded menu-delay
-fallback. No safe save-menu predicate, logo bypass or native load is accepted.
+fallback. Exact copied-save routes use independently compared Daybreak I title
+phases and separate Daybreak II/Horizon/Kyoto native-memory gates before Continue and
+confirmation. Kyoto additionally checks the selected command/choice, menu input
+enablement and pending script wait. Generic menu readiness, logo
+bypass and arbitrary native loading remain unaccepted.
+The shared runner also supports bounded independent state traces on all eight
+pinned builds and a saved-receipt coverage/cleanup auditor. These tools support
+state-based testing; broader gameplay and native API acceptance remain separate.
 
 ## Current work
 
@@ -23,6 +30,9 @@ fallback. No safe save-menu predicate, logo bypass or native load is accepted.
   natural gameplay observations without transferring state labels between games.
 - Generalize useful inspection, scripting and content operations with independent
   per-game receiver/layout/ABI evidence. Core runtime is not full engine support.
+- Extend the [shared combat observation API](docs/reference/combat-observations.md)
+  with independently verified actions and combatant attribution when the
+  applicable engine contracts are established.
 - Expand startup, core runtime, game-state, native functionality and lifetime
   stress coverage separately. Verify menu readiness, logo skipping and direct
   native loading as separate operations without bypassing required initialization.
@@ -39,8 +49,9 @@ requirements when an execution/resource limit prevents further work.
 - Unblock only advanced APIs requiring a demonstrated receiver/collection
   ownership contract. Core lifecycle, timers, console, reload and offline tools
   can proceed independently. Idle worker samples are not a safe Actor boundary.
-- Preserve Sora2-Details, combat logging and quartz/loadout tools as future
-  consumers. They are not prerequisites or the current development queue.
+- Preserve Sora2-Details and quartz/loadout tools as reference consumers of the
+  general-purpose SDK. Equipment exchange still needs its own safety and
+  restoration evidence.
 - Validate representative real mods and use the
   [feature-based release gates](docs/reference/release-definition.md).
 

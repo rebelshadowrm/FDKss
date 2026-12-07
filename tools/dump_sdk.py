@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import struct
+import tempfile
 
 
 SKY1_HASH = '4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf'
@@ -333,11 +334,16 @@ def verified_methods(schema):
     return methods
 
 
-def write_sdk(directory, properties, methods, game='sky1'):
+def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
+    from copied_api_sdk import RUNTIME_ANNOTATION, read_annotation, runtime_declarations
+
+    if runtime_lua is None:
+        annotation = Path(__file__).resolve().parents[1] / 'include/fdkss' / RUNTIME_ANNOTATION
+        runtime_lua = runtime_declarations(read_annotation(annotation))
     header = ['// Generated verified layout prefixes. Not complete engine types or safe object handles.',
               '#pragma once', '#include <cstddef>', '#include <cstdint>',
               f'namespace fdkss::{game}::sdk {{']
-    lua = ['---@meta', '-- Generated verified properties, including inherited Actor transforms.',
+    lua = [*runtime_lua, '-- Generated verified properties, including inherited Actor transforms.',
            '---@class FDKClassBase', '---@field name string', '---@field contained_bases integer',
            '---@field member_offset integer', '---@field vbtable_offset integer',
            '---@field virtual_displacement integer', '---@field attributes integer',
@@ -346,20 +352,77 @@ def write_sdk(directory, properties, methods, game='sky1'):
            '---@field bases FDKClassBase[]',
            '---@class FDKModelInfo', '---@field name string', '---@field format_version integer',
            '---@field mesh_count integer', '---@field node_count integer']
+    lua += ['---@class FDKPropertyDeclaration','---@field name string','---@field type string',
+            '---@field writable boolean','---@field conditional_write boolean','---@field components? string[]',
+            '---@class FdkPropertySnapshot', '---@field root string',
+            '---@field values table<string,string|number|boolean|number[]>', '---@field atomic false']
+    lua += ['---@class FDKActorMethodDeclaration','---@field name string','---@field receiver "actor"|"character"',
+            '---@field argument_count integer','---@field result_type string','---@field result_count integer',
+            '---@field mutates boolean']
+    lua += ['---@class FDKActorSceneLocations','---@field count integer Observed slot occurrences.',
+            '---@field locations {direct_slot:integer,path:{class_name:string,ordinal:integer}[]}[]',
+            '---@field truncated boolean','---@field atomic false']
+    lua += ['---@class FDKSceneActorSlotPose','---@field path {class_name:string,ordinal:integer}[]',
+            '---@field direct_slot integer','---@field class_name string','---@field first_name string',
+            '---@field position number[]','---@field rotation_xyzw number[]','---@field atomic false',
+            '---@class FDKSceneActorSlotSample','---@field state "present"|"missing"|"absent"',
+            '---@field scene_kind? string','---@field scene_value? string',
+            '---@field pose? FDKSceneActorSlotPose','---@field atomic false']
+    lua += ['---@class FDKGuardedSceneSlotSample',
+            '---@field state "unique"|"missing"|"absent"','---@field count integer',
+            '---@field values? table<string,string|integer|number|boolean|number[]>',
+            '---@field scene_kind? string','---@field scene_value? string','---@field atomic false',
+            '---@class FDKGuardedSceneSlotQuery',
+            '---@field property_schema fun(self:FDKGuardedSceneSlotQuery):FDKPropertyDeclaration[]',
+            '---@field copy_properties fun(self:FDKGuardedSceneSlotQuery,names:string[]):FDKGuardedSceneSlotSample',
+            '---@field set_property_if_current? fun(self:FDKGuardedSceneSlotQuery,name:"hp"|"ep"|"cp"|"position",expected:integer|number[],replacement:integer|number[]):{state:"applied"|"submitted"|"value_changed"|"selection_changed",applied?:boolean,submitted?:boolean,previous?:integer|number[],value?:integer,maximum?:integer,atomic:false}',
+            '---@field observe_properties fun(self:FDKGuardedSceneSlotQuery,names:string[],seconds:number,callback:fun(current:FDKGuardedSceneSlotSample,previous:FDKGuardedSceneSlotSample?,initial:boolean),on_interruption?:fun()):integer',
+            '---@field containing_scenes fun(self:FDKGuardedSceneSlotQuery):{state:string,count:integer,scenes:{count:integer,path:{class_name:string,ordinal:integer}[]}[],atomic:false}',
+            '---@field matching_slots fun(self:FDKGuardedSceneSlotQuery):{state:string,count:integer,slots:{direct_slot:integer,class_name:string,first_name:string,path:{class_name:string,ordinal:integer}[]}[],atomic:false}']
+    lua += ['---@class FDKSceneActorLocatorPage','---@field first_slot integer','---@field slot_count integer',
+            '---@field examined_slots integer','---@field skipped_slots integer','---@field next_slot? integer',
+            '---@field slots {path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string}[]',
+            '---@field truncated boolean','---@field atomic false']
+    lua += ['---@class FDKScenePathEntry','---@field path {class_name:string,ordinal:integer}[]',
+            '---@field parent_index? integer','---@field slot_count integer',
+            '---@class FDKScenePathsSnapshot','---@field scene_count integer','---@field scenes FDKScenePathEntry[]','---@field atomic false',
+            '---@class FDKScenePathsObservation: FDKScenePathsSnapshot','---@field scene_kind "map_id"','---@field scene_value string']
+    if game=='sky2':
+        lua += ['---@class FDKFieldMonsterSetup','---@field map_id string','---@field area_name string',
+                '---@field actor_template string','---@field table_index integer Zero-based within the loaded table.',
+                '---@field atomic false']
+    lua += ['---@class FDKBattleActivity','---@field active boolean','---@field roster_count integer',
+            '---@field raw_flags? integer Stored flags sampled while active.', '---@field atomic false']
     roots = ROOT_TYPES
     for root in roots:
         fields = sorted((p for p in properties if p['root'] == root), key=lambda p: p['source_offset'] if p.get('computed') else p['offset'])
         lua += [f'---@class FDK_{root}' + (' : FDK_actor' if root == 'player' else ''), '---@field class string|nil', '---@field address string|nil']
         lua += [f'---@field class_info fun(self:FDK_{root}):FDKClassInfo', f'---@field is_a fun(self:FDK_{root}, class_name:string):boolean']
+        lua.append(f'---@field property_schema fun(self:FDK_{root},structured?:boolean):FDKPropertyDeclaration[]')
+        lua += [f'---@field copy_properties fun(self:FDK_{root},names:string[]):FdkPropertySnapshot?',
+                f'---@field observe_properties fun(self:FDK_{root},names:string[],seconds:number,callback:fun(current:FdkPropertySnapshot?,previous:FdkPropertySnapshot?,initial:boolean)):integer']
+        if root in ('actor','player','framework'):
+            lua.append(f'---@field set_property_if_current fun(self:FDK_{root},name:string,expected:number|number[],replacement:number|number[]):'
+                       '{applied:boolean,previous:number,value:number,maximum:integer?,atomic:false}|{submitted:boolean,previous:number[],atomic:false}')
         for p in fields:
             lua_type = {'FDKSS_NUMBER': 'number', 'FDKSS_INTEGER': 'integer', 'FDKSS_STRING': 'string', 'FDKSS_BOOLEAN': 'boolean'}[p['value_type']]
             lua.append(f"---@field {p['name']} {lua_type}|nil {'Writable.' if p['writable'] else 'Read-only.'}{(' Computed; upright characters only.' if p['storage']=='computed_yaw' else ' Computed through current character status link.') if p.get('computed') else ''}")
+        if root == 'actor':
+            lua.append('---@field scene_locations fun(self:FDK_actor,limit?:integer):FDKActorSceneLocations Requires a guarded Scene Actor.')
+            if game=='sky2':
+                lua.append('---@field field_monster_setup fun(self:FDK_actor):FDKFieldMonsterSetup? Requires a guarded Scene Actor.')
+            lua.append('---@field method_schema fun(self:FDK_actor):FDKActorMethodDeclaration[] Methods declared for this guarded receiver.')
+            lua.append('---@field reference_status fun(self:FDK_actor):"current"|"expired"|"not_member"|"type_changed"|"unavailable"')
+            lua.append('---@field is_current_player fun(self:FDK_actor):boolean Expired Scene references raise an error.')
+            lua.append('---@field set_player_position_if_current fun(self:FDK_actor,expected:number[],replacement:number[]):{submitted:boolean,previous:number[],atomic:false} Requires this Scene Actor to be the current player.')
         if root in ('player','actor'):
             lua += [f'---@field status_value fun(self:FDK_{root}, selector:integer):integer|nil Restricted native raw uint32 getter.',
                     f'---@field resources fun(self:FDK_{root}):FDKPlayerResources|nil Character references only.',
                     f'---@field conditions fun(self:FDK_{root}):FDKConditionRecord[]|nil Character references only.']
+            lua.append(f'---@field observe_conditions fun(self:FDK_{root},seconds:number,callback:fun(current:FDKConditionRecord[]?,previous:FDKConditionRecord[]?,initial:boolean),on_failure?:fun(reason:string)):integer Follows one guarded character until cancellation or read failure.')
             lua.append(f'---@field model_info fun(self:FDK_{root}):FDKModelInfo|nil Copied current Chara/ObjectActor Model metadata.')
         if root == 'player' and methods:
+            lua.append('---@field method_schema fun(self:FDK_player):FDKActorMethodDeclaration[]|nil Current player in the guarded Scene collection.')
             lua.append('---@field call fun(self:FDK_player, method:"type_name"|"type_id"|"type_flags"|"set_placement"|"set_native_state_byte"|"get_transform", ...:number):string|integer|number|nil')
         if root == 'actor' and methods:
             lua.append('---@field call fun(self:FDK_actor, method:"get_transform"|"type_name"|"type_id"|"type_flags"):' + ','.join(['number|string|integer'] + ['number|nil'] * 15))
@@ -396,27 +459,69 @@ def write_sdk(directory, properties, methods, game='sky1'):
     header.append(f'}} // namespace fdkss::{game}::sdk')
     lua += ['---@class FDKCommandGroup', '---@field class string Read-only.', '---@field address string Read-only diagnostic.',
             '---@field group integer Read-only.', '---@field slot_count integer Read-only.', '---@field implemented_count integer Read-only.',
+            '---@field command_ids fun(self:FDKCommandGroup):integer[] Implemented slots in ascending order from one validated copy.',
             '---@field class_info fun(self:FDKCommandGroup):FDKClassInfo', '---@field is_a fun(self:FDKCommandGroup, class_name:string):boolean']
     lua += ['---@class FDKEngineRoots'] + [f'---@field {root} FDK_{root}' for root in roots if root != 'actor']
     lua += [
+        '---@class FDKEntitySelection', '---@field entity_id integer', '---@field count integer',
+        '---@field state "missing"|"unique"|"ambiguous"', '---@field actor? FDK_actor Unique guarded Scene reference.',
         '---@class FDKScriptVariableInfo', '---@field name string', '---@field index integer',
         '---@field raw_metadata integer', '---@field raw_value integer', '---@field value integer|number|string|nil',
+        '---@class FDKScriptRegistration', '---@field index integer Zero-based manager registry slot at observation.',
+        '---@field owner integer Original registration owner key.', '---@field group integer Original registration group.',
+        '---@field references integer Observed positive engine reference count.',
+        '---@class FDKScriptRegistrations', '---@field name string', '---@field entries FDKScriptRegistration[]',
+        '---@field atomic false',
+        '---@class FDKRegisteredParameters: FDKScriptParameters', '---@field owner integer', '---@field group integer',
+        '---@field registration_index integer', '---@field atomic false',
+        '---@class FDKRegisteredFunctionPage: FDKFunctionPage', '---@field owner integer','---@field group integer',
+        '---@field registration_index integer','---@field atomic false',
+        '---@class FDKRegisteredVariablePage', '---@field owner integer', '---@field group integer',
+        '---@field registration_index integer', '---@field total integer', '---@field entries FDKScriptVariableInfo[]',
+        '---@field next_index? integer', '---@field atomic false',
         '---@class FDKScriptReference', '---@field info fun(self:FDKScriptReference):table|nil',
+        '---@field registrations fun(self:FDKScriptReference):FDKScriptRegistrations|nil',
+        '---@field registered_variable fun(self:FDKScriptReference,owner:integer,group:integer,name:string):FDKRegisteredVariable|nil',
+        '---@field observe_registrations fun(self:FDKScriptReference,seconds:number,callback:fun(change:FDKRegistrationChanges),on_interruption?:fun()):integer',
+        '---@field registered_variable_at fun(self:FDKScriptReference,owner:integer,group:integer,index:integer):FDKRegisteredVariable|nil',
+        '---@field registered_variables fun(self:FDKScriptReference,owner:integer,group:integer,offset:integer,limit:integer):FDKRegisteredVariablePage|nil',
+        '---@field observe_registered_variable fun(self:FDKScriptReference,owner:integer,group:integer,name:string,seconds:number,callback:fun(current:FDKRegisteredVariable?,previous:FDKRegisteredVariable?,initial:boolean),on_interruption?:fun()):integer',
         '---@field functions fun(self:FDKScriptReference):string[]',
         '---@field variables fun(self:FDKScriptReference):string[]',
         '---@field variable_info fun(self:FDKScriptReference, name:string):FDKScriptVariableInfo|nil',
         '---@field set_variable fun(self:FDKScriptReference, name:string, value:integer|number):integer|number',
         '---@field function_info fun(self:FDKScriptReference, name:string):table|nil',
         '---@field function_at fun(self:FDKScriptReference, index:integer):table|nil',
+        '---@field call_registered_pure_async fun(self:FDKScriptReference,owner:integer,group:integer,fn:string,quantum:integer,...:integer|number|nil):integer',
+        '---@field preview_registered_pure fun(self:FDKScriptReference,owner:integer,group:integer,fn:string,...:integer|number|nil):string|integer|number|nil',
+        '---@field registered_functions fun(self:FDKScriptReference,owner:integer,group:integer,offset:integer,limit:integer):FDKRegisteredFunctionPage|nil',
+        '---@field registered_parameters_at fun(self:FDKScriptReference,owner:integer,group:integer,index:integer):FDKRegisteredParameters|nil',
+        '---@field parameters_at fun(self:FDKScriptReference, index:integer):FDKScriptParameters|nil',
         '---@field call_constant fun(self:FDKScriptReference, name:string):integer|number|string|nil',
         '---@field call_pure fun(self:FDKScriptReference, name:string, ...:integer|number|nil):integer|number|string|nil',
         '---@field call_pure_async fun(self:FDKScriptReference, name:string, quantum:integer, ...:integer|number|nil):integer',
         '---@field preview_pure fun(self:FDKScriptReference, name:string, ...:integer|number|nil):integer|number|string|nil',
+        '---@class FDKRegisteredVariable: FDKScriptVariableInfo','---@field registration_index integer',
+        '---@field owner integer','---@field group integer','---@field atomic false',
+        '---@class FDKRegistrationGroup','---@field owner integer','---@field group integer',
+        '---@field entries {index:integer,references:integer}[]',
+        '---@class FDKRegistrationChanges','---@field name string','---@field initial boolean','---@field count integer',
+        '---@field added FDKRegistrationGroup[]','---@field removed FDKRegistrationGroup[]',
+        '---@field changed {before:FDKRegistrationGroup,after:FDKRegistrationGroup}[]',
+        '---@class FDKQuartzSlot', '---@field index integer Zero-based storage index.', '---@field item_id integer', '---@field level integer',
+        '---@class FDKInventoryChange', '---@field item_id integer', '---@field before? integer', '---@field after integer', '---@field delta? integer',
+        '---@class FDKInventoryChanges', '---@field map_id string', '---@field initial boolean', '---@field held integer',
+        '---@field changes FDKInventoryChange[]', '---@field atomic false',
+        '---@class FDKQuartzSlots', '---@field char_id integer', '---@field present boolean', '---@field slots FDKQuartzSlot[]', '---@field atomic false',
         '---@class FDKPlayerResources',
         '---@field hp integer', '---@field max_hp integer',
         '---@field ep integer', '---@field max_ep integer',
         '---@field cp integer', '---@field max_cp integer',
+        '---@class FDKPlayerResourceSample', '---@field state "present"|"unavailable"|"transition"|"read_failed"',
+        '---@field scope? integer Local observed player/Scene interval.', '---@field hp? integer', '---@field max_hp? integer',
+        '---@field ep? integer', '---@field max_ep? integer', '---@field cp? integer', '---@field max_cp? integer',
         '---@class FDKConditionRecord', '---@field raw_key integer', '---@field raw_bytes string Copied 72-byte native record.',
+        *(['---@field remaining_counter integer Signed value sampled from the Sky2 conditional decrement loop.'] if game=='sky2' else []),
         '---@class FDKBattleRecord: FDKPlayerResources',
         '---@field index integer Zero-based position in this copy; no persistent identity.',
         '---@field status_word integer Uninterpreted first status DWORD; no enum or lifetime guarantee.',
@@ -425,14 +530,60 @@ def write_sdk(directory, properties, methods, game='sky1'):
         '---@field records FDKBattleRecord[]', '---@field atomic boolean Always false; copied values with change rechecks.',
         '---@alias FDKResourceChangePre fun(address:string, status_word:integer, level:integer, resource:string, operation:string, request:integer, before:integer, maximum:integer)',
         '---@alias FDKResourceChangePost fun(address:string, status_word:integer, level:integer, resource:string, operation:string, request:integer, before:integer, maximum:integer, after:integer|nil, after_maximum:integer|nil, error?:string)',
-        '---@class FDKApi', '---@field engine FDKEngineRoots',
+        '---@class FDKApi: FDKLuaRuntime', '---@field engine FDKEngineRoots',
+        '---@field mod_panel fun(operation:"open"|"selected"|"close"):boolean',
+        '---@field set_overlay_text fun(text:string|nil):integer|boolean',
+        '---@field set_assets_enabled fun(enabled:boolean):integer|boolean',
+        '---@field set_asset_exclusions fun(keys:string[]):integer|boolean',
+        '---@field asset_provider fun(key:string):string|nil',
+        '---@field quartz_slots fun(character:integer):FDKQuartzSlots|nil',
+        '---@field quartz_slot_options fun(character:integer,index:integer,first_id?:integer):{char_id:integer,index:integer,current:FDKQuartzSlots,options:{item_id:integer,name:string|nil,count:integer,code:integer|nil,reason:string}[],next_item_id:integer|nil,atomic:false}|nil',
+        '---@field quartz_install_checks fun(character:integer,desired:integer[]):{char_id:integer,current:FDKQuartzSlots,checks:{index:integer,item_id:integer,code:integer|nil,reason:string}[],atomic:false}|nil',
+        '---@field quartz_stock_requirements fun(character:integer,desired:integer[]):{char_id:integer,current:FDKQuartzSlots,items:{item_id:integer,desired_slots:integer,currently_slotted:integer,additional_copies:integer,observed_inventory:integer|nil,shortfall_against_observed_count:integer|nil}[],atomic:false}|nil',
+        '---@field quartz_item_definitions fun(ids:integer[]):{items:table<integer,{item_id:integer,element:integer,characters:integer[],any_character:boolean}>,missing_ids:integer[],atomic:false}|nil',
+        "---@field quartz_catalog fun():{items:table<integer,{item_id:integer,duplicate_group:integer,duplicate_scope:'character'|'line'|'none',minimum_slot_level?:integer}>,atomic:false}|nil",
+        '---@field orbment_slot_definitions fun(character:integer):{char_id:integer,slot_capacity:integer,slots:{index:integer,line_id:integer,element_restriction:integer,level_bypass?:boolean}[],atomic:false}|nil',
+        '---@field observe_quartz_slots fun(character:integer,seconds:number,callback:fun(current:FDKQuartzSlots?,previous:FDKQuartzSlots?,initial:boolean),on_failure?:fun(reason:string)):integer',
+        '---@field item_definitions fun(ids:integer[],with_names?:boolean):{items:table<integer,{item_id:integer,stack_size:integer,return_limit:integer,name?:string}>,missing_ids:integer[],atomic:false}|nil',
+        '---@field inventory_counts fun(ids:integer[]):{counts:table<integer,integer>,atomic:false}|nil',
+        '---@field inventory_items fun():{items:{item_id:integer,count:integer}[],atomic:false}|nil Nonzero stock in ascending item ID order.',
+        '---@field inventory_records fun(ids:integer[]):{items:table<integer,{count:integer,acquisition_mark:boolean?}>,atomic:false}|nil Copied counts and available ordinary acquisition marks.',
+        '---@field observe_inventory_changes fun(seconds:number,callback:fun(sample:FDKInventoryChanges),on_interruption?:fun()):integer',
+        '---@field observe_inventory_counts fun(ids:integer[],seconds:number,callback:fun(current:table<integer,integer>?,previous:table<integer,integer>?,initial:boolean),on_failure?:fun(reason:string)):integer',
+        '---@field property_schema fun(root:string,structured?:boolean):FDKPropertyDeclaration[]',
+        '---@field set_property_if_current fun(root:string,name:string,expected:number|number[],replacement:number|number[]):{applied:boolean,previous:number,value:number,maximum:integer?,atomic:false}|{submitted:boolean,previous:number[],atomic:false}',
+        '---@field observe_player_resources fun(seconds:number, callback:fun(current:FDKPlayerResourceSample,previous:FDKPlayerResourceSample|nil,initial:boolean)):integer',
         '---@field hook fun(name:string, phase:string, callback:function):integer Register during mod initialization.',
+        '---@field hook_schema fun(name?:string):{name:string,phase:"pre"|"post",accepts_replacement:boolean}[] Currently available phases.',
+        '---@field observe_hook fun(name:string,phase:"pre"|"post",callback:function):integer Discards callback return values.',
+        '---@field observe_script_command fun(group:integer,command:integer,callback:fun(event:{group:integer,command:integer,program:string,function_name:string,arguments:table})):integer Observe one implemented Sky command before argument filters. Remove with unhook.',
+        '---@field observe_script_command_completion fun(group:integer,command:integer,callback:fun(event:{group:integer,command:integer,program:string,function_name:string,arguments:table,result_word:integer?,result:number|string|nil})):integer Observe owned entry arguments and the original result slot at completion. Remove with unhook.',
+        '---@field script_command_completion_history fun(group:integer,command:integer,capacity:integer):{read:fun(after_sequence:integer,limit:integer?):{entries:table[],missed:integer,sequence:integer,latest:integer},stop:fun():boolean} Keep owned completions for one selected slot, with capacity 1..1024.',
+        '---@field decode_command_arguments fun(count:integer?,raw:string?):{state:"complete"|"unavailable",count:integer?,arguments:table[]?} Logical argument order from script.command.capture.',
         '---@field unhook fun(token:integer):boolean',
         '---@field battle_snapshot fun():FDKBattleSnapshot|nil No addresses, handles, writes or native calls.',
+        '---@field set_player_position_if_current fun(expected:number[],replacement:number[]):{submitted:boolean,previous:number[],atomic:false}',
+        '---@field observe_battle_roster fun(seconds:number,callback:fun(state:"empty"|"populated"|"unavailable"|"read_failed",snapshot:FDKBattleSnapshot|nil)):integer',
         '---@field player_conditions fun():FDKConditionRecord[]|nil',
         '---@field player_resources fun():FDKPlayerResources|nil',
         '---@field set_player_resource fun(name:string, value:integer):integer',
         '---@field find_objects fun(class_filter?:string, name_filter?:string, include_derived?:boolean):FDK_actor[]',
+        '---@field find_unique_actor fun(selector:{name?:string,class_name?:string,entity_id?:integer}):{state:string,count:integer,actor:FDK_actor?}|nil',
+        '---@field scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name?:string):FDK_actor?',
+        '---@field scene_actor_slot_query fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name?:string):FDKGuardedSceneSlotQuery',
+        '---@field scene_actor_slots_by_path fun(path:{class_name:string,ordinal:integer}[],first_slot:integer,limit:integer):FDKSceneActorLocatorPage?',
+        '---@field scene_paths_snapshot fun():FDKScenePathsSnapshot?',
+        '---@field observe_scene_paths fun(seconds:number,callback:fun(current:FDKScenePathsObservation?,previous:FDKScenePathsObservation?,initial:boolean),on_interruption:fun(reason:string)?):integer',
+        '---@field prepare_scene_actor_resource_edit fun(locator:{path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string},resource:"hp"|"ep"|"cp",expected:integer,replacement:integer):{commit:fun():{state:"applied"|"value_changed"|"selection_changed"|"spent",applied?:boolean,previous?:integer,value?:integer,maximum?:integer,atomic:false},cancel:fun():boolean}?',
+        '---@field set_scene_actor_resource_if_current fun(locator:{path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string},resource:"hp"|"ep"|"cp",expected:integer,replacement:integer):{state:"applied"|"value_changed"|"selection_changed",applied?:boolean,previous?:integer,value?:integer,maximum?:integer,atomic:false}',
+        '---@field prepare_scene_actor_position_edit fun(locator:{path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string},expected:number[],replacement:number[]):{commit:fun():{state:"submitted"|"value_changed"|"selection_changed"|"spent",submitted?:boolean,previous?:number[],atomic:false},cancel:fun():boolean}?',
+        '---@field copy_scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name?:string):FDKSceneActorSlotPose?',
+        '---@field observe_scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name:string|nil,seconds:number,callback:fun(current:FDKSceneActorSlotSample,previous:FDKSceneActorSlotSample?,initial:boolean),on_interruption?:fun(reason:string)):integer',
+        '---@field find_actor_by_entity_id fun(id:integer, class_name?:string):FDKEntitySelection|nil',
+        '---@field current_player_actor fun():FDK_actor|nil',
+        '---@field player_location_snapshot fun():{scene_kind:string,scene_value:string,position:number[],atomic:false}|nil',
+        '---@field observe_player_region fun(center:{scene_kind:string,scene_value:string,position:number[]},radius:number,seconds:number,callback:fun(state:string,previous:string?,initial:boolean),on_failure?:fun(reason:string)):integer',
+        '---@field rotate_vector fun(rotation_xyzw:number[],vector:number[]):number[] Original native quaternion-vector operation.',
         '---@field command_group fun(group:integer):FDKCommandGroup',
         '---@field find_command_groups fun(class_filter?:string):FDKCommandGroup[]',
         '---@field find_object fun(class_filter?:string, name_filter?:string, include_derived?:boolean):FDK_actor|nil',
@@ -443,8 +594,10 @@ def write_sdk(directory, properties, methods, game='sky1'):
         '---@field call_compiled_async fun(bytes:string, name:string, quantum?:integer, ...:integer|number|nil):integer',
         '---@field call_compiled fun(bytes:string, name:string, ...:integer|number|nil):integer|number|string|nil',
         '---@field preview_compiled fun(bytes:string, name:string, ...:integer|number|nil):integer|number|string|nil',
-        '---@field find_scripts fun(name_filter?:string):FDKScriptReference[]',
-        '---@type FDKApi', 'fdk = fdk or {}']
+        '---@field find_scripts fun(name_filter?:string):FDKScriptReference[]']
+    lua += ['---@field battle_activity_snapshot fun():FDKBattleActivity?',
+            '---@field observe_battle_activity fun(seconds:number,callback:fun(current:FDKBattleActivity?,previous:FDKBattleActivity?,initial:boolean),on_interruption?:fun(reason:string)):integer']
+    lua += ['---@type FDKApi', 'fdk = fdk or {}']
     (directory / f'{game}_layouts.hpp').write_text('\n'.join(header) + '\n', encoding='utf-8')
     (directory / 'fdk.lua').write_text('\n'.join(lua) + '\n', encoding='utf-8')
 
@@ -475,23 +628,102 @@ def metadata_only_report(pe, digest, profile):
                      'No callable declarations, native property layouts or game-state capabilities generated by this mode.'])
 
 
+def value_call_catalog(pe, profile, annotation_root):
+    from copied_api_sdk import annotation, selected
+
+    routines = {
+        'sky1': (0x5af40, 393, '23f8c150b4b944e0e31e8b55c746006653407700b2cfa4ce59026404f6b51266'),
+        'sky2': (0x61e10, 393, '23f8c150b4b944e0e31e8b55c746006653407700b2cfa4ce59026404f6b51266'),
+        'ysx': (0x72f70, 390, 'c8af963fd2e3bcfc4fc0fdb30ef24d2ec525e2d1fab307c6698af6e54b528b41'),
+        'ysxpn': (0x6f380, 390, '3dac2f266219b8d96d6d87a26289790b20de047d1e959eb2e6e932036d9e6d09'),
+        'horizon': (0xafeb0, 390, '3dac2f266219b8d96d6d87a26289790b20de047d1e959eb2e6e932036d9e6d09'),
+        'daybreak1': (0x4df70, 390, 'c8af963fd2e3bcfc4fc0fdb30ef24d2ec525e2d1fab307c6698af6e54b528b41'),
+        'daybreak2': (0x55500, 390, 'c8af963fd2e3bcfc4fc0fdb30ef24d2ec525e2d1fab307c6698af6e54b528b41'),
+        'kyoto': (0x4d380, 393, '23f8c150b4b944e0e31e8b55c746006653407700b2cfa4ce59026404f6b51266'),
+    }
+    game = selected(profile)
+    if game not in routines:
+        raise ValueError('No accepted quaternion-vector call for this pinned build')
+    rva, size, digest = routines[game]
+    if not any(s.Characteristics & 0x20000000 and s.VirtualAddress <= rva and
+               rva + size <= s.VirtualAddress + min(s.Misc_VirtualSize, s.SizeOfRawData)
+               for s in pe.sections):
+        raise ValueError('Vector routine is outside the file-backed executable section')
+    body = pe.get_data(rva, size)
+    if len(body) != size or hashlib.sha256(body).hexdigest() != digest:
+        raise ValueError('Original quaternion-vector routine differs')
+    path = annotation_root / 'vector_rotation.lua'
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('Regular vector rotation declaration required')
+    with path.open('rb') as stream:
+        data = stream.read(65537)
+    annotation(data, ('rotate_vector',))
+    name = 'lua/vector_rotation.lua'
+    operation = dict(binding='engine.rotate_vector', lua='fdk.rotate_vector',
+                     arguments=['rotation_xyzw: float32[4]', 'vector: float32[3]'],
+                     result='float32[3]', finite_components=True, normalized=False,
+                     inputs_copied=True, output_owned=True, receiver=None,
+                     dispatch='verified application update owner' if game in ('sky1','sky2') else 'verified Framework update owner',
+                     body_rva=hex(rva),
+                     body_size=size, body_sha256=digest, annotation=name,
+                     annotation_sha256=hashlib.sha256(data).hexdigest())
+    return dict(format='fdkss.native-value-call-sdk', version=1, game_profile=game,
+                executable=profile['executable'], build_sha256=profile['sha256'],
+                native_value_calls=[operation], runtime_observed=False), {name:data}
+
+
+def write_catalog(output, report, assets):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        bundle = Path(temp) / 'sdk'
+        bundle.mkdir()
+        for name, data in assets.items():
+            destination = bundle / name
+            destination.parent.mkdir(exist_ok=True)
+            destination.write_bytes(data)
+        (bundle/'metadata.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf8')
+        bundle.rename(output)
+
+
 def main():
     import pefile
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('executable', type=Path)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--metadata-only',action='store_true',help='Pinned eight-game RTTI metadata only; no native layouts/call signatures')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--metadata-only',action='store_true',help='Pinned eight-game RTTI metadata only; no native layouts/call signatures')
+    modes.add_argument('--copied-api-only',action='store_true',help='Previously accepted non-Sky copied-value API/editor declarations; no RTTI scan, native layouts or calls')
+    modes.add_argument('--value-calls-only',action='store_true',help='Export verified Lua value-call contracts from the exact original game image')
     args = parser.parse_args()
     data = args.executable.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
-    if args.metadata_only:
-        try: profile=metadata_profile(digest)
-        except ValueError as error:parser.error(str(error))
-    elif digest not in (SKY1_HASH, SKY2_HASH):
+    if (not (args.metadata_only or args.copied_api_only or args.value_calls_only) and
+            digest not in (SKY1_HASH, SKY2_HASH)):
         parser.error('verified native SDK declarations require a pinned Sky build; use --metadata-only for other pinned profiles')
+    try: profile=metadata_profile(digest)
+    except ValueError as error:parser.error(str(error))
     pe = pefile.PE(data=data)
     if pe.FILE_HEADER.Machine != 0x8664:
         parser.error('expected AMD64')
+    if args.copied_api_only or args.value_calls_only:
+        from copied_api_sdk import catalog
+        if pe.OPTIONAL_HEADER.Magic!=0x20b or not 1<=pe.OPTIONAL_HEADER.SizeOfImage<=128*1024*1024:
+            parser.error('API catalog requires a bounded AMD64 PE32+ image')
+        if args.output.exists():parser.error('API output must be a new directory; preserve prior exports separately')
+        protect_sdk_output(args.executable,args.output,profile['id'],True)
+        annotation_root = Path(__file__).resolve().parents[1]/'include/fdkss'
+        try:
+            if args.value_calls_only:
+                report,assets=value_call_catalog(pe,profile,annotation_root)
+            else:
+                report,assets=catalog(profile,annotation_root)
+            write_catalog(args.output,report,assets)
+        except (ValueError,OSError) as error:parser.error(str(error))
+        if args.value_calls_only:
+            print(json.dumps(dict(status='exported',game=profile['id'],native_value_calls=len(report['native_value_calls']),runtime_observed=False)))
+        else:
+            print(json.dumps(dict(status='exported',game=profile['id'],copied_operations=len(report['copied_operations']),annotation_files=len(assets),native_declarations=0,runtime_support_inferred=False)))
+        return
     if args.metadata_only:
         if args.output.exists():parser.error('metadata-only output must be a new directory; preserve prior exports separately')
         protect_sdk_output(args.executable,args.output,profile['id'],True)
@@ -501,8 +733,14 @@ def main():
         print(f"Exported {len(report['classes'])} RTTI classes for {profile['id']}; metadata only, no runtime support inferred")
         return
     classes = recover(pe)
-    game = 'sky1' if digest == SKY1_HASH else 'sky2'
+    game = profile['id']
     protect_sdk_output(args.executable,args.output,game,False)
+    from copied_api_sdk import RUNTIME_ANNOTATION, combat_observation_catalog, read_annotation, runtime_declarations
+    annotation = Path(__file__).resolve().parents[1] / 'include/fdkss' / RUNTIME_ANNOTATION
+    try:
+        runtime_lua = runtime_declarations(read_annotation(annotation))
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     properties = verified_properties(Path(__file__).resolve().parents[1] / f'include/fdkss/{game}_properties.inc')
     methods = verified_methods(Path(__file__).resolve().parents[1] / f'include/fdkss/{game}_methods.inc')
     native_scalars = verified_native_scalars(pe, game) + verified_native_selections(pe, game) + verified_native_square_roots(pe, game)
@@ -521,6 +759,7 @@ def main():
               'verified_native_scalar_calls': native_scalars,
               'verified_native_resource_setters': native_resources,
               'verified_native_status_getters': native_status,
+              'combat_observation': combat_observation_catalog(profile),
               'battle_snapshot': {'binding':'engine.battle_snapshot','lua':'fdk.battle_snapshot',
                                   'limit':70,'record_bytes':32,'atomic':False,'persistent_handles':False,
                                   'fields':['status_word','level','hp','max_hp','ep','max_ep','cp','max_cp']},
@@ -528,7 +767,7 @@ def main():
                              'Vtable signatures are unknown except marked verified methods; final slot boundaries are unverified.',
                              'RVA exports require loaded image base; no live lifetime information is supplied.']}
     (args.output / 'metadata.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
-    write_sdk(args.output, properties, methods, game)
+    write_sdk(args.output, properties, methods, game, runtime_lua)
     print(f'Exported {len(classes)} RTTI classes, {sum(len(c["vtables"]) for c in classes)} vtables, {len(properties)} verified properties, {len(methods)} actor methods and {len(native_scalars)} native scalar signatures to {args.output}')
 
 

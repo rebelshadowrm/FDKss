@@ -2,6 +2,8 @@
 
 Use this register before adding archive, table, model, animation or compression tooling. Serialized formats do not establish runtime object layouts, ABI or lifetime. Reuse decisions apply to a concrete operation and pinned game build.
 
+The Sky2 battle replay bridge runs six pinned projector sources from the local Details checkout. The register records their normalized source hashes. [Replay procedure](combat-observations.md#open-projected-battles-in-details)
+
 ## Resource register
 
 | Resource | Inspected revision / license | Use when | Reuse and fork decision |

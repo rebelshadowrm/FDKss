@@ -3,6 +3,7 @@
 #include "fdkss/api.h"
 #include <windows.h>
 #include <charconv>
+#include <string>
 #include <string_view>
 #include <algorithm>
 #include <cstdio>
@@ -17,14 +18,19 @@ inline constexpr command_catalog::Profile first[]{
 #undef FDKSS_COMMAND_GROUP
 static_assert(std::size(first)==28 && std::size(second)==28);
 inline bool named(std::string_view root) {return root.starts_with("script_group:");}
-struct Object {std::uintptr_t address=0;unsigned group=0,slots=0,implemented=0;const char *type=nullptr;};
-inline bool resolve(std::uintptr_t image,bool sky2,std::string_view root,Object &out) {
-    out={};
+inline bool parse_group(std::string_view root, unsigned &group) {
     if (!named(root)) return false;
-    const auto number=root.substr(13);unsigned group=0;
+    const auto number=root.substr(13);
     if (number.empty() || (number.size()>1 && number[0]=='0')) return false;
     const auto parsed=std::from_chars(number.data(),number.data()+number.size(),group);
-    if(parsed.ec!=std::errc{} || parsed.ptr!=number.data()+number.size() || group>=28) return false;
+    return parsed.ec==std::errc{} && parsed.ptr==number.data()+number.size() && group<std::size(first);
+}
+struct Object {std::uintptr_t address=0;unsigned group=0,slots=0,implemented=0;const char *type=nullptr;};
+inline bool resolve(std::uintptr_t image,bool sky2,std::string_view root,Object &out,std::string *command_ids=nullptr) {
+    out={};
+    if(command_ids)command_ids->clear();
+    unsigned group=0;
+    if (!parse_group(root, group)) return false;
     auto read=[](std::uintptr_t address,void *dest,std::size_t length){SIZE_T copied=0;return address && ReadProcessMemory(GetCurrentProcess(),reinterpret_cast<void *>(address),dest,length,&copied) && copied==length;};
     auto pointer=[&](std::uintptr_t address){std::uintptr_t value=0;read(address,&value,8);return value;};
     const auto framework=pointer(image+(sky2 ? 0xc60ec0 : 0x8ff030));DWORD worker=0;
@@ -46,6 +52,11 @@ inline bool resolve(std::uintptr_t image,bool sky2,std::string_view root,Object 
             !(region.Protect & (PAGE_EXECUTE|PAGE_EXECUTE_READ|PAGE_EXECUTE_READWRITE|PAGE_EXECUTE_WRITECOPY)))return false;
     }
     if(pointer(manager_slot)!=manager || pointer(manager+0x20+group*8)!=address)return false;
+    if(command_ids) {
+        command_ids->reserve(entries.size());
+        for(std::size_t i=0;i<entries.size();++i)
+            if(entries[i].words[0])command_ids->push_back(static_cast<char>(i));
+    }
     out={address,group,profile.capacity,static_cast<unsigned>(std::count_if(entries.begin(),entries.end(),[](const auto &entry){return entry.words[0]!=0;})),profile.type};
     return true;
 }
@@ -53,11 +64,15 @@ inline int get(std::uintptr_t image,bool sky2,const fdkss_value *args,std::size_
     fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
     auto fail=[&](const char *text){std::snprintf(error,capacity,"%s",text);return 1;};
     if(count!=2 || args[0].type!=FDKSS_STRING || args[1].type!=FDKSS_STRING)return fail("expected command group root and property strings");
+    const std::string_view field(args[1].string,args[1].string_size);
     Object object;
-    if(!resolve(image,sky2,{args[0].string,args[0].string_size},object))return fail("command group root/profile unavailable on the owning thread");
-    const std::string_view field(args[1].string,args[1].string_size);fdkss_value value{};char address[32]{};
+    std::string ids;
+    if(!resolve(image,sky2,{args[0].string,args[0].string_size},object,field=="command_ids" ? &ids : nullptr))
+        return fail("command group root/profile unavailable on the owning thread");
+    fdkss_value value{};char address[32]{};
     if(field=="class") {value.type=FDKSS_STRING;value.string=object.type;value.string_size=std::strlen(object.type);}
     else if(field=="address") {std::snprintf(address,sizeof(address),"0x%llx",static_cast<unsigned long long>(object.address));value.type=FDKSS_STRING;value.string=address;value.string_size=std::strlen(address);}
+    else if(field=="command_ids") {value.type=FDKSS_STRING;value.string=ids.data();value.string_size=ids.size();}
     else {
         value.type=FDKSS_INTEGER;
         if(field=="group")value.integer=object.group;

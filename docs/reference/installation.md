@@ -30,6 +30,34 @@ can run without a game:
 Enter `tick`, `reload HelloFDK` or `quit`. Engine APIs are unavailable in this host;
 `emit map.loaded Rolent` simulates an event rather than observing a real map.
 
+For an offline scenario, use the same host with an explicit tick duration
+and command input on stdin.
+
+```powershell
+@'
+tick 0.016
+exec HelloFDK assert(fdk.call('host.echo', 'ready') == 'ready')
+'@ | .\build\Release\fdkss_host.exe --batch .\examples\Mods
+```
+
+Batch mode stops at the first invalid command or failed runtime operation.
+It reports the line number, runs the runtime's stop handlers and returns
+a failing process exit code. Use `exec` with Lua assertions to verify mod
+state after a tick, simulated event or reload.
+
+Use the scenario runner to preserve the command stream, original mod
+fixtures, logs and exit status in one output directory. It runs the host in
+a separate working copy and stops the owned host on timeout.
+
+```powershell
+python .\dist\tools\run_lua_scenario.py run --host .\dist\bin\fdkss_host.exe --mods .\dist\bin\Mods --commands .\commands.txt --output .\captures\lua-scenario
+python .\dist\tools\run_lua_scenario.py report .\captures\lua-scenario\result.json
+```
+
+Save the command file as UTF-8. The runner accepts a UTF-8 byte order mark and
+normalizes Windows line endings. Saved report replay verifies the archived
+inputs and logs without opening the host or the source mod directory.
+
 ## Pinned game builds
 
 | Executable | SHA-256 |

@@ -38,6 +38,58 @@ def schema(game='sky1'):
     return fields
 
 
+def runtime_schema(query):
+    roots = (*ROOTS, 'actor', 'script_group:0')
+    selection = ','.join(quote(root) for root in roots)
+    raw = query(f'''
+        if type(fdk.binding_kind) == "function" then
+            if fdk.binding_kind("engine.property_schema") ~= "typed" then return nil end
+        elseif type(fdk.property_schema) ~= "function" then
+            return nil
+        end
+        local groups = {{}}
+        for _, root in ipairs({{{selection}}}) do
+            local rows = {{}}
+            for _, field in ipairs(fdk.property_schema(root)) do
+                rows[#rows+1] = string.format('{{"name":%q,"type":%q,"writable":%s}}',
+                                             field.name, field.type, tostring(field.writable))
+            end
+            groups[#groups+1] = string.format('%q:[%s]', root, table.concat(rows, ","))
+        end
+        return "{{" .. table.concat(groups, ",") .. "}}"
+    ''')
+    if raw == 'nil':
+        return None
+    if not isinstance(raw, str) or len(raw) > 16_384:
+        raise ValueError('Invalid runtime property declarations')
+    recorded = json.loads(raw)
+    if not isinstance(recorded, dict) or set(recorded) != set(roots):
+        raise ValueError('Runtime property schema roots differ')
+    fields = {}
+    for root in roots:
+        rows = recorded[root]
+        if not isinstance(rows, list) or not 2 <= len(rows) <= 128:
+            raise ValueError('Runtime property schema row limit differs')
+        selected = {}
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {'name','type','writable'} or
+                    not isinstance(row['name'], str) or not re.fullmatch('[a-z_][a-z_0-9]{0,63}', row['name']) or
+                    row['name'] in selected or row['type'] not in ('boolean','integer','number','string') or
+                    type(row['writable']) is not bool):
+                raise ValueError('Invalid runtime property declaration')
+            selected[row['name']] = row['writable']
+        if any(selected.get(name) is not False for name in ('class','address')):
+            raise ValueError('Runtime property identity declarations differ')
+        fields[root] = list(selected.items())
+    expected_group = [('class', False), ('address', False), ('group', False),
+                      ('slot_count', False), ('implemented_count', False)]
+    if fields['script_group:0'] != expected_group:
+        raise ValueError('Runtime command group declarations differ')
+    for group in range(1, 28):
+        fields[f'script_group:{group}'] = list(fields['script_group:0'])
+    return fields
+
+
 JSON_VALUE = """
 local function json_value(value)
     if value == nil then return 'null' end
@@ -67,7 +119,10 @@ class Client:
             self.game=self.profile['id']
             self.identity=process_identity(self.pid,self.profile)
             if not self.identity['modules']:raise RuntimeError('No loaded FDKss module')
-        self.fields = schema(self.game) if self.game in ('sky1','sky2') else {}
+        self.fields = {}
+        if self.game in ('sky1','sky2'):
+            declarations = runtime_schema(self.query)
+            self.fields = declarations if declarations is not None else schema(self.game)
         self.roots = tuple(root for root in self.fields if root != 'actor')
 
     def enable_background(self):
@@ -83,11 +138,14 @@ class Client:
         with self.transport_lock:
             return execute(self.pid, self.mod, source,timeout=3000 if getattr(self,'game','sky1') not in ('sky1','sky2') else 10000)
 
-    def runtime_status(self):
-        from runtime_status import capture,process_identity
+    def runtime_status(self,with_controlled_character=False):
+        from runtime_status import capture,process_identity,framework_timing_section
         before=process_identity(self.pid,self.profile)
         if before!=self.identity:raise RuntimeError('Inspector process/module identity changed; reconnect explicitly')
-        result=capture(self.query,self.profile,with_application_state=True,with_application_viewport=True)
+        result=capture(self.query,self.profile,with_application_state=True,with_application_viewport=True,
+                       with_current_scene=True,with_controlled_character=with_controlled_character)
+        if result['observation']['capabilities'].get('framework_timing') is True:
+            result['framework_timing']=framework_timing_section(self.query,self.profile,result['observation'])
         if process_identity(self.pid,self.profile)!=before:raise RuntimeError('Inspector identity changed during observation')
         result['identity']=before
         return result
@@ -229,6 +287,9 @@ class RuntimeInspector:
         self.rows.heading('#0',text='Observation');self.rows.heading('value',text='Copied value')
         self.rows.column('#0',width=360);self.rows.column('value',width=600)
         self.rows.pack(fill='both',expand=True,padx=8,pady=8)
+        self.character=tk.BooleanVar(value=False)
+        if client.game in ('ysx','ysxpn','horizon'):
+            ttk.Checkbutton(root,text='Include selected character pose',variable=self.character).pack(anchor='w',padx=8)
         ttk.Button(root,text='Refresh',command=self.refresh).pack(anchor='w',padx=8)
         ttk.Label(root,textvariable=self.status,wraplength=980).pack(anchor='w',padx=8,pady=8)
         self.refresh();root.after(50,self.drain)
@@ -236,8 +297,9 @@ class RuntimeInspector:
     def refresh(self):
         if self.closed or self.pending:return
         self.pending=True
+        character=self.character.get()
         def work():
-            try:self.messages.put((self.client.runtime_status(),None))
+            try:self.messages.put((self.client.runtime_status(with_controlled_character=character),None))
             except Exception as error:self.messages.put((None,str(error)))
         self.pool.submit(work)
 

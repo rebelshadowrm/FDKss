@@ -67,6 +67,18 @@ class Fake:
 
 
 class IntegrationTests(unittest.TestCase):
+    def test_automation_helpers_are_headless_on_windows(self):
+        seen=[]
+        def command(argv,**kw):
+            seen.append(kw);return SimpleNamespace(returncode=0,stdout='ok',stderr='')
+        runner=live.Runner(self.args,self.fake,command)
+        with patch.object(live.sys,'platform','win32'),patch.object(live.subprocess,'CREATE_NO_WINDOW',0x08000000,create=True):
+            self.assertEqual(runner.run_command(['helper']), 'ok')
+        self.assertEqual(seen[-1]['creationflags'],0x08000000)
+        with patch.object(live.sys,'platform','linux'):
+            self.assertEqual(runner.run_command(['helper']), 'ok')
+        self.assertEqual(seen[-1]['creationflags'],0)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -104,6 +116,36 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(result['cleanup']['hooks_restored']['verified'])
         self.assertEqual(self.fake.events[-1], 'close')
         self.assertEqual(json.loads((self.args.output/'result.json').read_text())['status'], 'passed')
+
+    def test_initial_read_only_rpc_gaps_recover_without_reinjecting(self):
+        original=self.fake.command;gaps=[
+            'FDKss console timed out; the update thread may be paused',
+            '[WinError 121] The semaphore timeout period has expired.']
+        observed=[];injections=[]
+        def command(argv,**kwargs):
+            if Path(argv[0]).name=='fdkss_inject.exe' and not any(flag in argv for flag in ('--detach','--reload','--stop')):injections.append(1)
+            if len(argv)>1 and 'console.py' in argv[1] and gaps:
+                text=gaps.pop(0);observed.append(text)
+                return SimpleNamespace(returncode=1,stdout='',stderr=text)
+            return original(argv,**kwargs)
+        self.fake.command=command
+        result=self.run_fake()
+        self.assertEqual(result['status'],'passed');self.assertEqual(len(observed),2)
+        self.assertEqual(len(injections),1);self.assertEqual(len(result['initial_read_gaps']),2)
+        self.assertEqual(self.fake.keys,[(83,80),(83,80),(13,80),(13,80),(13,80)])
+        self.assertTrue(result['cleanup']['hooks_restored']['verified'])
+
+    def test_initial_other_errors_remain_terminal(self):
+        original=self.fake.command;queries=[];injections=[]
+        def command(argv,**kwargs):
+            if Path(argv[0]).name=='fdkss_inject.exe' and not any(flag in argv for flag in ('--detach','--reload','--stop')):injections.append(1)
+            if len(argv)>1 and 'console.py' in argv[1]:
+                queries.append(1);return SimpleNamespace(returncode=1,stdout='',stderr='Stable build mismatch')
+            return original(argv,**kwargs)
+        self.fake.command=command
+        result=self.run_fake()
+        self.assertEqual(result['status'],'failed');self.assertEqual(result['error']['message'],'Stable build mismatch')
+        self.assertEqual(len(injections),1);self.assertFalse(self.fake.keys)
 
     def test_existing_session_gets_no_input_injection_or_close(self):
         self.fake.existing = True

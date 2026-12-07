@@ -12,6 +12,35 @@ from discover_actor_types import discover, discover_constructors, discover_byte_
 from discover_actor_types import describe_cleanup, discover_cleanup_helpers
 
 
+class GuardedSceneSourceTests(unittest.TestCase):
+    @private_evidence
+    def test_original_sky_scene_traversal_reads_both_vector_descriptors(self):
+        from scene_actor_spatial_originals_tests import machine
+        import unicorn.x86_const as reg
+        for game,pin,checks,receiver_reg,data_reg in (
+            ('sky1','4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf',
+             ((0x27b1b3,0x158),(0x27b250,0x170)),reg.UC_X86_REG_RDI,reg.UC_X86_REG_RBX),
+            ('sky2','d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf',
+             ((0x2e3a79,0x158),(0x2e3b10,0x170)),reg.UC_X86_REG_RBX,reg.UC_X86_REG_RDI),
+        ):
+            path=Path(__file__).parent/'fixtures'/f'{game}_guarded_scene_originals.json'
+            evidence=json.loads(path.read_bytes())
+            self.assertEqual(evidence['executable_sha256'],pin)
+            body,=evidence['fixtures']
+            code=bytes.fromhex(body['function']['code_hex'])
+            self.assertTrue(body['function']['walk']['complete_static_walk'])
+            base=evidence['preferred_image_base']
+            scene,items=0x310000000,0x320000000
+            for at,offset in checks:
+                uc=machine(code,base+body['entry'],[])
+                uc.mem_map(scene,4096)
+                uc.mem_write(scene+offset,struct.pack('<QQQ',items,21,32))
+                uc.reg_write(receiver_reg,scene)
+                uc.emu_start(base+at,base+at+14,timeout=100000,count=2)
+                self.assertEqual(uc.reg_read(data_reg),items)
+                self.assertEqual(uc.reg_read(reg.UC_X86_REG_RAX),21)
+
+
 class EngineCleanupEffectTests(unittest.TestCase):
     @private_evidence
     def setUp(self):

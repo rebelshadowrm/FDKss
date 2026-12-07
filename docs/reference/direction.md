@@ -6,10 +6,14 @@ Eight-game engine coverage, autonomous testing and modding capabilities own the
 priorities in [ROADMAP](../../ROADMAP.md). All eight games now have bounded core
 [autonomous scenarios](game-tests.md); broader APIs retain their existing limits.
 
-Details, combat logging and quartz/loadout utilities are future consumers. The
-following capture/replay architecture and milestones preserve earlier research
-as an application plan; they are not the current development queue and are not
-prerequisites for FDKSS parity. Cross-game capture is not implemented.
+Combat logging and Quartz management exercise the shared toolkit. The Sky resource
+journal records verified post-call observations. A separate importer replays
+Sky2 Details research captures. A shared timeline preserves observed writes
+and identifies setter-entry requests separately. The Quartz exporter saves and
+compares six stored slots on Sky1 or seven on Sky2. Both readers have offline
+original-code checks. Sky2 also has protected field comparisons of slot words,
+English item names and script-visible inventory counts.
+[Resource recording](combat-observations.md) and [Quartz tables](offline-assets.md#sky2-quartz-catalog).
 
 ## Reusable architecture
 

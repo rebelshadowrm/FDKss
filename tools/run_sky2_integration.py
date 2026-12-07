@@ -25,7 +25,7 @@ def digest(path):
 def inventory(root):
     result = {}
     for f in sorted(Path(root).rglob('*')):
-        if f.is_symlink(): raise ValueError("Save tree must not contain symlinks")
+        if f.is_symlink() or f.is_junction(): raise ValueError("Save tree must not contain links or junctions")
         if f.is_file(): result[f.relative_to(root).as_posix()] = digest(f)
     return result
 
@@ -114,6 +114,7 @@ class Runner:
         self.backend.guard()
         completed = self.command([str(v) for v in argv], cwd=self.repo,
                                  capture_output=True, text=True, encoding='utf8',
+                                 creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0) if sys.platform=='win32' else 0,
                                  timeout=min(limit, self.remaining()), check=False)
         if completed.returncode:
             raise RuntimeError((completed.stderr or completed.stdout).strip()[-4000:])
@@ -205,7 +206,20 @@ class Runner:
         self.attached = True  # An attach timeout is uncertain, not permission to retry.
         self.run_command([self.injector, self.backend.child.pid, self.dll], limit=35)
         self.result['module'] = self.backend.module(self.dll)
-        self.poll(lambda: self.state(), lambda s: s['updates']['count'] > 0, 10)
+        def initial_read_only_state():
+            self.backend.focus()
+            try:return self.state()
+            except RuntimeError as error:
+                # Initial Lua/pipe readiness can lag the first Framework frame.
+                # Only this read-only query may be repeated, inside the existing
+                # deadline. Never replay injection, writes or snapshot exports.
+                if str(error).strip() not in (
+                    'FDKss console timed out; the update thread may be paused',
+                    '[WinError 121] The semaphore timeout period has expired.'):
+                    raise
+                self.result.setdefault('initial_read_gaps',[]).append(dict(reason=str(error),observed_utc=datetime.now(timezone.utc).isoformat()))
+                return None
+        self.poll(initial_read_only_state, lambda s: s is not None and s['updates']['count'] > 0, 10)
 
     def load(self):
         self.backend.focus()
@@ -247,6 +261,10 @@ class Runner:
         self.result['samples'], self.result['battle'] = samples, battle
         self.result['assertions'] = ['pinned-build', 'known-save-map-and-position', 'independent-scene-and-player-identities', 'independent-coordinate-comparison', 'owner-thread-stable-and-advancing', 'exported-empty-field-roster']
 
+    def verify_restoration(self):
+        self.run_command(self.restoration_command(verify=True), limit=4)
+        return json.loads(Path(str(self.originals)+'.verified.json').read_text())
+
     def cleanup(self):
         # Separate bounded cleanup budget; never send detach twice after a timeout.
         self.deadline = time.monotonic()+30
@@ -260,8 +278,7 @@ class Runner:
                 until = min(self.deadline, time.monotonic()+8)
                 while True:
                     try:
-                        self.run_command(self.restoration_command(verify=True), limit=4)
-                        self.result['cleanup']['hooks_restored'] = json.loads(Path(str(self.originals)+'.verified.json').read_text())
+                        self.result['cleanup']['hooks_restored'] = self.verify_restoration()
                         break
                     except RuntimeError as error:
                         if not self.restoration_pending(error) or time.monotonic() >= until: raise

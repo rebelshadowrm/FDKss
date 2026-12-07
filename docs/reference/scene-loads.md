@@ -1,6 +1,6 @@
 # Copied scene-load observations
 
-The pinned **original Ys X: Nordics** build supports
+The pinned **Ys X: Nordics**, **Proud Nordics**, **Daybreak I/II**, **Kyoto** and **Horizon** builds support
 `fdk.scene_load_snapshot()` with no arguments. `game.capabilities` advertises
 `scene_loads` only while its independently pinned observer is installed.
 Other builds refuse the native binding. The result is an owned Lua table:
@@ -27,7 +27,143 @@ Native workers copy into a locked cache without invoking Lua. Reload preserves
 that cache; detach disables observation, verifies original bytes, clears the
 cache and retains the pinned forwarding trampoline for late calls.
 
+## Bounded completion history
+
+`fdk.scene_load_history()` copies the last 32 observed completions in
+completion order. Each entry has the same `sequence`, `path` and
+`succeeded` fields as the latest snapshot. An available observer with no
+recorded completions returns an empty `entries` array.
+
+```lua
+if fdk.binding_kind('engine.scene_load_history') == 'typed' then
+    for _, load in ipairs(fdk.scene_load_history().entries) do
+        print(load.sequence, load.path, load.succeeded)
+    end
+end
+```
+
+`truncated` reports whether earlier observations are outside the buffer.
+If the signed completion sequence reaches its maximum, the next completion
+starts again at 1. It clears the accessible prior sequence and sets
+`sequence_wrapped` for the remainder of the attachment. Polling can still
+miss completions after the buffer fills. Use an entry's sequence to identify a
+completion within its current sequence run. Unsupported builds and an
+unverified owner or loader hook refuse the read.
+
+Use `fdk.observe_scene_loads(seconds, callback)` to receive the new retained
+completions as a batch on the mod's owner thread. The first nonempty poll
+delivers the entries already in the buffer. Each later poll delivers only
+new entries. `missed` counts entries evicted before delivery. If
+`sequence_restarted` is true, the batch starts the new sequence and
+`missed` is nil because the full gap is unknown.
+
+```lua
+local token = fdk.observe_scene_loads(0.05, function(batch)
+    for _, load in ipairs(batch.entries) do
+        print(load.path, load.succeeded)
+    end
+end)
+-- Stop when the mod no longer needs Scene-load observations.
+-- fdk.cancel_timer(token)
+```
+
+The interval is 0.01 to 60 game seconds. Callback values are owned. Cancelling
+the timer, stopping the mod or reloading it ends that subscription. A failed
+read or callback stops the timer and logs the error. The replacement mod can
+subscribe again and receives the currently retained history.
+[SceneLoadJournal example](../../examples/Mods/SceneLoadJournal/Scripts/main.lua)
+
+The protected Nordics history test records `scene/logo.json` followed by
+`scene/mp_s0001.json` on the known Adamas resume path. It compares the final
+entry with the latest-snapshot API and with the independently stored field
+path, then verifies the restored loader and Framework bodies.
+The protected Proud Nordics callback check delivered both completions once,
+reported no missed entry, and verified cancellation while owner updates
+continued.
+[Protected live tests](isolated-game-tests.md#verify-a-candidate-native-build)
+
 ## Independent contract and acceptance
+
+Horizon has a separately pinned 2,655-byte loader at `0x6a0310` under executable
+SHA-256 `d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b`.
+It consumes four register arguments: RCX receiver, borrowed RDX path and opaque
+R8/R9 values. All four forward unchanged; only field-manager return `0x32e46a`
+publishes. The complete 6,043-byte caller, name copier, startup and Scene/Manager
+constructors are pinned. No receiver is followed by the observer.
+
+Its independent reader follows its own Manager root/member and copies the inline
+native basename. Horizon removes a leading-dot extension too, unlike Daybreak's
+normalizer, and caps the stored name at 31 bytes. The diagnostic comparison
+refuses extension prefixes above 63 bytes because of the original temporary's
+extent; this narrower comparison policy does not change native forwarding or the
+public 255-byte input-copy policy. An opt-in isolated original-name-helper oracle
+checks 143 deterministic cases with modeled CRT imports and normal cookie return;
+it proves neither the complete loader nor receiver lifetime.
+
+Fresh natural and automated VAR-halla fixture loads compared `scene/d6010.json`
+with independently copied `d6010` and the Lua journal across reload. The title
+background also loads `scene/e2000.json`; it is insufficient for fixture success.
+Title and gameplay both use application state 4. The shared runner's version4
+diagnostic preparation gates its two inputs on Horizon's own advancing title
+phases 7 and 14. It exposes no public title API or native save loading. A recorded
+builtin-resume experiment missed the completion; scene tests use post-attachment
+Continue/confirmation instead. See [game tests](game-tests.md).
+
+Proud Nordics has a separately pinned 257-byte loader at `0x3656a0` under
+executable SHA-256
+`34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e`.
+Only the controller return site `0x300c64` publishes; other calls still forward
+normally. Its complete 8,644-byte caller, Scene constructor, application
+constructor/startup and base loader are pinned independently. The borrowed RDX
+path is copied before forwarding RCX/RDX once; the native AL result is preserved.
+The independent reader follows the application's direct main Scene member and
+checks its separate full-path descriptor at `+0x710`, including length and NUL.
+It does not reuse original Nordics' controller or `+0x718` layout. Two fresh
+isolated Adamas loads compared `scene/mp_s0001.json` with this stored path and the
+Lua journal across reload, with full native restoration and normal cleanup.
+
+Daybreak II has a separate 5,349-byte loader at `0x59e960`, preserving its incoming
+RCX receiver, borrowed RDX C string and AL boolean. Only the field-manager return
+site `0x296230` publishes; its complete 8,837-byte caller and selected constructor,
+normalizer and virtual bodies are pinned under executable SHA-256
+`2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27`.
+Bounded streaming hashing verifies every byte of this larger caller. It neither
+truncates validation nor changes the application-state helper's separate limits.
+Its independent diagnostic uses its own Manager root and Scene member layout.
+The Montmart Bistro copied fixture compares `scene/c0000.json` with stored `c0000`.
+
+Daybreak II's title background can itself publish `scene/e2001.json`; any successful
+completion is insufficient to prove the requested save loaded. The shared runner
+waits for the exact fixture path, native stored name, Lua journal and independent
+application baseline. Its title and gameplay both use application state 4.
+The bounded [preparation route](game-tests.md#repeatable-local-matrices) therefore
+uses separate title-controller diagnostics before its two inputs.
+
+Daybreak I uses its separately proved 4,883-byte loader at `0x40f8a0`, with
+RCX Scene receiver, borrowed RDX name and AL completion boolean. Only calls
+returning to the pinned field-manager site `0x20cedb` publish observations;
+child/factory calls still forward normally. Complete loader, manager caller,
+constructor, name copier and selected other caller/virtual bodies are pinned
+under executable SHA-256
+`089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a`.
+The stored native field name is a basename with extension removed and at most
+31 bytes. The public observation preserves the incoming path instead. Fresh
+post-attachment Edith loads compared `scene/c0000.json` against independently
+copied native `c0000`, exercised the Lua journal across reload, and verified full
+loader/frame restoration, isolated saves and normal exits in two fresh processes.
+
+The copied fixture's `-latest` path loads Edith before attachment. It therefore
+does not provide this scene-observation test; nil can be legitimate until a new
+load occurs. Normal Continue/confirmation UI supplied the natural accepted
+trigger. Private preparation records support repeating that route; see
+[game tests](game-tests.md#repeatable-local-matrices). Version2 independently
+checks title phases before both inputs; version1 retains an explicit calibrated
+wait assumption. Neither supplies a native save-load API.
+
+Observer installation validates pinned code at attachment time, before the first
+Framework callback. It does not inspect receivers or invoke native game methods.
+Snapshot queries still require the accepted owner/build/application context.
+Loads that preceded attachment remain unobservable through this hook.
 
 On executable SHA-256
 `224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246`,
@@ -50,10 +186,34 @@ State 4 alone also occurs at title and is never a generic gameplay predicate.
 
 Use `--with-scene-loads --with-application-state --resume-latest --isolate-saves
 --save-fixture '<private fixture directory>' --expected-scene-path
-'scene/mp_s0001.json'` with the original Nordics core scenario. The runner checks
+'scene/mp_s0001.json'` with either Nordics core scenario. The runner checks
 native path, copied API, Lua journal, owner lifecycle and full additional loader
-restoration. Co-op must remain disabled for this baseline.
+restoration. Original Nordics requires co-op disabled for its baseline.
 
 Per-game scene/root layouts, argument/result ABI and natural loading paths need
 independent verification before extending this API. Async Actor ownership and
 arbitrary native save loading remain separate unsupported operations.
+
+
+## Kyoto field-manager completions
+
+The pinned Kyoto build `3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610`
+uses its separately checked 6,035-byte loader at `0x50d3c0`. The observer preserves
+RCX receiver, borrowed RDX path and AL boolean; only the field-manager return
+`0x1ac6f7` publishes. The second built-in child caller still forwards without
+publication. Fifteen complete dependency bodies cover selected callers, Scene
+construction, factories and early virtual chains. Exceptions publish no completion;
+late calls retain forwarding storage and the same shared cancellation policy.
+This does not approve arbitrary modified vtables or establish receiver lifetime.
+
+Its independent reader copies the full path at Scene `+0x54`, with length at
+`+0x154` and a 255-byte/NUL bound. Scene `+8` is a resource pointer, not an inline
+name; no Daybreak/Horizon normalization is used for this comparison. Fresh isolated
+Story autosave loads compare `scene/d0052.json` with the native copy and Lua journal
+across reload. Application state is **3** at both title and this field, so it cannot
+alone identify gameplay. Title-background `scene/e9999.json` is insufficient.
+
+The [shared test route](game-tests.md) uses version5 title/selection diagnostics.
+It exposes no public Kyoto title API or native save-load operation. Native loader
+and frame restoration, original saves and normal process exit remain separate
+acceptance conditions.

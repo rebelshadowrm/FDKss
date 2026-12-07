@@ -39,6 +39,22 @@ std::atomic<DWORD> render_thread{0};
 bool installed = false;
 std::mutex mutex;
 Snapshot snapshot{};
+// Both the selected name and the renderable copy are protected by mutex.
+std::array<char,256> panel_provider{};
+struct Panel {
+    std::array<char,4097> text{};
+    uint64_t instance=0, revision=0;
+    bool malformed=false;
+};
+Panel panel{};
+uint64_t panel_owner=0; // Zero for a panel selected by the developer console.
+uint64_t drawn_instance=0, drawn_revision=0;
+void clear_panel() {
+    panel_provider[0]=0;
+    panel_owner=0;
+    panel={};
+    drawn_instance=drawn_revision=0;
+}
 console_jobs::Queue jobs;
 object_browser::Browser browser;
 char browser_root[256] = "player", class_filter[256]{}, edit_field[256] = "position_x";
@@ -116,25 +132,7 @@ bool initialize(IDXGISwapChain *chain) {
     }
     return true;
 }
-void draw(void *renderer) {
-    auto *chain = reinterpret_cast<IDXGISwapChain *>(pointer(reinterpret_cast<std::uintptr_t>(renderer) + profile.swapchain));
-    if (!chain || !initialize(chain)) { std::snprintf(diagnostic, sizeof(diagnostic), "D3D11 initialization unavailable"); return; }
-    ComPtr<ID3D11Texture2D> buffer;
-    if (FAILED(chain->GetBuffer(0, IID_PPV_ARGS(buffer.GetAddressOf())))) return;
-    D3D11_TEXTURE2D_DESC desc{}; buffer->GetDesc(&desc);
-    ComPtr<ID3D11RenderTargetView> target;
-    if (FAILED(device->CreateRenderTargetView(buffer.Get(), nullptr, target.GetAddressOf()))) return;
-    const auto previous_gui = ImGui::GetCurrentContext();
-    ImGui::SetCurrentContext(gui);
-    struct RestoreGui { ImGuiContext *previous; ~RestoreGui() { ImGui::SetCurrentContext(previous); } } restore_gui{previous_gui};
-    auto &io = ImGui::GetIO();
-    console_input::feed(io);
-    io.DisplaySize = ImVec2(static_cast<float>(desc.Width), static_cast<float>(desc.Height));
-    const auto now = std::chrono::steady_clock::now();
-    io.DeltaTime = std::clamp(std::chrono::duration<float>(now - last_frame).count(), 0.001f, 0.1f);
-    last_frame = now;
-    ImGui_ImplDX11_NewFrame();
-    ImGui::NewFrame();
+void draw_console(ImGuiIO &io) {
     if (console_input::editing() && io.KeyCtrl) {
         if (ImGui::IsKeyPressed(ImGuiKey_1)) { select_console.store(true); focus_input.store(true); }
         if (ImGui::IsKeyPressed(ImGuiKey_2)) select_browser.store(true);
@@ -368,6 +366,41 @@ void draw(void *renderer) {
     }
     previously_editing = editing;
     ImGui::End();
+}
+void draw_panel(const ImGuiIO &io) {
+    ImGui::SetNextWindowPos(ImVec2(20,20),ImGuiCond_Always);
+    ImGui::SetNextWindowSizeConstraints(ImVec2(140,0),
+        ImVec2(std::max(140.0f,io.DisplaySize.x-40),std::max(60.0f,io.DisplaySize.y-40)));
+    ImGui::Begin(panel_provider.data(),nullptr,ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::PushTextWrapPos(std::clamp(io.DisplaySize.x-60,100.0f,620.0f));
+    ImGui::TextUnformatted(panel.malformed ? "Invalid panel text" :
+        panel.instance ? panel.text.data() : "No panel published");
+    ImGui::PopTextWrapPos();
+    ImGui::End();
+    previously_editing=false;
+}
+void draw(void *renderer) {
+    auto *chain = reinterpret_cast<IDXGISwapChain *>(pointer(reinterpret_cast<std::uintptr_t>(renderer) + profile.swapchain));
+    if (!chain || !initialize(chain)) { std::snprintf(diagnostic, sizeof(diagnostic), "D3D11 initialization unavailable"); return; }
+    ComPtr<ID3D11Texture2D> buffer;
+    if (FAILED(chain->GetBuffer(0, IID_PPV_ARGS(buffer.GetAddressOf())))) return;
+    D3D11_TEXTURE2D_DESC desc{}; buffer->GetDesc(&desc);
+    ComPtr<ID3D11RenderTargetView> target;
+    if (FAILED(device->CreateRenderTargetView(buffer.Get(), nullptr, target.GetAddressOf()))) return;
+    const auto previous_gui = ImGui::GetCurrentContext();
+    ImGui::SetCurrentContext(gui);
+    struct RestoreGui { ImGuiContext *previous; ~RestoreGui() { ImGui::SetCurrentContext(previous); } } restore_gui{previous_gui};
+    auto &io = ImGui::GetIO();
+    console_input::feed(io);
+    io.DisplaySize = ImVec2(static_cast<float>(desc.Width), static_cast<float>(desc.Height));
+    const auto now = std::chrono::steady_clock::now();
+    io.DeltaTime = std::clamp(std::chrono::duration<float>(now - last_frame).count(), 0.001f, 0.1f);
+    last_frame = now;
+    ImGui_ImplDX11_NewFrame();
+    ImGui::NewFrame();
+    if (panel_provider[0]) draw_panel(io);
+    else draw_console(io);
     ImGui::Render();
     std::array<ID3D11RenderTargetView *, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT> previous_targets{};
     ComPtr<ID3D11DepthStencilView> previous_depth;
@@ -383,6 +416,8 @@ void draw(void *renderer) {
     } restore_targets{context.Get(), previous_targets, previous_depth.Get()};
     auto *view = target.Get(); context->OMSetRenderTargets(1, &view, nullptr);
     ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+    drawn_instance=panel_provider[0] ? panel.instance : 0;
+    drawn_revision=panel_provider[0] ? panel.revision : 0;
     last_width = desc.Width; last_height = desc.Height;
     draws.fetch_add(1, std::memory_order_relaxed);
     *diagnostic = 0;
@@ -429,6 +464,7 @@ bool stop() {
     jobs.close(FDKSS_ERROR, "Runtime stopped before this request executed");
     browser.close();
     std::lock_guard lock(mutex);
+    clear_panel();
     enabled.store(false, std::memory_order_release); shown.store(false);
     if (!console_input::stop()) return false;
     if (installed) {
@@ -443,7 +479,11 @@ bool stop() {
     last_width = last_height = 0;
     return true;
 }
-bool visible() { return shown.load(std::memory_order_relaxed); }
+bool needs_game_snapshot() {
+    if (!shown.load(std::memory_order_relaxed)) return false;
+    std::lock_guard lock(mutex);
+    return !panel_provider[0];
+}
 bool captures_keyboard() { return console_input::requested(); }
 void bind_browser(bool second, fdkss_typed_native_fn get, fdkss_typed_native_fn list, fdkss_typed_native_fn set, fdkss_typed_native_fn invoke) {
     browser.bind(second, get, list, set, invoke);
@@ -455,6 +495,34 @@ void log(const char *mod, const char *message) {
     logs.push_back(std::move(line));
     if (logs.size() > 64) logs.pop_front();
 }
+void refresh_panel(fdkss_runtime *runtime) {
+    std::array<char,256> provider;
+    uint64_t owner=0;
+    {
+        std::lock_guard lock(mutex);
+        if (!panel_provider[0]) return;
+        provider=panel_provider;
+        owner=panel_owner;
+    }
+    Panel copy;
+    size_t size=0;
+    const auto status=fdkss_read_mod_snapshot(runtime,provider.data(),"overlay_text",1,copy.text.data(),
+        copy.text.size()-1,&size,&copy.instance,&copy.revision);
+    if (status!=FDKSS_OK || (size && (
+        !MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,copy.text.data(),static_cast<int>(size),nullptr,0) ||
+        std::any_of(copy.text.begin(),copy.text.begin()+size,[](unsigned char c){
+            return (c<32 && c!='\n' && c!='\r' && c!='\t') || c==127;
+        })))) {
+        copy={};
+        copy.malformed=true;
+    }
+    std::lock_guard lock(mutex);
+    if (provider!=panel_provider || owner!=panel_owner) return;
+    if (owner && !fdkss_mod_alive(runtime,owner)) {
+        clear_panel();
+        shown.store(false);
+    } else panel=copy;
+}
 void service(fdkss_runtime *runtime) {
     if (!runtime) return;
     DWORD pid = 0; GetWindowThreadProcessId(GetForegroundWindow(), &pid);
@@ -465,11 +533,13 @@ void service(fdkss_runtime *runtime) {
     if (focused && console_focused && down && !console_hotkey_down && console_input::hooked() &&
         !keys[VK_SHIFT] && !keys[VK_CONTROL] && !keys[VK_MENU]) {
         const bool edit = !console_input::requested();
+        { std::lock_guard lock(mutex); clear_panel(); }
         shown.store(edit); console_input::request(edit); if (edit) { focus_input.store(true); select_console.store(true); }
     }
     console_hotkey_down = down; console_focused = focused;
     console_input::poll(focused, keys);
     if (console_input::take_close()) shown.store(false);
+    if (shown.load(std::memory_order_relaxed)) refresh_panel(runtime);
     browser.service();
     const auto job = jobs.take();
     if (!job) return;
@@ -587,24 +657,76 @@ int FDKSS_CALL browser_info(void *, const fdkss_value *, std::size_t count, fdks
     }
     value.type = FDKSS_STRING; value.string = view.error.data(); value.string_size = view.error.size(); return emit(sink, &value);
 }
+int FDKSS_CALL mod_panel(void *user,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    const auto *runtime=static_cast<fdkss_runtime *>(user);
+    const auto owner=fdkss_native_caller(runtime);
+    const char *name=fdkss_loaded_caller_name(runtime);
+    if (!owner || !name || std::strlen(name)>=panel_provider.size() || !args || !emit || count!=1 ||
+        args[0].type!=FDKSS_STRING || !args[0].string) {
+        std::snprintf(error,capacity,"expected a loaded calling mod and one panel operation"); return 1;
+    }
+    const std::string_view operation(args[0].string,args[0].string_size);
+    fdkss_value result{};
+    result.type=FDKSS_BOOLEAN;
+    {
+        std::lock_guard lock(mutex);
+        if (operation=="open") {
+            if (!installed) { std::snprintf(error,capacity,"renderer unavailable");return 1; }
+            clear_panel();
+            panel_owner=owner;
+            std::snprintf(panel_provider.data(),panel_provider.size(),"%s",name);
+            console_input::request(false);
+            shown.store(true);
+            result.boolean=1;
+        } else if (operation=="selected" || operation=="close") {
+            result.boolean=panel_owner==owner && shown.load();
+            if (operation=="close" && panel_owner==owner) {
+                clear_panel();
+                shown.store(false);
+            }
+        } else { std::snprintf(error,capacity,"expected open, selected or close");return 1; }
+    }
+    return emit(sink,&result);
+}
 int FDKSS_CALL command(void *, const char *input, char *output, std::size_t capacity) {
     std::lock_guard lock(mutex);
-    if (!std::strcmp(input, "show")) {
+    if (!std::strcmp(input,"panel_status")) {
+        const int length=std::snprintf(output,capacity,"{\"provider\":\"%s\",\"instance\":%llu,\"revision\":%llu}",
+            panel_provider.data(),static_cast<unsigned long long>(drawn_instance),static_cast<unsigned long long>(drawn_revision));
+        return length<0 || static_cast<size_t>(length)>=capacity;
+    }
+    if (std::strncmp(input,"panel ",6)==0) {
+        const std::string_view name=input+6;
+        if (!installed || name.empty() || name.size()>=panel_provider.size() ||
+            name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=name.npos) {
+            std::snprintf(output,capacity,"renderer unavailable or invalid panel provider"); return 1;
+        }
+        clear_panel();
+        std::memcpy(panel_provider.data(),name.data(),name.size());
+        panel_provider[name.size()]=0;
+        console_input::request(false);
+        shown.store(true);
+    } else if (!std::strcmp(input, "show")) {
         if (!installed) { std::snprintf(output, capacity, "Renderer hook unavailable"); return 1; }
+        clear_panel();
         shown.store(true);
         console_input::request(false);
         select_console.store(true);
     } else if (!std::strcmp(input, "edit")) {
         if (!installed || !console_input::hooked()) { std::snprintf(output, capacity, "Keyboard console unavailable"); return 1; }
+        clear_panel();
         shown.store(true); console_input::request(true); focus_input.store(true); select_console.store(true);
     } else if (!std::strcmp(input, "objects")) {
         if (!installed) { std::snprintf(output, capacity, "Renderer hook unavailable"); return 1; }
+        clear_panel();
         shown.store(true); console_input::request(false); select_browser.store(true);
     } else if (!std::strcmp(input, "calls")) {
         if (!installed) {std::snprintf(output,capacity,"Renderer hook unavailable");return 1;}
+        clear_panel();
         shown.store(true);console_input::request(false);select_calls.store(true);
-    } else if (!std::strcmp(input, "hide")) { shown.store(false); console_input::request(false); }
-    else if (*input) { std::snprintf(output, capacity, "expected show, edit, objects, calls, hide or empty status query"); return 1; }
+    } else if (!std::strcmp(input, "hide")) { clear_panel(); shown.store(false); console_input::request(false); }
+    else if (*input) { std::snprintf(output, capacity, "expected show, edit, objects, calls, panel NAME, panel_status, hide or empty status query"); return 1; }
     const int length = std::snprintf(output, capacity,
         "{\"hooked\":%s,\"visible\":%s,\"presents\":%llu,\"draws\":%llu,\"render_thread\":%lu,\"buffer_width\":%u,\"buffer_height\":%u,\"input_hooked\":%s,\"editing\":%s,\"suppressed_keys\":%llu,\"error\":\"%s\"}",
         installed ? "true" : "false", shown.load() ? "true" : "false",

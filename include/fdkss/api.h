@@ -44,7 +44,7 @@ typedef struct fdkss_value {
     size_t string_size;
 } fdkss_value;
 /* Emit results in order. Returns nonzero when invalid or over the limit.
-   Maximum: 64 arguments/results and 16 KiB of result strings per call.
+   Maximum: 64 arguments/results and 1 MiB of result strings per call.
    Emit only synchronously from this callback; never retain the sink. */
 typedef int (FDKSS_CALL *fdkss_result_fn)(void *sink, const fdkss_value *value);
 typedef int (FDKSS_CALL *fdkss_typed_native_fn)(void *user,
@@ -59,6 +59,18 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_register_native(fdkss_runtime *,
     const char *name, fdkss_native_fn callback, void *user);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_register_typed_native(fdkss_runtime *,
     const char *name, fdkss_typed_native_fn callback, void *user);
+/* Fixed scalar signatures are copied on registration. Each list may have 0..64
+   entries. Supply NULL for an empty list. INTEGER and NUMBER are distinct.
+   Arguments are checked before the call and results before publication.
+   A NULL signature uses the existing variable-shape calling convention. */
+typedef struct fdkss_signature {
+    const fdkss_value_type *parameters;
+    size_t parameter_count;
+    const fdkss_value_type *returns;
+    size_t return_count;
+} fdkss_signature;
+FDKSS_API fdkss_status FDKSS_CALL fdkss_register_typed_native_signature(fdkss_runtime *,
+    const char *name, fdkss_typed_native_fn callback, void *user, const fdkss_signature *);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_start(fdkss_runtime *);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_tick(fdkss_runtime *, double delta_seconds);
 /* Custom events cannot use reserved names: start, update, stop. */
@@ -66,6 +78,10 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_emit(fdkss_runtime *, const char *event,
                                           const char *payload);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_emit_values(fdkss_runtime *, const char *event,
     const fdkss_value *arguments, size_t count);
+/* Deliver to one loaded mod instance. A stale or zero identity returns
+   INVALID_ARGUMENT. Lua and native handlers use the normal event lifecycle. */
+FDKSS_API fdkss_status FDKSS_CALL fdkss_emit_mod_values(fdkss_runtime *, uint64_t identity,
+    const char *event, const fdkss_value *arguments, size_t count);
 /* Hook callbacks may return a replacement for one scalar argument. Nil leaves it
    unchanged. Types must match; numeric replacements must be finite and in bounds.
    Erroring/invalid callbacks are disabled while other subscribers continue. */
@@ -78,6 +94,13 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_reload(fdkss_runtime *, const char *mod_
 /* Stop/unload one loaded mod; does not edit its enabled marker or other mods. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_unload(fdkss_runtime *, const char *mod_name);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_mod_count(fdkss_runtime *, size_t *out);
+/* Copy one published byte string on the owner thread. Missing provider,
+   channel or version returns OK with zero instance, revision and byte count.
+   With a matching row, byte_count is its exact size. Insufficient capacity
+   returns INVALID_ARGUMENT without copying a prefix. No NUL is appended. */
+FDKSS_API fdkss_status FDKSS_CALL fdkss_read_mod_snapshot(fdkss_runtime *,
+    const char *provider, const char *channel, uint32_t version, void *output, size_t capacity,
+    size_t *byte_count, uint64_t *instance, uint64_t *revision);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_mod_name(fdkss_runtime *, size_t index, char *output, size_t capacity);
 /* Additive ABI 1: opaque identities distinguish successful reloads of the same
    mod. Caller identity is available only inside a typed native callback and may
@@ -85,6 +108,9 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_mod_name(fdkss_runtime *, size_t index, 
    Liveness queries run on the owner thread outside callbacks; failed reloads
    retain the previous identity. These functions never invoke mod code. */
 FDKSS_API uint64_t FDKSS_CALL fdkss_native_caller(const fdkss_runtime *);
+/* Borrowed calling mod name during its owner-thread typed native call.
+   Returns null during candidate initialization and outside a committed mod. */
+FDKSS_API const char *FDKSS_CALL fdkss_loaded_caller_name(const fdkss_runtime *);
 FDKSS_API int FDKSS_CALL fdkss_mod_alive(const fdkss_runtime *, uint64_t identity);
 /* Execute a UTF-8 text chunk in an existing mod's state at an owner-thread boundary.
    Returns tab-separated tostring results. Errors are available through last_error.

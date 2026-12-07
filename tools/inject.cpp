@@ -42,7 +42,16 @@ struct Handle {
     ~Handle() { if (value && value != INVALID_HANDLE_VALUE) CloseHandle(value); }
 };
 uintptr_t remote_module(DWORD pid, const std::filesystem::path &path, bool full_path) {
-    Handle snapshot{CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid)};
+    Handle snapshot{INVALID_HANDLE_VALUE};
+    // The loader can change the module list while Toolhelp is copying it.
+    // Retry the read only, including after LoadLibraryW has already completed.
+    constexpr unsigned attempts = 12;
+    for (unsigned attempt = 0; attempt < attempts; ++attempt) {
+        snapshot.value = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
+        if (snapshot.value != INVALID_HANDLE_VALUE || GetLastError() != ERROR_BAD_LENGTH)
+            break;
+        if (attempt + 1 < attempts) Sleep(10);
+    }
     if (snapshot.value == INVALID_HANDLE_VALUE) throw std::runtime_error("could not enumerate target modules");
     MODULEENTRY32W entry{}; entry.dwSize = sizeof(entry);
     if (Module32FirstW(snapshot.value, &entry)) do {

@@ -1,0 +1,11 @@
+---@class FDKSceneActorSpatialRecord
+---@field class_name string
+---@field translation number[] Three stored float32 components; frame/units unassigned.
+---@field rotation_xyzw number[] Stored quaternion; no normalization or validity promise.
+---@class FDKSceneActorSpatialSnapshot
+---@field actor_count integer Stored references, including pools; not active instances.
+---@field scene_count integer
+---@field actors FDKSceneActorSpatialRecord[] Copy-local order, without persistent identity.
+---@field atomic false
+---@return FDKSceneActorSpatialSnapshot? snapshot
+function fdk.scene_actor_spatial_snapshot() end

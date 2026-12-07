@@ -75,13 +75,18 @@ int main(int argc,char **argv) {
             fdkss_register_typed_native(runtime,"engine.placement_hook_info",placement_hooks::info,nullptr)==FDKSS_OK &&
             fdkss_register_typed_native(runtime,"engine.placement_hook_probe_result",placement_hooks::probe_result,nullptr)==FDKSS_OK,"probe bindings");
         memory[profile.handler+100]^=1;
-        check(!placement_hooks::start(base,second,runtime,GetCurrentThreadId()),"changed body accepted");memory[profile.handler+100]^=1;
+        check(!placement_hooks::verified_target(base,second) &&
+              !placement_hooks::start(base,second,runtime,GetCurrentThreadId()),"changed body accepted");
+        memory[profile.handler+100]^=1;
+        check(placement_hooks::verified_target(base,second)==target &&
+              !placement_hooks::verified_target(base,!second),"exact unhooked target or profile differs");
         check(placement_hooks::start(base,second,runtime,GetCurrentThreadId()) && fdkss_start(runtime)==FDKSS_OK,"hook/runtime start");
         char result[2048]{};auto lua=[&](const char *source){check(fdkss_execute(runtime,"Probe",source,result,sizeof(result))==FDKSS_OK,"Lua execution");return std::string(result);};
         const auto before=math_calls.load();target(actor,&pose);check(math_calls==before+2,"original placement was not called once");
         std::array<float,3> current{};std::memcpy(current.data(),storage.data()+0xd8,sizeof(current));check(current==std::array<float,3>{1.25f,2.5f,3.75f},"native pose effect");
         check(lua("return pre,post")=="1\t1","paired callbacks");
-        const auto direct=character_placement::checked_target(base+profile.handler);check(direct && direct!=target,"owned target did not resolve trampoline");
+        const auto direct=placement_hooks::verified_target(base,second);
+        check(direct && direct!=target,"owned target did not resolve trampoline");
         direct(actor,&pose);check(lua("return pre,post")=="1\t1","explicit API bypass");
         std::thread foreign([&]{target(actor,&pose);});foreign.join();check(lua("return pre,post")=="1\t1","foreign callback");
         const auto other_table=table+8;std::memcpy(actor,&other_table,8);
@@ -113,7 +118,8 @@ int main(int argc,char **argv) {
         check(lua("return fdk.invoke('engine.placement_hook_probe_result')")=="pending\t","foreign probe consumed queue");
         lua("probing=true");placement_hooks::service_probe();check(lua("probing=false;return reentrant")=="1","reentrant probe");
         check(lua("local r=table.pack(fdk.invoke('engine.placement_hook_probe_result'));return r.n,r[1],r[3],r[4],r[5],r[6]")=="10\tsucceeded\t1.25\t2.5\t3.75\t0.5","private probe result");
-        memory[profile.handler+100]^=1;check(!character_placement::checked_target(base+profile.handler),"changed tail API accepted");
+        memory[profile.handler+100]^=1;
+        check(!placement_hooks::verified_target(base,second),"changed tail API accepted");
         lua("return fdk.invoke('engine.placement_hook_probe')");placement_hooks::service_probe();check(lua("return fdk.invoke('engine.placement_hook_probe_result')").starts_with("failed\t"),"changed tail probe accepted");memory[profile.handler+100]^=1;
         lua("return fdk.invoke('engine.placement_hook_probe')");
         const auto saved=direct;

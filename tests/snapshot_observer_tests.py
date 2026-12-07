@@ -25,6 +25,7 @@ function report()
     return '{"reads":'..reads..',"events":['..table.concat(events,',')..'],"rectangles":['..table.concat(rectangles,',')..']}'
 end
 function cancel() return fdk.cancel_timer(token) and fdk.cancel_timer(viewport_token) end
+fdk.on('stop',function() fdk.log('fixture stopped') end)
 function invalid_arguments_refused()
     for _,value in ipairs({-1,0,.001,60.1,math.huge,'1'}) do
         assert(not pcall(fdk.observe_application_state,value,function() end))
@@ -57,6 +58,21 @@ with tempfile.TemporaryDirectory() as directory:
     assert values[2]==dict(reads=0,events=[],rectangles=[]),values
     assert values[3]['reads']==1 and values[3]['events']==expected[:1],values
     assert run.stdout.splitlines().count('true')==2,run.stdout
+    host=[str(Path(sys.argv[1]).resolve()),'--batch',str(mods)]
+    strict=subprocess.run(host,input=command,capture_output=True,text=True,timeout=10)
+    assert strict.returncode==0 and not strict.stderr,(strict.stdout,strict.stderr)
+    assert [json.loads(line) for line in strict.stdout.splitlines() if line.startswith('{')]==values,strict.stdout
+    for broken,diagnostic in (
+        ('tick','Batch tick requires explicit seconds'), ('tick 61','Explicit tick requires finite'),
+        ('exec SyntheticSnapshots', 'Usage: exec'), ('emit event', 'Usage: emit'),
+        ("exec SyntheticSnapshots error('batch assertion')",'batch assertion'),
+        ('reload NoSuchMod','Status '), ('tick 0.1\0','Batch command contains NUL'), ('unknown','Unknown command'),
+    ):
+        strict=subprocess.run(host,input=f"exec SyntheticSnapshots return 'before'\n{broken}\n"
+                             "exec SyntheticSnapshots return 'after'\n",capture_output=True,text=True,timeout=10)
+        assert strict.returncode==1 and diagnostic in strict.stderr and 'Batch stopped at line 2' in strict.stderr,strict
+        lines=strict.stdout.splitlines()
+        assert 'before' in lines and 'after' not in lines and strict.stdout.count('fixture stopped')==1,strict.stdout
     refused=subprocess.run([str(Path(sys.argv[1]).resolve()),str(mods)],input='tick -1\ntick nan\ntick 61\ntick 0.1extra\nexec SyntheticSnapshots return report()\nquit\n',capture_output=True,text=True,timeout=10)
     assert refused.returncode==0 and refused.stderr.count('Explicit tick requires finite seconds in 0..60')==4,(refused.stdout,refused.stderr)
     report=json.loads(next(line for line in refused.stdout.splitlines() if line.startswith('{')))

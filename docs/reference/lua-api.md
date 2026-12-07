@@ -1,5 +1,9 @@
 # Lua mod API
 
+The [editor SDK bundles](copied-api-sdk.md) include common runtime declarations
+for all eight pinned games. Generate the bundle for your target build to get
+its engine declarations alongside the shared API.
+
 ## Mod layout and lifecycle
 
 ```text
@@ -25,8 +29,12 @@ fdk.on('stop', function()
 end)
 ```
 
-Register lifecycle callbacks during initialization. An error is logged and disables
-the failing callback. `require('helper')` searches this mod's Scripts directory.
+Use `fdk.on(event, callback)` during initialization, in a running mod's
+console, or inside a callback. Handlers run in registration order. Adding one
+during delivery makes it eligible for the next emission. Removing one with
+`fdk.off(token)` takes effect immediately, including for a later handler in
+the same emission. A late subscription sees future events. An error is logged
+and disables the failing callback. `require('helper')` searches this mod's Scripts directory.
 Standard Lua libraries are available; mods are trusted local code, not sandboxed.
 
 Reload starts a replacement state before stopping the old one. A failed script or
@@ -36,12 +44,174 @@ startup/shutdown. Reload is explicit rather than filesystem watching.
 
 ## Calls and values
 
+`fdk.save_new_data(filename, bytes)` publishes a file under the calling mod's
+`Data` directory. It returns true for a new file and false when another writer
+already created that filename. Readers see a complete file. Use
+`fdk.read_data(filename)` to retrieve the bytes, or nil when the file is absent.
+Data survives Lua reload and game restarts in the same installed mod directory.
+The file limit is 64 KiB. Filenames accept up to 96 ASCII letters, digits,
+spaces, underscores, hyphens and periods. Leading or trailing spaces and
+periods and reserved Windows device names are refused.
+
+`fdk.decode_json(bytes)` reads a UTF-8 JSON value of up to 64 KiB.
+Objects become Lua tables with string keys, arrays use one-based integer
+keys, and JSON null becomes `fdk.json_null`. Empty objects and arrays both
+produce empty tables. Signed 64-bit integers remain exact. Malformed input,
+duplicate member names, out-of-range integers and more than 64 levels of
+nesting raise a Lua error.
+
+`fdk.encode_json(value)` returns compact UTF-8 JSON up to 64 KiB and sorts
+object keys by byte value. It accepts strings, finite numbers, booleans,
+nil, `fdk.json_null` and plain tables. String-keyed tables become objects.
+Tables with dense integer keys starting at one become arrays. An empty plain
+table becomes an object. Start with `fdk.json_array()` for an array that
+should stay an array even when empty. Use `fdk.json_null` for a null array
+element. Mixed or sparse keys, cycles, invalid UTF-8 and nesting beyond
+64 levels raise a Lua error.
+
+`fdk.list_data()` returns an array of portable regular filenames in bytewise
+order. A missing Data directory returns an empty array. The call reads names
+without opening files or descending into subdirectories. It examines up to
+4,096 directory entries and raises an error if the directory exceeds that
+bound. A subsequent read checks the file and its size again.
+
 `fdk.call(name, input_string)` invokes a registered string binding.
 `fdk.invoke(name, ...)` invokes a typed binding with nil, booleans, signed 64-bit
 integers, finite numbers and binary strings, including multiple results. There
-are at most 64 arguments/results and 16 KiB of result string bytes. Invalid types,
+are at most 64 arguments/results and 1 MiB of result string bytes (owned storage allocated only for returned strings). Invalid types,
 outputs and native errors raise Lua errors. A failure does not roll back writes.
 Engine bindings require a supported game attachment.
+
+Use `fdk.combat_observation_capabilities()` and `fdk.observe_combat()` to
+subscribe to [sampled battle activity and selected-character resources](combat-observations.md)
+through one interface. The Nordics builds also expose explicit party member HP
+subscriptions. Each subscription uses an owner timer that the mod can cancel.
+
+`fdk.on_combat_resource_change()` separately subscribes to copied Sky
+[post-setter observations](combat-observations.md#observe-native-resource-setters-on-sky)
+when the capability query lists `resource_changes`. A second argument of
+`true` requests the copied target status word when `resource_target_status`
+is available. Remove the subscription with `fdk.off`.
+
+`fdk.binding_kind(name)` reads the caller's registration table. It returns
+`"string"` for `fdk.call`, `"typed"` for `fdk.invoke` or `nil` for an unavailable
+binding. The lookup runs no native callback. It includes the calling mod's own
+native plugin bindings. A registered engine binding may still require a current
+receiver, the right game state or valid arguments.
+
+`fdk.binding_signature(name)` returns a fresh table for a binding with a
+declared fixed signature. Its `parameters` and `returns` lists contain
+ordered scalar type names. The lookup returns nil for an undeclared or
+unavailable name. For example, NativeClock declares five returns for
+`native.clock` and takes zero arguments. An `integer` parameter accepts
+a Lua integer and a `number` parameter accepts a finite Lua float.
+
+### Share the latest value with another mod
+
+Use `fdk.publish_mod_snapshot(channel, version, bytes)` to publish a copied
+string under your mod's name. Channels accept 1 to 64 ASCII letters, digits,
+hyphens or underscores. Each mod can publish up to 16 channels with 64 KiB
+per channel. A newer publication replaces that channel's previous value.
+The return value is the publication revision. Passing nil for the bytes
+withdraws a matching channel and version and returns whether it existed.
+
+`fdk.read_mod_snapshot(provider, channel, version)` returns the latest
+bytes, revision and provider instance. It returns nil when the named mod
+has no current publication of that version. Versions are integers from
+1 through 2147483647. The read runs no provider code.
+
+Compare both instance and revision to detect a new observation. A successful
+reload replaces the provider's publications and starts its revision counter
+again. Failed reloads preserve the previous publications. Unloading the
+provider removes them. A subscriber can retain bytes it has already read.
+Keep a separate event log when intermediate observations matter.
+
+`fdk.observe_mod_snapshot(provider, channel, version, seconds, callback)`
+checks the latest value on an owner timer. On its first sample it calls the
+callback with `current, previous, initial`. A present sample contains
+`bytes`, `revision` and `instance`. An absent sample is nil. Subsequent
+callbacks report sampled changes in publication, withdrawal or provider
+instance. The interval is 0.01 to 60 seconds. Cancel using `fdk.cancel_timer`.
+Use ordered mod events if the consumer needs intermediate publications
+between samples.
+
+### Send ordered messages between mods
+
+Call `fdk.send_mod_event("party_health", 1, bytes)` from a loaded publisher.
+The runtime supplies the publisher name and instance. The return value is a
+sequence number shared across that instance's channels. Each message carries
+up to 4,096 bytes. If the runtime already has 128 pending messages it returns
+`nil, "mod event queue full"`. The publisher can record the loss or retry later.
+
+Subscribe with `fdk.on_mod_event("NordicsParty", "party_health", 1, callback)`.
+The callback receives the bytes, sequence and publisher instance. Use `fdk.off`
+with the returned token to unsubscribe. At the beginning of each owner tick
+the runtime delivers the pending batch in send order to current subscribers.
+Messages sent during delivery or update wait for the following tick. Replacing
+or unloading a publisher discards its undelivered messages. A replacement
+starts its own sequence. Subscribing sees future deliveries only. A snapshot
+can supply an initial value and a journal can retain history.
+
+### Choose when your Sky mod supplies assets
+
+An enabled mod can call `fdk.set_assets_enabled(false)` to suspend its own
+`Assets/` directory, then call `fdk.set_assets_enabled(true)` to restore it.
+The Sky owner applies the selection after the Lua update. Existing open
+streams finish with their original selection. On subsequent opens the last
+active mod folder in lexical order wins. The game resolves the path normally
+when every replacement is suspended. Already loaded resources can stay cached.
+
+Use `fdk.set_asset_exclusions({"scene/mp4010_11.json"})` to let a lower layer
+supply that file while keeping your other replacements active. Each call replaces
+your complete exclusion list. Supply up to 64 relative keys or an empty table
+to restore them. Case and slash direction are ignored. Suspending the whole mod
+takes precedence and preserves its list for when it resumes.
+
+Use `fdk.asset_provider("scene/mp4010_11.json")` to get the effective mod
+folder name or nil. Check `fdk.binding_kind("game.asset_provider") == "typed"`
+for availability. A failed script reload preserves the previous selection.
+A successful reload or unload clears that instance's suspension. An enabled
+folder can supply assets even if it contains no Lua script.
+The overlay indexes up to 65,536 files across all participating folders,
+including lower-priority replacements for the same key.
+
+### Display mod text in the Sky overlay
+
+A running Sky mod can select its text panel with `fdk.mod_panel("open")`.
+Open it from an update, key handler or console action after startup succeeds.
+Use `"selected"` to check whether that mod instance still owns the visible
+selection. Use `"close"` to dismiss its own panel. Selecting another panel
+or unloading the owner ends that selection. The developer console's named
+panel command continues to select a provider by name.
+
+Publish one UTF-8 text block with `fdk.set_overlay_text(text)`, then select
+your mod's panel. The text can contain line breaks and tabs and may occupy up
+to 4096 bytes. Selection opens the existing D3D11 overlay in read-only mode.
+
+```lua
+local revision = fdk.set_overlay_text("Field supplies\nHealing items ready")
+fdk.call("game.overlay", "panel " .. fdk.mod_name)
+```
+
+Updating the text publishes a new revision. Passing nil withdraws it.
+`fdk.call("game.overlay", "panel_status")` returns JSON with the selected
+provider and the instance and revision most recently submitted for drawing.
+Zero identifies an empty submission or a newly selected panel. Use
+`fdk.call("game.overlay", "hide")` to close it. In QuartzNotebook,
+`show_quartz_loadout_panel(character, name)` displays a named comparison
+including inventory shortfalls and returns its publication revision.
+
+`fdk.bindings()` copies all binding names visible to the calling mod into a
+fresh Lua table. Values are `"string"` or `"typed"`. Pass a literal prefix,
+such as `fdk.bindings('engine.')`, to limit the result. Editing the returned
+table affects only that copy. Enumeration does not execute any binding.
+
+```lua
+if fdk.binding_kind('engine.current_scene') == 'typed' then
+    local scene = fdk.current_scene_snapshot()
+    if scene then print(scene.value) end
+end
+```
 
 `fdk.call('game.capabilities')` returns JSON describing the adapter's registered
 API scope: `update_source`, `engine_properties`, `actor_api` and `vm_api`.
@@ -63,13 +233,178 @@ keybindings, hooks and native bindings are in [examples/Mods](../../examples/Mod
 ## Restricted script execution
 
 `fdk.find_scripts(filter)` and `fdk.script(name)` inspect loaded compiled programs.
+Use `fdk.script(name):registrations()` to see every current manager entry with
+that exact stored name. Each entry contains its zero-based slot, owner key,
+group and engine reference count. Multiple entries can use the same short name.
+The snapshot is nil if the manager is absent and contains an empty `entries`
+array if the name is missing. A changing registry raises an error.
+The slot is local to the observation, and the numeric owner key on its own
+does not identify an Actor. Enable the ScriptRegistrations example and run
+`return show_registrations('ai_default_p')` in its console to inspect it.
+
+`script:registered_variable(owner, group, variable_name)` copies one declared
+variable from the unique current registration matching those keys and the
+script's exact name. It returns the registration index, declaration index,
+metadata, raw VM word and decoded value. A present variable can hold nil.
+A missing registration or declaration returns nil for the entire result.
+Ambiguous keys and a change detected during the copy raise an error.
+
+Use `script:registered_variable_at(owner, group, index)` to discover the
+declaration name, metadata and current value by zero-based index. A missing
+registration or past-end index returns nil. Each call resolves the current
+registration again. Several calls form a sequence of observations.
+
+`script:registered_variables(owner, group, offset, limit)` returns up to eight
+consecutive declarations and their current decoded values from one checked
+registration copy. `total` counts all declared variables. Use `next_index`
+to request the next page. A missing registration returns nil. A valid page
+at or past the end has an empty `entries` array. A declared VM nil still has a
+row with its name, raw metadata and raw word. Each page is an owned,
+non-atomic copy. ScriptRegistrations' `show_registered_page(script, owner,
+group, first)` displays these rows and returns the continuation index.
+
+`script:observe_registrations(seconds, callback, on_interruption)` reports
+changes to the registrations of one script. Each callback receives a copied
+table with the script name, total row count and three lists. `added` and
+`removed` contain owner/group pairs with all their slot indices and reference
+counts. A `changed` entry carries the before and after group, including a
+move to another slot. The initial sample lists every current group in `added`.
+After a missing manager or an inconsistent read, the next stable sample
+starts a new comparison. An empty registry is a valid sample. Changes wholly
+between samples can go unobserved. Run `watch_script_owners(script_name)`
+in ScriptRegistrations and cancel its timer with `fdk.cancel_timer(token)`.
+
+`script:observe_registered_variable(owner, group, name, seconds, callback, on_interruption)`
+resolves the named registration and declaration on each timer sample. The callback
+receives owned current and previous rows and an `initial` flag. A missing declaration
+or registration delivers a nil row. A declaration holding a VM nil still has a row.
+An inconsistent read breaks the comparison interval and calls the optional interruption
+callback once. The next stable sample is initial. Changes between ticks, including
+replacement by an identical registration, can escape observation. Use
+`fdk.cancel_timer(token)` to stop. In the ScriptRegistrations console,
+`watch_registered_variable(script_name, owner, group, variable)` logs changes.
+
+When several registrations share a script name, select the owner and group
+from `script:registrations()` and call
+`script:registered_parameters_at(owner, group, function_index)`. It returns
+the function name, required count, parameter words, default words and current
+registration index. A missing registration or function yields nil. An ambiguous
+owner/group or a change detected during inspection raises an error.
+ScriptRegistrations displays the result with
+`show_registered_parameters(script_name, owner, group, function_index)`.
+
+Use `script:registered_functions(owner, group, offset, limit)` to browse
+declarations on that registration. Offset is zero-based and limit is 1 through
+16. The result gives the total, registration slot, and each function's index,
+stored name, input count and required argument count. Pass `next_index` to
+read another page. An absent registration returns nil. An offset beyond the
+final function returns an empty page. Each page resolves the registration anew.
+In ScriptRegistrations, `show_registered_functions(script_name, owner, group, 0)`
+displays the first eight declarations and returns the next offset.
+
+On either Sky adapter, use `script:parameters_at(index)` to copy the parameter
+declaration for a zero-based function index. The result gives the function
+name, index, required count and ordered parameters. Each parameter has a
+zero-based index, its raw metadata word, the VM's by-reference bit and a
+`raw_default` word when the declaration supplies a trailing default.
+A missing program or index returns nil. Duplicate program names, a wrong
+owner thread or invalid tables raise an error. These words describe the
+declared arguments. Callable functions remain subject to VM preflight.
+
+```lua
+local script = fdk.script('system2')
+local fn = script:function_info('Sora_SetSlotQuartz')
+if fn then
+    local sig = script:parameters_at(fn.index)
+    if sig and sig.name == 'Sora_SetSlotQuartz' then
+        print(sig.name, sig.required_count, #sig.parameters)
+    end
+end
+```
+
+To predict a bounded calculation on one of several same-name registrations,
+use `script:preview_registered_pure(owner, group, function_name, ...)`.
+It reads globals from the selected program and returns a copied scalar. The
+owner thread checks the registration and descriptor around evaluation. Missing
+or ambiguous selections, reference parameters and unsupported commands raise
+errors. This operation uses the toolkit's pure evaluator without starting an
+engine VM job. In ScriptRegistrations, call
+`preview_registered_minimum(script_name, owner, group, left, right)` on
+a program that declares the supported `math_min` function.
+
+Use `script:call_registered_pure_async(owner, group, function_name, quantum, ...)`
+for a function within the private job subset. FDKss borrows the loaded program
+while copying its bytecode and globals, rechecks the registration, then runs
+the job from owned storage. The job ID belongs to the calling mod. Its normal
+completion event, cancellation, result inspection and discard methods apply.
+The job uses its own registers and stack. Gameplay commands and by-reference
+parameters remain outside this execution path.
+
 Selected constant/pure calls and owned pure asynchronous jobs are implemented:
 
 ```lua
 local id = fdk.script('common'):call_pure_async('Abs', 8, -7)
--- Poll on a later update:
-local status, result, slices, failure = fdk.invoke('engine.vm_job_result', id)
+fdk.on_script_job_complete(id, 0.05, function(job)
+    if job and job.status == 'complete' then print(job.result, job.slices) end
+end)
 ```
+
+`fdk.script_job_result(id)` returns a copied table with `id`, `status`,
+`result`, `slices` and `failure`. Status is `queued`, `running`, `complete`,
+`cancelled` or `failed`. A complete job can return a nil value. An unavailable
+job returns nil for the whole table, including expired and foreign IDs.
+
+`fdk.on_script_job_finished(callback)` subscribes to terminal results for
+the calling mod. The callback receives `id`, `status`, `result`, `slices`
+and `failure`. Remove the subscription with `fdk.off(token)`.
+Native plugins can subscribe to `script.job.finished` with the same five
+ordered arguments. Completion, cancellation and failure are delivered on
+the owner thread. A cancelled job discarded before the next service has no
+pending notification. Result eviction and mod unload also end delivery.
+Results copied for one service pass survive a subscriber discarding them.
+
+The installed CompiledMath example submits a sum, logs its result on the
+completion event and releases the retained job. Builds with Python compile
+the included assembly source into the example's `math.scp`.
+
+Use `fdk.compiled_functions(bytes, offset, limit)` to browse declarations
+from owned compiled script bytes on any FDKss host. A page contains
+up to 16 functions with their zero-based indices, names, input counts
+and required counts. Use `next_index` to continue.
+`fdk.compiled_parameters_at(bytes, index)` copies the parameter and
+default words for one function and returns nil for a missing index.
+These calls copy declarations from an authored `#scp` program of up to 1 MiB
+and 256 functions with no shared variables. The parser works inside the game
+and in the standalone host. It leaves engine script registrations untouched.
+The Sky job preview and submission check the selected function, arguments and
+reachable instructions separately.
+
+The typed `script.compiled_declarations` binding also exposes these copies.
+Pass bytes, offset and limit for a page. It returns the total followed by
+name, input count and default count for each row. Pass bytes and a function
+index for its name and little-endian parameter and default words.
+
+In the CompiledMath console, `return compiled_math_functions(0)` lists
+the available functions. In the standalone host, place the example's
+`math.scp` in its `Data` directory. On Sky, `return compiled_math_run(2, 7)`
+selects the zero-based Sum declaration and submits it as a private job.
+
+`fdk.script_job_ids()` copies the calling mod's active and retained job IDs
+in submission order. It returns an empty array when there are no owned jobs.
+Pass an ID to `fdk.script_job_result(id)` to read its current state. A result
+can expire between calls. Reloaded mods get their own queue identity.
+
+`fdk.on_script_job_complete(id, seconds, callback)` polls on the mod's owner
+updates, with an interval of 0.01 to 60 seconds. It delivers one terminal copy
+or nil for an unavailable job. `fdk.cancel_timer(token)` stops the callback.
+`fdk.cancel_script_job(id)` requests cancellation of an owned queued or
+running job and reports whether it took effect.
+
+`fdk.discard_script_job_result(id)` releases a retained terminal result
+owned by the calling mod. It returns true once for that result. Active,
+foreign, expired and already discarded IDs return false. Previously copied
+values remain available to the mod. Later result lookups return nil and the
+ID disappears from `fdk.script_job_ids()`.
 
 Availability depends on the loaded program and verified instruction subset.
 Jobs copy private execution state and belong to the submitting mod. Cancellation,
@@ -80,5 +415,46 @@ jobs and the original source-language compiler are not implemented.
 
 
 Pinned original Nordics additionally provides [copied scene-load completions](scene-loads.md).
+
+Both Nordics builds, Kyoto, Horizon and Daybreak I/II expose `fdk.current_scene_snapshot()` and
+`fdk.observe_current_scene(seconds, callback)` for separately verified
+[stored scene identifiers](current-scene.md). The owned path/name tables include
+`atomic=false` and establish no load-success or retained-object guarantee.
 These owned path/result observations retain no Scene/Actor reference and do not
 approve arbitrary native loading or generic gameplay readiness.
+
+Both pinned Nordics builds expose `fdk.application_timing_snapshot()` through the
+`application_timing` capability. The owned counter/step/reported-FPS tuple has
+strict arity/types and no native handle. Read [timing semantics](application-timing.md)
+for counter wrap, historical FPS and non-atomic sampling limits.
+
+Both pinned Nordics builds additionally expose `fdk.scene_inventory_snapshot()`
+under `scene_inventory`. Its owned class/count table describes stored references,
+including pools. It exposes no Actor handle or liveness/readiness predicate;
+read [Scene class inventory](scene-inventory.md) for bounds and copy semantics.
+
+Pinned Daybreak I/II, Horizon and Kyoto expose `fdk.framework_timing_snapshot()` under the separate
+`framework_timing` capability. It returns owned finite float32 step/scale values
+and bounded history words, with `atomic=false`. The ring wraps/saturates and is
+not a counter or FPS. Read [Framework timing](framework-timing.md) for source
+semantics, bit-preserving conversion and independent comparisons.
+
+## Move the current Sky player conditionally
+
+`fdk.set_player_position_if_current(expected, replacement)` takes two XYZ
+arrays. The operation resolves the current player on the verified update thread,
+checks the complete placement routine, reads the upright pose, and compares all
+three coordinates numerically. A mismatch returns `submitted=false` and the
+three observed coordinates. A match submits one placement with the existing
+yaw and returns `submitted=true`. Coordinates must be finite and within
+±1,000,000. The two vectors contain three numbers each.
+
+Submission reports that the original game routine was called. A later update
+can change the position. Use fresh player and Scene checks around a saved
+selection and read the pose again when the resulting location matters.
+
+The PlayerNudge example moves the current player a small distance in the
+horizontal plane. From its console, run `return nudge_player(0.01, -0.01)`.
+Then run `return undo_nudge()`. Undo requires the same observed Scene, map,
+current player and submitted horizontal coordinates. It preserves the current
+height. `forget_nudge()` discards the mod's undo record.

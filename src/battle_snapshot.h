@@ -18,11 +18,63 @@ struct Record {
     std::uint32_t raw_status_word=0,level=0;
     std::array<std::uint32_t,6> resources{};
 };
-struct Snapshot { std::size_t count=0; std::array<Record,limit> records{}; };
+struct ResourceReceiver {
+    std::uintptr_t address;
+    std::array<std::uint32_t,9> words;
+};
+struct Snapshot {
+    std::size_t count=0;
+    std::array<Record,limit> records{};
+    std::size_t receiver_matches=0, receiver_index=limit;
+};
 enum class Result { valid, absent, contract, unreadable, structure, resources, changed };
 
+struct Activity {
+    bool active=false;
+    std::uint32_t raw_flags=0;
+    std::int32_t roster_count=0;
+    bool operator==(const Activity &) const = default;
+};
+struct ActivityProfile { Profile battle; unsigned active_offset,flags_offset; };
+inline constexpr ActivityProfile first_activity{first,0x2d24,0x2ce4};
+inline constexpr ActivityProfile second_activity{second,0x2d30,0x2cec};
+
+template<class Read>
+Result copy_activity(std::uintptr_t base,const ActivityProfile &profile,Read read,Activity &output) {
+    output={};
+    const auto fetch=[&](std::uintptr_t at,std::uintptr_t offset,void *destination,std::size_t size) {
+        constexpr std::uintptr_t maximum=0x00007fffffffffffULL;
+        return size && at>=0x10000 && at<=maximum && offset<=maximum-at && size-1<=maximum-at-offset &&
+            read(at+offset,destination,size);
+    };
+    const auto sample=[&](std::uintptr_t &root,Activity &value) {
+        if(!fetch(base,profile.battle.global,&root,sizeof(root)))return Result::unreadable;
+        if(!root)return Result::absent;
+        if(root%alignof(std::uintptr_t))return Result::structure;
+        std::uintptr_t table=0,self=0,roster=0;
+        std::uint8_t active=0;
+        if(!fetch(root,0,&table,sizeof(table)) || !fetch(root,8,&self,sizeof(self)) ||
+           !fetch(root,0x2448,&roster,sizeof(roster)) || !fetch(root,0x2450,&value.roster_count,sizeof(value.roster_count)) ||
+           !fetch(root,profile.active_offset,&active,sizeof(active)))return Result::unreadable;
+        if(table!=base+profile.battle.table || self!=root || roster!=root+0x2218 || active>1 ||
+           value.roster_count<0 || value.roster_count>static_cast<std::int32_t>(limit))return Result::structure;
+        value.active=active==1;
+        if(value.active && !fetch(root,profile.flags_offset,&value.raw_flags,sizeof(value.raw_flags)))return Result::unreadable;
+        return Result::valid;
+    };
+    std::uintptr_t before=0,after=0;
+    Activity initial{},confirmed{};
+    const auto state=sample(before,initial);
+    if(state!=Result::valid && state!=Result::absent)return state;
+    const auto repeated=sample(after,confirmed);
+    if(repeated==Result::unreadable)return repeated;
+    if(repeated!=state || before!=after || initial!=confirmed)return Result::changed;
+    output=initial;return state;
+}
+
 template<class Read,class Contract>
-Result copy(std::uintptr_t base,const Profile &profile,Read read,Contract contract,Snapshot &output) {
+Result copy(std::uintptr_t base,const Profile &profile,Read read,Contract contract,Snapshot &output,
+            const ResourceReceiver *receiver=nullptr) {
     output={};
     if(!base || !contract())return Result::contract;
     const auto fetch=[&](std::uintptr_t object,std::uintptr_t offset,void *value,std::size_t size) {
@@ -64,6 +116,11 @@ Result copy(std::uintptr_t base,const Profile &profile,Read read,Contract contra
         if(!fetch(chain.link,0,&chain.status,8))return Result::unreadable;
         if(!aligned(chain.status,4))return Result::structure;
         if(!fetch(chain.status,0,chain.prefix.data(),sizeof(chain.prefix)))return Result::unreadable;
+        if (receiver && chain.status == receiver->address) {
+            if (chain.prefix != receiver->words) return Result::changed;
+            ++candidate.receiver_matches;
+            candidate.receiver_index = candidate.receiver_matches == 1 ? i : limit;
+        }
         auto &record=candidate.records[i];record.raw_status_word=chain.prefix[0];record.level=chain.prefix[1];
         for(std::size_t field=0;field<6;++field)record.resources[field]=chain.prefix[field+3];
         for(std::size_t field=0;field<6;field+=2)

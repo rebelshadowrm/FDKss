@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from table_inspect import decode, load_schemas, load_game_schemas, width
+from sky2_encounter_assets import join_placements
+from publication_fixtures import private_evidence
 
 
 def table(record, tail=b'', name=b'Test'):
@@ -19,7 +21,116 @@ def schemas(fields):
     return {'Test': ({'version': 1, 'schema': fields}, {'sha256': 'fixture'})}
 
 
+def arena_stage_table():
+    record = bytearray(184)
+    tail = 88 + len(record)
+    label = b'Fixture stage\0'
+    monsters = struct.pack('<2I', 31, 0xffffffff)
+    placements = struct.pack('<8f', 1.5, -2, .25, 180, 12, 0, -15.5, -90)
+    parallel = struct.pack('<2I', 6, 14)
+    struct.pack_into('<Q', record, 0, tail)
+    struct.pack_into('<i', record, 0x18, -9)
+    struct.pack_into('<QI', record, 0x30, tail + len(label), 2)
+    struct.pack_into('<QI', record, 0x40, tail + len(label + monsters), 8)
+    struct.pack_into('<QI', record, 0x50, tail + len(label + monsters + placements), 2)
+    record[-1] = 0xa5
+    return table(record, label + monsters + placements + parallel, name=b'ArenaStage')
+
+
 class TableTests(unittest.TestCase):
+    def test_proud_arena_stage_overlay_copies_bounded_arrays_and_keeps_opaque_bytes(self):
+        raw = arena_stage_table()
+        selected, pin = load_game_schemas('ysxpn', arena_stage=True)
+        header, = decode(raw, selected, 'ysxpn', pin)['headers']
+        self.assertEqual(header['status'], 'decoded')
+        self.assertEqual(header['schema']['source'], 'FDKss validated overlay')
+        self.assertTrue(header['schema']['read_only'])
+        row, = header['records']
+        self.assertEqual(row['raw_hex'], raw[88:272].hex())
+        fields = row['fields']
+        self.assertEqual(fields['stage_name'], 'Fixture stage')
+        self.assertIsNone(fields['text_08'])
+        self.assertIsNone(fields['text_10'])
+        self.assertEqual(fields['stage_key'], -9)
+        self.assertEqual(fields['monster_ids'], [31, 0xffffffff])
+        self.assertEqual(fields['placement_components'], [1.5, -2, .25, 180, 12, 0, -15.5, -90])
+        self.assertEqual(fields['parallel_values'], [6, 14])
+        self.assertEqual(fields['unknown_5c'], {'raw_hex': 91 * '00' + 'a5'})
+        unselected, other_pin = load_game_schemas('ysx')
+        self.assertEqual(decode(raw, unselected, 'ysx', other_pin)['headers'][0]['status'], 'raw_unknown_schema')
+        with self.assertRaisesRegex(ValueError, 'requires the ysxpn profile'):
+            load_game_schemas('ysx', arena_stage=True)
+        peer, peer_pin = load_game_schemas('ysxpn')
+        prior, = decode(raw, peer, 'ysxpn', peer_pin)['headers']
+        self.assertEqual(prior['schema']['source'], 'KuroTools')
+        self.assertEqual(prior['records'][0]['fields']['arr2'][0], 0x3fc00000)
+
+    def test_proud_arena_stage_refuses_invalid_placement_storage(self):
+        raw = arena_stage_table()
+        selected, pin = load_game_schemas('ysxpn', arena_stage=True)
+        field = 88 + 0x40
+        placement, = struct.unpack_from('<Q', raw, field)
+        for offset, fmt, value, reason in (
+                (placement, '<I', 0x7fc00000, 'Nonfinite table array float'),
+                (field, '<Q', len(raw) - 2, 'Array pointer/count outside trailing data'),
+                (field + 8, '<I', 0xffffffff, 'Array value budget exceeded')):
+            with self.subTest(offset=offset, value=value):
+                damaged = bytearray(raw)
+                struct.pack_into(fmt, damaged, offset, value)
+                with self.assertRaisesRegex(ValueError, reason):
+                    decode(damaged, selected, 'ysxpn', pin)
+                header, = decode(damaged, selected, 'ysxpn', pin, strict_schema=False)['headers']
+                self.assertEqual(header['status'], 'raw_schema_decode_refused')
+                self.assertNotIn('fields', header['records'][0])
+
+    @private_evidence
+    def test_sky2_original_records_attach_to_field_monster(self):
+        from scene_actor_spatial_originals_tests import machine
+        import unicorn.x86_const as reg
+
+        fixture = Path(__file__).parent / 'fixtures/sky2_field_monster_originals.json'
+        evidence = json.loads(fixture.read_bytes())
+        self.assertEqual(evidence['executable_sha256'], 'd8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf')
+        bodies = {row['entry']: row['function'] for row in evidence['fixtures']}
+        area, monster, setting = 0x310000000, 0x320000000, 0x330000000
+        for entry, stores, monster_register, setting_register, area_register in (
+            (0x2af120, 0x2af1ed, reg.UC_X86_REG_RAX, reg.UC_X86_REG_RBX, reg.UC_X86_REG_RSI),
+            (0x2af250, 0x2af4fd, reg.UC_X86_REG_RBX, reg.UC_X86_REG_RAX, reg.UC_X86_REG_R14),
+        ):
+            body = bodies[entry]
+            self.assertTrue(body['walk']['complete_static_walk'])
+            code = bytes.fromhex(body['code_hex'])
+            address = evidence['preferred_image_base'] + entry
+            emulator = machine(code, address, [])
+            emulator.mem_map(monster, 4096)
+            emulator.reg_write(monster_register, monster)
+            emulator.reg_write(setting_register, setting)
+            emulator.reg_write(area_register, area)
+            start = address + stores - entry
+            emulator.emu_start(start, start + 14, count=2)
+            self.assertEqual(emulator.reg_read(reg.UC_X86_REG_RIP), start + 14)
+            self.assertEqual(bytes(emulator.mem_read(monster + 0x1b0, 24)), struct.pack('<QQQ', setting, 0, area))
+
+    def test_sky2_encounter_asset_join(self):
+        point = {"x": 4.5, "y": 7.25, "z": -8}
+        scene = {"Actor": [
+            {"type": "MapObject", "name": "trail"},
+            {"type": "MonsterArea", "name": "bridge", "translation": point},
+            {"type": "MonsterArea", "name": "trail", "translation": point},
+            {"type": "MonsterArea", "name": "trail", "translation": point},
+        ]}
+        records = [{"fields": {"string1": "mon", "battle": name, "unknown4": 42}}
+                   for name in ("trail", "bridge", "absent", None)]
+        rows = join_placements(scene, records)
+        self.assertEqual(rows["areas"][0]["translation"], [4.5, 7.25, -8])
+        self.assertEqual([(r["state"], r["actor_indices"]) for r in rows["settings"]],
+                         [("ambiguous", [2, 3]), ("unique", [1]), ("unmatched", []), ("unmatched", [])])
+        self.assertEqual(rows["settings"][0]["fields"]["unknown4"], 42)
+        with self.assertRaises(ValueError):
+            join_placements(scene, [{"fields": {"string1": "mon"}}])
+        with self.assertRaises(ValueError):
+            join_placements({"Actor": [{"type": "MonsterArea", "name": "bridge"}]}, [])
+
     def test_explicit_peer_profiles_and_validated_layouts(self):
         selected,pin=load_game_schemas('daybreak1')
         output=decode(table(bytes(248),name=b'ItemTableData'),selected,'daybreak1',pin)

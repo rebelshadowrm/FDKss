@@ -78,10 +78,11 @@ time, stage/module hashes, each input, paired API/memory samples, assertions,
 errors and separate cleanup results. Success requires both scenario and cleanup.
 A failed cleanup is explicitly failed even if the state assertions passed.
 
-Before attachment, the existing restoration tool's **Sky2-only** `--before-attach`
-mode requires no FDKss module and original slots, complete selected function bodies
-and input imports. Detach is sent once; completion is polled against that same
-process-bound manifest. The successful inventory is 115 slots, seven detoured
+The restoration tool's `--before-attach` mode requires no FDKss module and checks
+original slots, complete selected function bodies and input imports. It parses
+the exception and relocation directories from the hash-verified executable bytes
+to assemble the original image baseline. Detach is sent once. Completion is
+polled against that same process-bound manifest. The successful inventory is 115 slots, seven detoured
 entries spanning 11 complete code ranges, and two input imports. These are the
 inventoried FDKss hooks, not an assertion about every third-party change.
 The DLL remains pinned until the test-owned process exits normally via WM_CLOSE.

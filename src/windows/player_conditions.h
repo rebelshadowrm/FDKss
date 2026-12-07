@@ -17,9 +17,15 @@ template<class Resolve> int snapshot(std::uintptr_t image,const player_resources
     std::uintptr_t table=0,link=0,manager=0,owner=0;
     if(!read(actor,&table,8) || table!=image+actor_profile.table || !read(actor+actor_profile.link,&link,8))
         return fail("player condition actor is invalid or unreadable");
-    if(!link)return emit(sink,&value);
-    if(!read(link+p.manager,&manager,8))return fail("player condition manager link is unreadable");
-    if(!manager)return emit(sink,&value);
+    if(link && !read(link+p.manager,&manager,8))return fail("player condition manager link is unreadable");
+    if(!manager) {
+        std::uintptr_t confirmed_table=0,confirmed_link=0,confirmed_manager=0;
+        if(resolve()!=actor || !read(actor,&confirmed_table,8) || confirmed_table!=table ||
+           !read(actor+actor_profile.link,&confirmed_link,8) || confirmed_link!=link ||
+           (link && (!read(link+p.manager,&confirmed_manager,8) || confirmed_manager)))
+            return fail("player condition storage changed during the snapshot");
+        return emit(sink,&value);
+    }
     if(!read(manager,&owner,8) || owner!=actor)return fail("player condition manager owner changed");
     struct Vector {std::uintptr_t data;std::uint32_t count;};
     // +914 is deliberately not interpreted as capacity; the reader fragments

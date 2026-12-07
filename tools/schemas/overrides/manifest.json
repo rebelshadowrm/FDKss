@@ -12,6 +12,18 @@
         "basis": "Independent bounded raw-byte inspection across 49 installed English tables/9190 records. Existing peer NPC layout has moved fields; unknown fields retain neutral names.",
         "gameplay_semantics_verified": false
       }
+    },
+    "ysxpn": {
+      "ArenaStage": {
+        "file": "ysxpn-ArenaStage.json",
+        "sha256": "cdbe2a4e80a51bcdd9e1d12430401927ddba09e4188c0187e89c18efef8d4eae",
+        "record_size": 184,
+        "explicit_game": "Ys_X_Proud",
+        "basis": "Original Proud Nordics ArenaStage fixups and signed key insertion at 0x4d7b70 and 0x4d7a00. Verified against 69 rows in each of the two copied stock locale tables.",
+        "inspection_option": "--arena-stage",
+        "read_only": true,
+        "gameplay_semantics_verified": false
+      }
     }
   },
   "fork_revision": "801315b51bbc5933e9f3974fbfffb64e99726ea2",

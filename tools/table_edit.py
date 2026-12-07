@@ -75,6 +75,8 @@ def edit(data,schemas,game,pin,document):
         header=before['headers'][hi]
         if header['status']!='decoded' or type(ri) is not int or not 0<=ri<header['count'] or not isinstance(name,str):
             raise ValueError('Edit requires a decoded record and exact field')
+        if header['schema'].get('read_only') is True:
+            raise ValueError('Selected table schema is read-only')
         identity=(hi,ri,name)
         if identity in seen:raise ValueError('Duplicate edit target')
         seen.add(identity)

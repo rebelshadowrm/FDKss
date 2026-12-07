@@ -42,8 +42,41 @@ bool empty(const Snapshot &value) {
         if(row.raw_status_word || row.level || row.resources!=std::array<std::uint32_t,6>{})return false;
     return true;
 }
+void check_activity(const ActivityProfile &profile,const ActivityProfile &other) {
+    Memory memory(profile.battle);
+    const auto read=[&](auto at,void *out,std::size_t size){return memory.read(at,out,size);};
+    Activity activity;
+    const auto sample=[&]{return copy_activity(base,profile,read,activity);};
+    memory.reset(0);
+    memory.put(root+other.active_offset,std::uint8_t{2});
+    memory.put(root+other.flags_offset,std::uint32_t{0xffffffff});
+    memory.put(root+profile.flags_offset,std::uint32_t{0x34});
+    check(sample()==Result::valid && activity==Activity{});
+    memory.put(root+profile.active_offset,std::uint8_t{1});
+    memory.put(root+profile.active_offset+1,std::uint8_t{0xff});
+    check(sample()==Result::valid && activity==Activity{true,0x34,0});
+    memory.put(root+0x2450,std::int32_t{6});
+    check(sample()==Result::valid && activity==Activity{true,0x34,6});
+    for(const auto at:{base+profile.battle.global,root,root+8,root+0x2448,root+0x2450,root+profile.active_offset,root+profile.flags_offset}) {
+        unsigned hits=0;
+        const auto drifting=[&](auto address,void *out,std::size_t size) {
+            if(!read(address,out,size))return false;
+            if(address==at && ++hits==2)static_cast<unsigned char *>(out)[0]^=1;
+            return true;
+        };
+        check(copy_activity(base,profile,drifting,activity)==Result::changed && activity==Activity{});
+    }
+    memory.put(root+profile.active_offset,std::uint8_t{0});
+    check(sample()==Result::valid && activity==Activity{false,0,6});
+    memory.put(root+profile.active_offset,std::uint8_t{2});
+    check(sample()==Result::structure && activity==Activity{});
+    memory.put<std::uintptr_t>(base+profile.battle.global,0);
+    check(sample()==Result::absent && activity==Activity{});
+}
 }
 int main() {
+    check_activity(first_activity,second_activity);
+    check_activity(second_activity,first_activity);
     for(const auto &profile:{first,second}) {
         Memory memory(profile);Snapshot output{};
         const auto read=[&](auto address,auto out,auto size){return memory.read(address,out,size);};
@@ -108,6 +141,18 @@ int main() {
         check(copy(base,profile,read,[]{return false;},output)==Result::contract && empty(output));
         check(copy(std::numeric_limits<std::uintptr_t>::max()-8,profile,read,[]{return true;},output)==Result::unreadable && empty(output));
         memory.reset(2);check(run()==Result::valid && output.count==2);
+        ResourceReceiver receiver{status(1),{}};
+        check(memory.read(receiver.address,receiver.words.data(),sizeof(receiver.words)));
+        auto membership=[&]{return copy(base,profile,read,[]{return true;},output,&receiver);};
+        check(membership()==Result::valid && output.receiver_matches==1 && output.receiver_index==1);
+        memory.put(link(0),status(1));
+        check(membership()==Result::valid && output.receiver_matches==2 && output.receiver_index==limit);
+        receiver.address=status(5);
+        check(membership()==Result::valid && output.receiver_matches==0 && output.receiver_index==limit);
+        receiver.address=status(1);
+        ++receiver.words[1];
+        check(membership()==Result::changed && !output.count && !output.receiver_matches);
+        memory.reset(2);
         struct Output {std::vector<fdkss_value_type> types;std::int64_t count=0;std::string bytes;};
         Output packet;
         const auto emit=+[](void *opaque,const fdkss_value *value)->int {

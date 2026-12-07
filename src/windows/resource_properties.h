@@ -32,4 +32,17 @@ template<class Resolve> int set(std::uintptr_t image,const player_resources::Pro
     if(selected<0 || selected%2) {std::snprintf(error,capacity,"resource maxima are read-only");return 1;}
     return player_resources::edit(image,profile,setter,[&]{return resolve(reference);},args+1,2,emit,sink,error,capacity,checked_target);
 }
+template<class Resolve> int set_actor_if_current(std::uintptr_t image,const player_resources::Profile &profile,
+    const player_resources::SetterProfile &setter,Resolve resolve,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity,
+    player_resources::Setter (*checked_target)(std::uintptr_t,const player_resources::SetterProfile &)) {
+    if (count!=4 || !args || args[0].type!=FDKSS_STRING || !args[0].string ||
+        !args[0].string_size || args[0].string[0]!='@') {
+        std::snprintf(error,capacity,"expected Scene character reference, resource, current and replacement");
+        return 1;
+    }
+    const std::string_view reference(args[0].string,args[0].string_size);
+    return player_resources::edit(image,profile,setter,[&]{return resolve(reference);},args+1,3,emit,sink,
+                                  error,capacity,checked_target,player_resources::EditMode::compare_current);
+}
 }

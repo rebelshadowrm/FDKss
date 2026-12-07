@@ -4,6 +4,7 @@
 #include <MinHook.h>
 #include "resource_hooks.h"
 #include "player_resources.h"
+#include "battle_snapshots.h"
 #include <atomic>
 #include <limits>
 
@@ -22,6 +23,9 @@ std::atomic<std::uint64_t> calls{0},observed{0},copy_errors{0};
 enum Bypass {inactive,foreign,nested_call,native_call,unselected,contract,unreadable,invalid};
 std::array<std::atomic<std::uint64_t>,8> bypass{};
 thread_local bool nested=false;
+// Borrowed only while dispatching a successfully copied post event. Capture
+// both address and words so a later observer cannot match changed contents.
+thread_local const battle_snapshot::ResourceReceiver *post_receiver=nullptr;
 // The first instructions are cmp edx,build limit (3 bytes), then ja rel32 (6 bytes).
 // MinHook relocates that conditional branch. Pin the whole 9-byte entry region.
 std::array<unsigned char,9> patch{};
@@ -82,7 +86,12 @@ std::uint64_t __fastcall dispatch(void *status,std::uint32_t selector,std::int32
         string(values[10],"resource result could not be copied or its copied header changed");count=11;
         copy_errors.fetch_add(1,std::memory_order_relaxed);
     }
-    try{fdkss_emit_values(runtime,"hook.status.resource_change.post",values,count);}catch(...){}
+    {
+        const battle_snapshot::ResourceReceiver receiver{reinterpret_cast<std::uintptr_t>(status),after};
+        post_receiver = count == 10 ? &receiver : nullptr;
+        struct Clear { ~Clear(){post_receiver=nullptr;} } clear;
+        try{fdkss_emit_values(runtime,"hook.status.resource_change.post",values,count);}catch(...){}
+    }
     observed.fetch_add(1,std::memory_order_relaxed);
     return result;
 }
@@ -108,6 +117,32 @@ bool stop() {
     return true; // Keep the trampoline for saved/chained callers after runtime destruction.
 }
 bool active(){return enabled.load(std::memory_order_acquire);}
+int FDKSS_CALL battle_membership(void *,const fdkss_value *,std::size_t argc,fdkss_result_fn emit,
+                                 void *sink,char *error,std::size_t capacity) {
+    if (argc || !emit || !active() || GetCurrentThreadId()!=owner || !post_receiver) {
+        std::snprintf(error,capacity,"battle membership requires a successful resource post callback and no arguments");
+        return 1;
+    }
+    const bool second=profile==&player_resources::sky2_setter;
+    const auto contract=[&]{return active() && owned() && tail() && battle_snapshots::original_contract(image,second);};
+    battle_snapshot::Snapshot roster{};
+    const auto result=battle_snapshot::copy(image,second ? battle_snapshot::second : battle_snapshot::first,
+                                            player_resources::read,contract,roster,post_receiver);
+    fdkss_value value{};
+    if (result==battle_snapshot::Result::absent) return emit(sink,&value);
+    if (result!=battle_snapshot::Result::valid) {
+        std::snprintf(error,capacity,"battle roster or resource receiver failed validation");
+        return 1;
+    }
+    value.type=FDKSS_INTEGER;
+    for (auto n : {roster.count,roster.receiver_matches}) {
+        value.integer=static_cast<std::int64_t>(n);
+        if (emit(sink,&value)) return 1;
+    }
+    if (roster.receiver_matches==1) value.integer=static_cast<std::int64_t>(roster.receiver_index);
+    else value.type=FDKSS_NIL;
+    return emit(sink,&value);
+}
 player_resources::Setter checked_target(std::uintptr_t base,const player_resources::SetterProfile &candidate) {
     const auto target=base+candidate.entry;
     if(!executable(target))return nullptr;

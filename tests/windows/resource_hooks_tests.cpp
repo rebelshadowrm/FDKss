@@ -4,6 +4,8 @@
 #include "resource_hooks.h"
 #include "player_resources.h"
 #include "resource_properties.h"
+#include "battle_snapshots.h"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -32,6 +34,27 @@ int main(int argc,char **argv) {
     try {
         check(memory!=nullptr,"image allocation");const auto base=reinterpret_cast<std::uintptr_t>(memory);
         const auto &profile=second ? player_resources::sky2_setter : player_resources::sky1_setter;
+        const auto &roster=second ? battle_snapshot::second : battle_snapshot::first;
+        const auto &resource_getter=second ? player_resources::sky2 : player_resources::sky1;
+        bytes(base+resource_getter.getter,resource_getter.code);
+        const auto install_body=[&](const auto &codes){for(const auto &code:codes)bytes(base+code.rva,code.hex);};
+        if(second) install_body(battle_snapshots::second_codes); else install_body(battle_snapshots::first_codes);
+        alignas(8) std::array<unsigned char,0x2460> battle{};
+        alignas(8) std::array<unsigned char,0x340> participant{};
+        alignas(8) std::array<unsigned char,0x2000> character{};
+        const auto pointer=[](auto &storage){return reinterpret_cast<std::uintptr_t>(storage.data());};
+        const auto put=[](auto *dest,auto value){std::memcpy(dest,&value,sizeof(value));};
+        auto status_link=pointer(data);
+        put(memory+roster.global,pointer(battle));
+        put(battle.data(),base+roster.table);
+        put(battle.data()+8,pointer(battle));
+        put(battle.data()+0x2448,pointer(battle)+0x2218);
+        put(battle.data()+0x2450,std::int32_t{1});
+        put(battle.data()+0x2218,pointer(participant));
+        put(participant.data()+0x328,pointer(character));
+        put(character.data(),base+roster.character_table);
+        put(character.data()+roster.backlink,pointer(participant));
+        put(character.data()+roster.status_link,reinterpret_cast<std::uintptr_t>(&status_link));
         bytes(base+profile.entry,profile.code);target=reinterpret_cast<Target>(base+profile.entry);
         std::vector<Case> cases;
         for(const std::uint32_t maximum : {0u,200u,2147483647u})
@@ -51,6 +74,7 @@ int main(int argc,char **argv) {
         std::filesystem::create_directories(root/"Probe/Scripts");std::ofstream(root/"Probe/enabled.txt");
         std::ofstream(root/"Probe/Scripts/main.lua")<<R"(
             pre,post,errors,bad_calls=0,0,0,0
+            history=fdk.resource_change_history(2)
             fdk.hook('status.resource_change','pre',function(address,word,level,name,operation,request,before,maximum)
                 assert(type(address)=='string' and word==42 and level==68)
                 assert(name=='hp' or name=='ep' or name=='cp')
@@ -63,6 +87,7 @@ int main(int argc,char **argv) {
             end)
             fdk.hook('status.resource_change','post',function(address,word,level,name,operation,request,before,maximum,after,after_max,error)
                 post=post+1
+                if not error then last_membership=fdk.resource_battle_membership() end
                 if error then assert(after==nil and after_max==nil);errors=errors+1
                 else assert(after<=after_max) end
                 return 0
@@ -71,10 +96,22 @@ int main(int argc,char **argv) {
                 if fail_callback then bad_calls=bad_calls+1;error('fixture') end
             end)
         )";
-        const auto path=root.u8string();check(fdkss_create(reinterpret_cast<const char *>(path.c_str()),nullptr,nullptr,&runtime)==FDKSS_OK,"runtime create");
+        const auto journal=root/"ResourceJournal";
+        std::filesystem::copy(std::filesystem::path(FDKSS_RESOURCE_JOURNAL),journal,std::filesystem::copy_options::recursive);
+        std::ofstream(journal/"enabled.txt");
+        std::vector<std::string> journal_rows;
+        auto logger=+[](void *user,const char *mod,const char *line) {
+            if(std::string_view(mod)=="ResourceJournal" && line[0]=='{')
+                static_cast<std::vector<std::string> *>(user)->emplace_back(line);
+        };
+        const auto path=root.u8string();check(fdkss_create(reinterpret_cast<const char *>(path.c_str()),logger,&journal_rows,&runtime)==FDKSS_OK,"runtime create");
         check(fdkss_register_typed_native(runtime,"engine.hook_supported",+[](void *,const fdkss_value *,std::size_t,fdkss_result_fn emit,void *sink,char *,std::size_t)->int {
             fdkss_value value{};value.type=FDKSS_BOOLEAN;value.boolean=resource_hooks::active();return emit(sink,&value);
         },nullptr)==FDKSS_OK,"hook support");
+        check(fdkss_register_native(runtime,"game.build_sha256",+[](void *,const char *,char *out,size_t capacity) {
+            if(capacity<65)return 1;
+            std::memset(out,'0',64);out[64]=0;return 0;
+        },nullptr)==FDKSS_OK,"journal build identity fixture");
         check(fdkss_register_typed_native(runtime,"fixture.direct",+[](void *,const fdkss_value *,std::size_t,fdkss_result_fn,void *,char *,std::size_t)->int {
             target(data.data(),11,50);return 0;
         },nullptr)==FDKSS_OK,"native bypass fixture");
@@ -82,6 +119,7 @@ int main(int argc,char **argv) {
             data[0]=43;return 0;
         },nullptr)==FDKSS_OK,"post-copy error fixture");
         check(fdkss_register_typed_native(runtime,"engine.resource_hook_info",resource_hooks::info,nullptr)==FDKSS_OK,"info binding");
+        check(fdkss_register_typed_native(runtime,"engine.resource_battle_membership",resource_hooks::battle_membership,nullptr)==FDKSS_OK,"membership binding");
         memory[profile.entry+100]^=1;check(!resource_hooks::start(base,second,runtime,GetCurrentThreadId()),"changed body accepted");memory[profile.entry+100]^=1;
         check(resource_hooks::start(base,second,runtime,GetCurrentThreadId()),"conditional entry hook installation");
         check(fdkss_start(runtime)==FDKSS_OK,"runtime start");
@@ -91,7 +129,18 @@ int main(int argc,char **argv) {
             check(data==item.after && actual==item.result,"hook changed original effect or RAX result");
         }
         const auto expected_count=std::to_string(cases.size());
+        check(fdkss_execute(runtime,"ResourceJournal","return open_setter_journal(string.rep('a',32))",result,sizeof(result))==FDKSS_OK &&
+              std::string_view(result).find("\"sequence\":"+expected_count+",")!=std::string_view::npos,"open at live setter cursor");
+        check(fdkss_execute(runtime,"ResourceJournal","return read_setter_journal(string.rep('a',32),0)",result,sizeof(result))==FDKSS_OK &&
+              std::string_view(result).find("\"entries\":[{\"kind\":\"resource\",\"sequence\":1,")!=std::string_view::npos &&
+              std::string_view(result).find("\"sequence\":8,")!=std::string_view::npos &&
+              std::string_view(result).find("\"sequence\":9,")==std::string_view::npos,"bounded original setter page");
+        check(fdkss_execute(runtime,"ResourceJournal","return pcall(read_setter_journal,string.rep('b',32),0)",result,sizeof(result))==FDKSS_OK &&
+              std::string_view(result).starts_with("false"),"old setter cursor refused");
         check(lua("return pre,post,errors")==expected_count+"\t"+expected_count+"\t0","paired selected observers");
+        check(lua("return last_membership.state,last_membership.index,last_membership.roster_count")=="unique\t0\t1",
+              "resource post matched the current battle slot");
+        check(lua("return pcall(fdk.resource_battle_membership)").starts_with("false\t"),"resource receiver escaped post callback");
         check(memory[profile.entry]==0xe9,"unexpected MinHook entry encoding");
         std::int32_t relay_offset=0;std::memcpy(&relay_offset,memory+profile.entry+1,4);
         const auto saved_relay=reinterpret_cast<Target>(base+profile.entry+5+relay_offset);
@@ -134,9 +183,22 @@ int main(int argc,char **argv) {
         data[7]=50;
         lua("corrupt=true");target(data.data(),11,65);data[0]=42;
         check(lua("corrupt=false;return errors")=="1","paired post-copy failure missing");
+        check(lua("local b=history.read(0);local e=b.entries[2];return #b.entries,b.missed==post-2,"
+                  "e.sequence==post,e.address,e.after,type(e.copy_error),e.resource")==
+              "2\ttrue\ttrue\tnil\tnil\tstring\tcp","bounded history preserves failed post");
+        check(lua("local a=history.read(0,0);local b=history.read(a.sequence,1);local c=history.read(b.sequence,1);"
+                  "return #a.entries,a.missed==post-2,b.entries[1].sequence==post-1,c.entries[1].sequence==post,"
+                  "c.sequence==a.latest,(pcall(history.read,0,-1))")==
+              "0\ttrue\ttrue\ttrue\ttrue\tfalse","bounded pages resume after ring eviction");
+        check(lua("local b=history.read(post-1);b.entries[1].resource='changed';"
+                  "return history.read(post-1).entries[1].resource,history.stop(),history.stop()")==
+              "cp\ttrue\tfalse","owned rows and removal");
+        const auto stopped_sequence=lua("return history.read(0).sequence");
         lua("fail_callback=true");
         target(data.data(),12,10);target(data.data(),12,10);check(data[7]==85 && lua("return bad_calls")=="1","callback error containment/original once");
+        check(lua("return history.read(0).sequence")==stopped_sequence,"stopped recorder received events");
         check(fdkss_reload(runtime,"Probe")==FDKSS_OK,"reload");target(data.data(),11,75);check(lua("return pre,post")=="1\t1","reload observer state");
+        check(lua("local b=history.read(0);return b.sequence,b.missed,b.entries[1].after")=="1\t0\t75","fresh history after reload");
         memory[profile.entry+100]^=1;check(!resource_hooks::checked_target(base,profile),"foreign tail accepted by explicit call");
         const auto unedited=data;
         check(resource_properties::set(base,getter,profile,resolve,property_args,emit,&edited,edit_error,sizeof(edit_error),resource_hooks::checked_target) && data==unedited,"property edit accepted changed tail or mutated on refusal");
@@ -148,8 +210,17 @@ int main(int argc,char **argv) {
         else {std::vector<unsigned char> expected(profile.code.size()/2);bytes(reinterpret_cast<std::uintptr_t>(expected.data()),profile.code);check(!std::memcmp(memory+profile.entry,expected.data(),expected.size()),"original body not restored");}
         saved_relay(data.data(),11,90);check(data[7]==90,"saved stopped thunk original forwarding");
         check(fdkss_destroy(runtime)==FDKSS_OK,"runtime destroy");runtime=nullptr;
+        check(journal_rows.size()==131 && journal_rows.front().starts_with("{\"kind\":\"start\"") &&
+              journal_rows[1].starts_with("{\"kind\":\"gap\"") &&
+              journal_rows[2].starts_with("{\"kind\":\"resource\"") &&
+              journal_rows.back().starts_with("{\"kind\":\"stop\""),"journal flush on stop with loss count");
+        check(std::any_of(journal_rows.begin(),journal_rows.end(),[](const std::string &row) {
+            return row.find("\"roster_state\":\"unique\",\"roster_count\":1,\"roster_matches\":1,\"roster_index\":0")!=row.npos;
+        }),"matched slot absent from recording");
         saved_relay(data.data(),11,95);check(data[7]==95,"saved thunk used destroyed runtime");
         VirtualFree(page,0,MEM_RELEASE);VirtualFree(memory,0,MEM_RELEASE);std::filesystem::remove_all(root);
+        if (std::find_if(argv + 1, argv + argc, [](const char *arg) { return std::string_view(arg) == "journal"; }) != argv + argc)
+            for (const auto &row : journal_rows) std::cout << "[ResourceJournal] " << row << '\n';
         std::cout<<"Resource hook original/native fixtures passed: "<<cases.size()<<" cases\n";
     }catch(const std::exception &error){std::cerr<<error.what()<<'\n';resource_hooks::stop();if(runtime)fdkss_destroy(runtime);if(page)VirtualFree(page,0,MEM_RELEASE);VirtualFree(memory,0,MEM_RELEASE);std::filesystem::remove_all(root);return 1;}
 }

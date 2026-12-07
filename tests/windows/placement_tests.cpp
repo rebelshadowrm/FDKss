@@ -5,6 +5,7 @@
 #include <limits>
 #include <stdexcept>
 #include <cstdio>
+#include <vector>
 namespace {
 std::array<std::byte, 0x200> actor{};
 int calls = 0;
@@ -40,6 +41,48 @@ int main() {
         require(!character_placement::coordinate(actor.data(), setter, "yaw_radians", replacement, emit, &result, error, sizeof(error)));
         require(last.x == 1 && last.y == 8 && last.z == 3 && last.yaw_radians == -0.75f && result.number == -0.75);
         require(!character_placement::yaw(actor.data(), emit, &result, error, sizeof(error)) && std::abs(result.number + 0.75) < 0.00001);
+        fdkss_value edit[]{ {}, {}, {} };
+        edit[0].type = FDKSS_STRING; edit[0].string = "z"; edit[0].string_size = 1;
+        edit[1].type = FDKSS_INTEGER; edit[1].integer = 3;
+        edit[2].type = FDKSS_NUMBER; edit[2].number = .3;
+        std::vector<fdkss_value> results;
+        const auto capture = [](void *sink, const fdkss_value *value) {
+            static_cast<std::vector<fdkss_value> *>(sink)->push_back(*value);
+            return 0;
+        };
+        const auto edit_coordinate = [&](character_placement::Setter function = setter) {
+            results.clear();
+            return character_placement::coordinate_if_current(actor.data(), function, edit, 3, capture, &results, error, sizeof(error));
+        };
+        const auto initial_calls = calls;
+        require(!edit_coordinate() && calls == initial_calls+1 && results.size() == 3 && results[0].boolean &&
+            results[1].number == 3 && results[2].number == static_cast<double>(.3f));
+        require(last.x == 1 && last.y == 8 && last.z == .3f && std::abs(last.yaw_radians + .75f) < .00001f);
+        edit[1].type = FDKSS_NUMBER; edit[1].number = .3; edit[2].number = 3;
+        require(!edit_coordinate() && calls == initial_calls+1 && results.size() == 3 && !results[0].boolean &&
+            results[1].number == static_cast<double>(.3f) && results[2].number == results[1].number);
+        edit[1].number = static_cast<double>(.3f);
+        require(!edit_coordinate() && calls == initial_calls+2 && last.x == 1 && last.y == 8 && last.z == 3);
+        require(edit_coordinate(nullptr) && calls == initial_calls+2 && results.empty());
+        fdkss_value xyz[6]{};
+        for (auto &v : xyz) v.type=FDKSS_NUMBER;
+        xyz[0].number=1; xyz[1].number=8; xyz[2].number=3;
+        xyz[3].number=2; xyz[4].number=7; xyz[5].number=-4;
+        const auto move=[&]{
+            results.clear();
+            return character_placement::position_if_current(actor.data(),setter,xyz,6,capture,&results,error,sizeof(error));
+        };
+        for (int axis=0; axis<3; ++axis) {
+            xyz[axis].number+=1;
+            require(!move() && !results[0].boolean && calls==initial_calls+2);
+            xyz[axis].number-=1;
+        }
+        xyz[5].number=1000001;
+        require(move() && results.empty() && calls==initial_calls+2);
+        xyz[5].number=-4;
+        require(!move() && results.size()==4 && results[0].boolean && calls==initial_calls+3);
+        require(results[1].number==1 && results[2].number==8 && results[3].number==3);
+        require(last.x==2 && last.y==7 && last.z==-4 && std::abs(last.yaw_radians+.75f)<.00001f);
         float rotation[4]{}; std::memcpy(rotation, actor.data() + 0x108, sizeof(rotation));
         for (auto &v : rotation) v = -v;
         std::memcpy(actor.data() + 0x108, rotation, sizeof(rotation));
@@ -53,11 +96,9 @@ int main() {
         require(character_placement::yaw(actor.data(), emit, &result, error, sizeof(error)) && calls == before);
         require(character_placement::coordinate(actor.data(), setter, "yaw_radians", replacement, emit, &result, error, sizeof(error)) && calls == before);
         require(character_placement::coordinate(actor.data(), setter, "position_y", replacement, emit, &result, error, sizeof(error)) && calls == before);
+        require(edit_coordinate() && calls == before && results.empty());
+        require(move() && calls==before && results.empty());
         require(character_placement::coordinate(nullptr, setter, "position_x", replacement, emit, &result, error, sizeof(error)) && calls == before);
-        std::array<unsigned char, 13> prefix{0x40,0x53,0x48,0x83,0xec,0x30,0xf6,0x42,0x03,0x01,0x48,0x8b,0xd9};
-        require(character_placement::checked_target(reinterpret_cast<std::uintptr_t>(prefix.data())) != nullptr);
-        prefix[0] = 0; require(!character_placement::checked_target(reinterpret_cast<std::uintptr_t>(prefix.data())));
-        require(!character_placement::checked_target(1));
         puts("placement validation and pose preservation passed"); return 0;
     } catch (const std::exception &error) { puts(error.what()); return 1; }
 }

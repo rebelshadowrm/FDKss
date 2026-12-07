@@ -2,7 +2,9 @@
 #define NOMINMAX
 #include <windows.h>
 #include "sky2.h"
+#include "sky1.h"
 #include "scripts.h"
+#include "script_registrations.h"
 #include "resources.h"
 #include <array>
 #include <bit>
@@ -27,13 +29,52 @@ fdkss_value string(const char *text) {
     fdkss_value value{}; value.type = FDKSS_STRING; value.string = text; value.string_size = std::strlen(text); return value;
 }
 int FDKSS_CALL capture(void *out, const fdkss_value *value) { *static_cast<fdkss_value *>(out) = *value; return 0; }
+void test_registration_copy() {
+    using namespace script_registrations;
+    std::array<Entry,3> entries{};
+    for(std::size_t i=0;i<entries.size();++i) {
+        auto &e=entries[i];
+        std::memcpy(e.name,i==1 ? "other" : "same",5);
+        e.owner=static_cast<std::uint32_t>(20+i);e.group=7;e.resource=8;e.descriptor=16;e.references=1;
+    }
+    const auto data=reinterpret_cast<std::uintptr_t>(entries.data());
+    std::array<std::uintptr_t,4> header{123,data,3,3};
+    auto manager=reinterpret_cast<std::uintptr_t>(header.data());
+    std::vector<Row> rows;
+    bool available=false,drift=false;
+    auto read=[&](std::uintptr_t at,void *out,std::size_t bytes) {
+        std::memcpy(out,reinterpret_cast<void *>(at),bytes);
+        if(drift && at==data)++entries[2].references;
+        return true;
+    };
+    auto copy_name=[&](std::string_view name) {
+        return copy(reinterpret_cast<std::uintptr_t>(&manager),123,name,read,available,rows);
+    };
+    check(copy_name("same") && available && rows.size()==2 && rows[0].index==0 && rows[1].index==2 &&
+          rows[1].owner==22 && rows[1].group==7 && rows[1].references==1);
+    check(copy_name("missing") && available && rows.empty());
+    Selection selection{22,7};
+    const auto select=[&]{return copy(reinterpret_cast<std::uintptr_t>(&manager),123,"same",read,available,rows,&selection);};
+    check(select() && selection.found.index==2 && selection.found.descriptor==16);
+    entries[0].owner=22;
+    check(!select() && !selection.found.descriptor);
+    entries[0].owner=20;
+    selection.group=9;
+    check(select() && available && !selection.found.descriptor);
+    drift=true;check(!copy_name("same") && !available && rows.empty());drift=false;
+    entries[0].descriptor=0;check(!copy_name("same"));
+    header[3]=9000;check(!copy_name("missing"));
+    manager=0;check(copy_name("same") && !available && rows.empty());
+}
 int FDKSS_CALL capture_text(void *out, const fdkss_value *value) {
     auto &rows = *static_cast<std::vector<std::string> *>(out);
     rows.push_back(value->type == FDKSS_STRING ? std::string(value->string, value->string_size) : std::to_string(value->integer)); return 0;
 }
 }
 std::uintptr_t sky2_test_base() { return reinterpret_cast<std::uintptr_t>(image.get()); }
+std::uintptr_t sky1_test_base() { return reinterpret_cast<std::uintptr_t>(image.get()); }
 int main() {
+    test_registration_copy();
     try {
         image = std::make_unique<unsigned char[]>(0xc61000);
         std::uint32_t raw_constant = 0;
@@ -127,6 +168,38 @@ int main() {
         args[2].number = 0.75; check(!sky2::set_property(nullptr, args, 3, capture, &result, error, sizeof(error)));
         store(fw + 0x40, 1.5f); check(sky2::restore_changes());
         check(!sky2::get_property(nullptr, args, 2, capture, &result, error, sizeof(error)) && result.number == 1.5);
+        // The conditional operation shares the original writer and detach ledger.
+        std::vector<fdkss_value> scale_results;
+        const auto collect_scale=+[](void *sink,const fdkss_value *value)->int {
+            static_cast<std::vector<fdkss_value> *>(sink)->push_back(*value);return 0;
+        };
+        fdkss_value scale_args[2]{};
+        scale_args[0].type=scale_args[1].type=FDKSS_NUMBER;
+        scale_args[1].number=.75;
+        const auto scale=[&](double expected) {
+            scale_args[0].number=expected;scale_results.clear();
+            return sky2::set_time_scale_if_current(nullptr,scale_args,2,collect_scale,&scale_results,error,sizeof(error));
+        };
+        store(fw+0x40,.3f);
+        check(!scale(.3) && scale_results.size()==3 && scale_results[0].type==FDKSS_BOOLEAN &&
+              !scale_results[0].boolean && scale_results[1].number==static_cast<double>(.3f) &&
+              scale_results[2].number==static_cast<double>(.3f));
+        check(!scale(static_cast<double>(.3f)) && scale_results[0].boolean && scale_results[2].number==.75);
+        check(!sky2::get_property(nullptr,args,2,capture,&result,error,sizeof(error)) && result.number==.75);
+        check(sky2::restore_changes());
+        check(!sky2::get_property(nullptr,args,2,capture,&result,error,sizeof(error)) && result.number==static_cast<double>(.3f));
+        store(fw+0x40,1.f);
+        check(!scale(1) && scale_results[0].boolean);
+        store(fw+0x40,1.25f);
+        check(!scale(.75) && !scale_results[0].boolean && scale_results[2].number==1.25);
+        check(sky2::restore_changes());
+        check(!sky2::get_property(nullptr,args,2,capture,&result,error,sizeof(error)) && result.number==1.25);
+        scale_args[1].number=3;
+        check(scale(1.25)!=0 && scale_results.empty());
+        scale_args[1].number=.75;
+        std::thread foreign_conditional_scale([&]{denied=scale(1.25)!=0;});
+        foreign_conditional_scale.join();
+        check(denied && scale_results.empty());
         // Only the independent Sky 2 catalog root is populated. The Sky 1 root stays null.
         object(base + 0x3000, 0xc60e58, 0xb12fd0, 0x1200, 0x2200, ".?AVManager@script@sora@@");
         object(base + 0x5000, 0x9000, 0x8000, 0x1300, 0x2300, ".?AVBinaryResource@fdk@@");
@@ -151,6 +224,24 @@ int main() {
         authored_args[0].string=reinterpret_cast<const char *>(authored.data());authored_args[0].string_size=authored.size();
         check(!sky1_scripts::preview_compiled_call(&profile,authored_args,2,capture,&result,error,sizeof(error)) && result.integer==42);
         check(sky1_scripts::call_compiled(&profile,authored_args,2,capture,&result,error,sizeof(error))!=0 && std::strstr(error,"VM profile"));
+        fdkss_value declaration_args[]{authored_args[0],{.type=FDKSS_INTEGER,.integer=0},{.type=FDKSS_INTEGER,.integer=1}};
+        std::vector<std::string> declarations;
+        const auto describe=[&](std::size_t n) {
+            declarations.clear();
+            return sky1_scripts::compiled_declarations(&profile,declaration_args,n,
+                capture_text,&declarations,error,sizeof(error));
+        };
+        check(!describe(3) && declarations==std::vector<std::string>{"1","FDKssConstant","0","0"});
+        check(!describe(2) && declarations==std::vector<std::string>{"FDKssConstant","",""});
+        declaration_args[1].integer=1;
+        check(!describe(3) && declarations==std::vector<std::string>{"1"});
+        declaration_args[1].integer=0;
+        declaration_args[0].string_size=23;
+        check(describe(3)!=0 && declarations.empty());
+        declaration_args[0]=authored_args[0];
+        authored[24+24]^=1;
+        check(describe(2)!=0 && declarations.empty());
+        authored[24+24]^=1;
         const auto original_authored=authored;
         store(reinterpret_cast<std::uintptr_t>(authored.data()+16),std::uint32_t{1});
         check(sky1_scripts::preview_compiled_call(&profile,authored_args,2,capture,&result,error,sizeof(error))!=0);authored=original_authored;
@@ -187,7 +278,25 @@ int main() {
         // The independent Sky 1 resource profile cannot borrow Sky 2's framework.
         check(resource_stream::read(base, resource_stream::sky1, resource_args, 3, capture, &result, error, sizeof(error)) != 0 &&
             std::strstr(error, "verified update thread"));
-        store(base + 0x8ff030, fw); store(fw, base + 0x802d80); store(fw + 0x68, GetCurrentThreadId());
+        object(fw,0x8ff030,0x802d80,0x1e00,0x2e00,".?AVFramework@fdk@@");
+        store(fw + 0x68, GetCurrentThreadId());
+        fdkss_value direct_placement[]{string("player"),string("set_placement"),{},{},{},{}};
+        fdkss_value direct_coordinate[]{string("player"),string("position_x"),{}};
+        // The synthetic Scene has no player. On the owner both calls pass the
+        // thread guard, then refuse the missing receiver before touching state.
+        check(sky1::call_method(nullptr,direct_placement,6,capture,&result,error,sizeof(error))!=0 &&
+              std::strstr(error,"character actor"));
+        check(sky1::set_property(nullptr,direct_coordinate,3,capture,&result,error,sizeof(error))!=0 &&
+              std::strstr(error,"character actor"));
+        bool foreign_method=false,foreign_coordinate=false;
+        std::thread sky1_foreign([&]{
+            foreign_method=sky1::call_method(nullptr,direct_placement,6,capture,&result,error,sizeof(error))!=0 &&
+                           std::strstr(error,"update thread");
+            foreign_coordinate=sky1::set_property(nullptr,direct_coordinate,3,capture,&result,error,sizeof(error))!=0 &&
+                               std::strstr(error,"update thread");
+        });
+        sky1_foreign.join();
+        check(foreign_method && foreign_coordinate);
         resource_args[0] = string("../resource.dat");
         check(resource_stream::read(base, resource_stream::sky1, resource_args, 3, capture, &result, error, sizeof(error)) != 0 &&
             std::strstr(error, "dot components"));
@@ -203,6 +312,66 @@ int main() {
         rows.clear(); check(!sky1_scripts::names(nullptr, page, 3, capture_text, &rows, error, sizeof(error)) && rows == std::vector<std::string>{"-1"});
         fdkss_value function_args[]{string("fixture"), page[0]}; rows.clear();
         check(!sky1_scripts::function_at(&profile, function_args, 2, capture_text, &rows, error, sizeof(error)) && rows.size() == 8 && rows[0] == "FDKssConstant");
+        auto params = [&] {
+            rows.clear();
+            return sky1_scripts::parameters_at(&profile, function_args, 2, capture_text, &rows, error, sizeof(error));
+        };
+        check(!params() && rows == std::vector<std::string>{"FDKssConstant","",""});
+        fdkss_value selected_args[]{function_args[0],page[0],page[0],page[0]};
+        const auto registered_parameters=[&] {
+            rows.clear();
+            return sky1_scripts::registered_parameters_at(&profile,selected_args,4,capture_text,&rows,error,sizeof(error));
+        };
+        std::thread foreign_signature([&]{denied=registered_parameters()!=0;});
+        foreign_signature.join();check(denied && rows.empty() && std::strstr(error,"thread"));
+        check(registered_parameters()!=0 && rows.empty() && std::strstr(error,"pinned build"));
+        fdkss_value catalog_args[]{selected_args[0],page[0],page[0],page[0],page[1]};
+        catalog_args[4].integer=16;
+        const auto catalog_page=[&] {
+            rows.clear();
+            return sky1_scripts::registered_functions(&profile,catalog_args,5,capture_text,&rows,error,sizeof(error));
+        };
+        std::thread foreign_page([&]{denied=catalog_page()!=0;});
+        foreign_page.join();check(denied && rows.empty() && std::strstr(error,"thread"));
+        check(catalog_page()!=0 && rows.empty() && std::strstr(error,"pinned build"));
+        catalog_args[4].integer=17;
+        check(catalog_page()!=0 && rows.empty() && std::strstr(error,"page size"));
+        catalog_args[4].integer=8;
+        const auto registered_variable_page=[&] {
+            rows.clear();
+            return sky1_scripts::registered_variables(&profile,catalog_args,5,capture_text,&rows,error,sizeof(error));
+        };
+        std::thread foreign_variable_page([&]{denied=registered_variable_page()!=0;});
+        foreign_variable_page.join();check(denied && rows.empty() && std::strstr(error,"thread"));
+        check(registered_variable_page()!=0 && rows.empty() && std::strstr(error,"pinned build"));
+        catalog_args[3].integer=4097;
+        check(registered_variable_page()!=0 && rows.empty() && std::strstr(error,"variable offset"));
+        selected_args[2].integer=-1;
+        check(registered_parameters()!=0 && rows.empty() && std::strstr(error,"owner, group"));
+        fdkss_value registered_call[]{function_args[0],page[0],page[0],string("FDKssConstant")};
+        const auto preview_registration=[&] {
+            rows.clear();
+            return sky1_scripts::preview_registered_pure(&profile,registered_call,4,capture_text,&rows,error,sizeof(error));
+        };
+        std::thread other_preview([&]{denied=preview_registration()!=0;});
+        other_preview.join();check(denied && rows.empty() && std::strstr(error,"thread"));
+        check(preview_registration()!=0 && rows.empty() && std::strstr(error,"pinned build"));
+        auto with_parameters = function;
+        with_parameters[1] = 2u | (1u << 24);
+        with_parameters[2] = 112;
+        with_parameters[3] = 96;
+        store(base + 0x7018, with_parameters);
+        store(base + 0x7060, std::array<std::uint32_t,2>{4,9});
+        store(base + 0x7070, std::uint32_t{0x40000000});
+        check(!params() && rows.size()==3 && rows[1]==std::string("\x04\0\0\0\x09\0\0\0",8) &&
+              rows[2]==std::string("\0\0\0\x40",4));
+        std::thread other_parameters([&]{denied=params()!=0;});
+        other_parameters.join();
+        check(denied && rows.empty());
+        with_parameters[2] = 126;
+        store(base + 0x7018, with_parameters);
+        check(params()!=0 && rows.empty());
+        store(base + 0x7018, function);
         fdkss_value pure_args[]{string("fixture"), string("FDKssConstant"), {}};
         auto pure_rejected = [&](std::size_t count, const char *message) {
             check(sky1_scripts::call_pure(&profile, pure_args, count, capture, &result, error, sizeof(error)) != 0 && std::strstr(error, message));
@@ -489,6 +658,26 @@ int main() {
         sky2::refresh_scene(); rows.clear();
         check(!sky2::list_objects(nullptr, page, 3, capture_text, &rows, error, sizeof(error)) && rows.size() == 3);
         const auto token = rows[1];
+        const auto status = [&](const char *reference, const char *expected) {
+            const auto arg = string(reference);
+            rows.clear();
+            const int code = sky2::actor_reference_status(nullptr,&arg,1,capture_text,&rows,error,sizeof(error));
+            return expected ? code == 0 && rows == std::vector<std::string>{expected} : code != 0 && rows.empty();
+        };
+        check(status(token.c_str(),"current"));
+        check(status("@0:1:x:123:456",nullptr));
+        std::thread other_status([&] { denied = status(token.c_str(),nullptr); });
+        other_status.join(); check(denied);
+        const auto table = *reinterpret_cast<std::uintptr_t *>(base+0x10000);
+        store(base+0x10000,base+0xb06730); check(status(token.c_str(),"type_changed"));
+        store(base+0x10000,std::uintptr_t{0}); check(status(token.c_str(),"unavailable"));
+        store(base+0x10000,table);
+        store(base+0xb160,std::uint64_t{3}); sky2::refresh_scene();
+        check(status(token.c_str(),"unavailable"));
+        store(base+0xb160,std::uint64_t{0}); sky2::refresh_scene();
+        check(status(token.c_str(),"not_member"));
+        store(base+0xb160,std::uint64_t{2}); sky2::refresh_scene();
+        check(status(token.c_str(),"current"));
         std::memcpy(reinterpret_cast<void *>(base + 0x10010), "Named character", 16);
         store(base + 0x10038, std::uint32_t{0xffffffff});
         fdkss_value identity_args[]{string(token.c_str()), string("name")};
@@ -555,11 +744,46 @@ int main() {
         coordinate_args[2].type = FDKSS_NUMBER; coordinate_args[2].number = 13;
         std::thread foreign_write([&] { denied = sky2::set_property(nullptr, coordinate_args, 3, capture, &result, error, sizeof(error)) != 0; });
         foreign_write.join(); check(denied);
+        fdkss_value conditional_coordinate[]{string("x"), coordinate_args[2], coordinate_args[2]};
+        const auto edit_player = [&] {
+            return sky2::set_player_coordinate_if_current(nullptr, conditional_coordinate, 3, capture, &result, error, sizeof(error));
+        };
+        std::thread foreign_placement([&] { denied = edit_player() != 0; });
+        foreign_placement.join();
+        check(denied && std::strstr(error, "update thread"));
+        check(edit_player() != 0 && std::strstr(error, "verified placement body"));
+        fdkss_value xyz[6]{};
+        std::thread foreign_xyz([&] {
+            denied=sky2::set_player_position_if_current(nullptr,xyz,6,capture,&result,error,sizeof(error))!=0;
+        });
+        foreign_xyz.join();
+        check(denied && std::strstr(error,"update thread"));
+        check(sky2::set_player_position_if_current(nullptr,xyz,6,capture,&result,error,sizeof(error))!=0 &&
+              std::strstr(error,"verified placement body"));
+        fdkss_value actor_xyz[7]{actor_args[0]};
+        const auto place_actor = [&] {
+            return sky2::set_player_actor_position_if_current(nullptr,actor_xyz,7,capture,&result,error,sizeof(error));
+        };
+        std::thread other_owner([&] { denied=place_actor()!=0; });
+        other_owner.join();
+        check(denied && std::strstr(error,"update thread"));
+        check(place_actor()!=0 && std::strstr(error,"no longer the current player"));
+        const auto classify=[&] {
+            rows.clear();
+            return sky2::actor_property_kind(nullptr,actor_args,1,capture_text,&rows,error,sizeof(error));
+        };
+        check(!classify() && rows.size()==1 && rows[0]=="character");
+        store(base+0xa660,base+0x80000);
+        check(!classify() && rows.size()==1 && rows[0]=="player");
+        check(place_actor()!=0 && std::strstr(error,"verified placement body"));
         fdkss_value transform_args[]{actor_args[0], string("get_transform")};
         std::thread foreign_transform([&] { denied = sky2::call_method(nullptr, transform_args, 2, capture, &result, error, sizeof(error)) != 0; });
         foreign_transform.join(); check(denied && std::strstr(error, "update thread"));
         // Same root, removed actor: membership refresh expires its reference.
         store(base + 0xb160, std::uint64_t{0}); sky2::refresh_scene();
+        check(classify()!=0 && rows.empty());
+        check(place_actor()!=0 && std::strstr(error,"no longer the current player"));
+        store(base+0xa660,std::uintptr_t{0});
         check(sky2::get_property(nullptr, identity_args, 2, capture, &result, error, sizeof(error)) != 0);
         check(sky2::get_property(nullptr, actor_args, 2, capture, &result, error, sizeof(error)) != 0);
         check(sky2::set_property(nullptr, coordinate_args, 3, capture, &result, error, sizeof(error)) != 0);
@@ -576,6 +800,7 @@ int main() {
         store(base + 0xb160, std::uint64_t{2}); sky2::refresh_scene();
         store(base + 0xa108, base + 0xc000); sky2::refresh_scene();
         check(sky2::get_property(nullptr, actor_args, 2, capture, &result, error, sizeof(error)) != 0);
+        check(status(token.c_str(),"expired"));
         // A cyclic child graph fails instead of recursing indefinitely.
         store(base + 0xc170, base + 0xf000); store(base + 0xc178, std::uint64_t{1}); store(base + 0xc180, std::uint64_t{1}); sky2::refresh_scene(); rows.clear();
         check(sky2::list_objects(nullptr, page, 3, capture_text, &rows, error, sizeof(error)) != 0 && rows.empty());

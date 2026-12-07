@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "schema": {
+    "stage_name": "ptr_str_utf8",
+    "text_08": "ptr_str_utf8",
+    "text_10": "ptr_str_utf8",
+    "stage_key": "s32",
+    "unknown_1c": "d20",
+    "monster_ids": "arr_u32",
+    "unknown_3c": "d4",
+    "placement_components": "arr_f32",
+    "unknown_4c": "d4",
+    "parallel_values": "arr_u32",
+    "unknown_5c": "d92"
+  }
+}

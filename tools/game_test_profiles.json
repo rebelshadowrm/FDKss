@@ -16,14 +16,14 @@
       "test_layers": {
         "startup": "implemented; acceptance in run receipts",
         "core_runtime": "implemented",
-        "game_state": "not accepted by this orchestrator",
+        "game_state": "Pinned isolated single-save map/player/available-empty-battle comparisons before and after reload",
         "native_functionality": "operation-specific fixtures/acceptance required",
         "lifetime_stress": "deferred; ownership-specific evidence required"
       },
       "resume_latest": {
         "argument": "-resume_latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     },
     {
@@ -41,7 +41,7 @@
       "test_layers": {
         "startup": "implemented; acceptance in run receipts",
         "core_runtime": "implemented",
-        "game_state": "Sky2 saved-field only",
+        "game_state": "Legacy saved-field and isolated single-save core map/player/available-empty-battle comparisons",
         "native_functionality": "operation-specific fixtures/acceptance required",
         "lifetime_stress": "deferred; ownership-specific evidence required"
       },
@@ -72,7 +72,7 @@
       "resume_latest": {
         "argument": "-latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     },
     {
@@ -96,7 +96,7 @@
       "resume_latest": {
         "argument": "-latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     },
     {
@@ -120,7 +120,7 @@
       "resume_latest": {
         "argument": "-latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     },
     {
@@ -144,7 +144,7 @@
       "resume_latest": {
         "argument": "-latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     },
     {
@@ -160,8 +160,8 @@
       ],
       "test_layers": {
         "startup": "independently live accepted core readiness",
-        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
-        "game_state": "not accepted by this orchestrator",
+        "core_runtime": "independently live accepted core runtime; Actor/VM unavailable",
+        "game_state": "scoped copied state and scene completion; exact isolated fixture and title diagnostics independently checked",
         "native_functionality": "operation-specific fixtures/acceptance required",
         "lifetime_stress": "deferred; ownership-specific evidence required"
       },
@@ -184,15 +184,15 @@
       ],
       "test_layers": {
         "startup": "independently live accepted core readiness",
-        "core_runtime": "independently live accepted; Actor/VM/game-state unavailable",
-        "game_state": "not accepted by this orchestrator",
+        "core_runtime": "independently live accepted core runtime; Actor/VM unavailable",
+        "game_state": "scoped copied state and scene completion; exact isolated fixture and title diagnostics independently checked",
         "native_functionality": "operation-specific fixtures/acceptance required",
         "lifetime_stress": "deferred; ownership-specific evidence required"
       },
       "resume_latest": {
         "argument": "-latest",
         "pinned_string_verified": true,
-        "loaded_gameplay_accepted": false
+        "loaded_gameplay_accepted": true
       }
     }
   ]

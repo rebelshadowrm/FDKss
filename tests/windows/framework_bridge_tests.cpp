@@ -54,10 +54,67 @@ void write(std::uintptr_t at, const void *data, std::size_t size) {
     check(VirtualProtect(reinterpret_cast<void *>(at), size, previous, &ignored) != 0);
     FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void *>(at), size);
 }
+
+constexpr std::uint32_t linear_frame_rva = 0x20;
+std::uintptr_t linear_base = 0;
+bool linear_verified = false;
+
+void verify_linear_callback(double delta, std::uintptr_t result) {
+    check(delta == .25 && result == reinterpret_cast<std::uintptr_t>(&object));
+    check(framework_bridge::owns_frame_trampoline(linear_base, linear_frame_rva));
+    check(!framework_bridge::owns_frame_trampoline(linear_base, linear_frame_rva + 1));
+
+    const auto target = linear_base + linear_frame_rva;
+    std::int32_t displacement = 0;
+    std::memcpy(&displacement, reinterpret_cast<void *>(target + 1), sizeof(displacement));
+    const auto relay = static_cast<std::uintptr_t>(static_cast<std::int64_t>(target + 5) + displacement);
+    const auto trampoline = relay - 19;
+    // The original call already returned. Restore each test byte before
+    // entering the synthetic function again.
+    for (auto address : {target + 1, target + 7, trampoline, trampoline + 11, relay, relay + 6}) {
+        const auto original_byte = *reinterpret_cast<unsigned char *>(address);
+        const auto changed_byte = static_cast<unsigned char>(original_byte ^ 1);
+        write(address, &changed_byte, 1);
+        const auto refused = !framework_bridge::owns_frame_trampoline(linear_base, linear_frame_rva);
+        write(address, &original_byte, 1);
+        check(refused);
+    }
+    linear_verified = framework_bridge::owns_frame_trampoline(linear_base, linear_frame_rva);
+}
+
+void test_linear_trampoline() {
+    constexpr std::uint32_t root_rva = 0x100, table_rva = 0x108, owner_rva = 0x110;
+    // Synthetic stack home, receiver return and padding. The complete first
+    // instruction occupies exactly five bytes and needs no PC relocation.
+    constexpr std::array<unsigned char, 24> body{0x48, 0x89, 0x5c, 0x24, 0x08,
+        0x48, 0x8b, 0xc1, 0xc3};
+    auto *image = static_cast<unsigned char *>(VirtualAlloc(nullptr, 4096, MEM_RESERVE | MEM_COMMIT, PAGE_EXECUTE_READWRITE));
+    check(image != nullptr);
+    linear_base = reinterpret_cast<std::uintptr_t>(image);
+    object.table = linear_base + table_rva;
+    owner = GetCurrentThreadId();
+    std::memcpy(image + root_rva, &root, sizeof(root));
+    std::memcpy(image + owner_rva, &owner, sizeof(owner));
+    std::memcpy(image + linear_frame_rva, body.data(), body.size());
+    FlushInstructionCache(GetCurrentProcess(), image + linear_frame_rva, body.size());
+    const framework_bridge::Profile profile{linear_base, 4096, linear_frame_rva,
+        root_rva, table_rva, owner_rva, 0x3c, body};
+    check(framework_bridge::install(profile, verify_linear_callback));
+    check(!framework_bridge::owns_frame_trampoline(linear_base, linear_frame_rva));
+    const auto frame = reinterpret_cast<std::uintptr_t (__fastcall *)(void *)>(image + linear_frame_rva);
+    check(frame(&object) == reinterpret_cast<std::uintptr_t>(&object) && linear_verified);
+    check(framework_bridge::stop());
+    check(!std::memcmp(image + linear_frame_rva, body.data(), body.size()));
+    check(VirtualFree(image, 0, MEM_RELEASE));
+}
 }
 int main(int argc, char **argv) {
     try {
         const std::string_view mode = argc > 1 ? argv[1] : "normal";
+        if (mode == "linear-trampoline") {
+            test_linear_trampoline();
+            return 0;
+        }
         const auto base = reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
         const auto *dos = reinterpret_cast<const IMAGE_DOS_HEADER *>(base);
         const auto *pe = reinterpret_cast<const IMAGE_NT_HEADERS64 *>(base + dos->e_lfanew);

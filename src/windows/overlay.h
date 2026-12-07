@@ -14,7 +14,7 @@ struct Snapshot {
 };
 bool start(bool sky2);
 bool stop();
-bool visible();
+bool needs_game_snapshot();
 bool captures_keyboard();
 void bind_browser(bool sky2, fdkss_typed_native_fn get, fdkss_typed_native_fn list, fdkss_typed_native_fn set, fdkss_typed_native_fn invoke = nullptr);
 void publish(const Snapshot &);
@@ -27,5 +27,6 @@ int FDKSS_CALL browser_call(void *, const fdkss_value *, std::size_t, fdkss_resu
 int FDKSS_CALL browser_info(void *, const fdkss_value *, std::size_t, fdkss_result_fn, void *, char *, std::size_t);
 int FDKSS_CALL browser_result(void *, const fdkss_value *, std::size_t, fdkss_result_fn, void *, char *, std::size_t);
 int FDKSS_CALL browser_watch(void *, const fdkss_value *, std::size_t, fdkss_result_fn, void *, char *, std::size_t);
+int FDKSS_CALL mod_panel(void *, const fdkss_value *, std::size_t, fdkss_result_fn, void *, char *, std::size_t);
 int FDKSS_CALL command(void *, const char *, char *, std::size_t);
 }

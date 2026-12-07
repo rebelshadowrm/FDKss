@@ -6,17 +6,23 @@
 #include "player_resources.h"
 #include "resource_hooks.h"
 #include "battle_snapshots.h"
+#include "actor_reference.h"
+#include "sky_actor_locations.h"
 #include "character_snapshots.h"
 #include "character_models.h"
 #include "status_getter.h"
 #include "resource_properties.h"
 #include "placement.h"
+#include "placement_hooks.h"
 #include "actor_methods.h"
+#include "actor_hooks.h"
+#include "engine_method_schema.h"
 #include "class_metadata.h"
 #include "command_objects.h"
 #include "resources.h"
 #include "lifetimes.h"
 #include "content.h"
+#include "conditional_scale.h"
 #include <cmath>
 #include <charconv>
 #include <bit>
@@ -28,15 +34,16 @@
 #include <vector>
 #include <unordered_set>
 
+#if defined(FDKSS_TEST_SKY1_LAYOUT)
+extern std::uintptr_t sky1_test_base();
+#endif
 namespace {
 #define FDKSS_ACTOR_METHOD(name, slot, rva) constexpr std::uintptr_t actor_transform_rva = rva;
 #include "fdkss/sky1_actor_methods.inc"
 #undef FDKSS_ACTOR_METHOD
-#define FDKSS_PLACEMENT(name, rva) constexpr std::uintptr_t placement_rva = rva;
-#include "fdkss/sky1_placement.inc"
-#undef FDKSS_PLACEMENT
 constexpr std::uintptr_t application_rva = 0x8fba50;
 constexpr std::uintptr_t framework_rva = 0x8ff030;
+constexpr std::uintptr_t framework_vtable_rva = 0x802d80;
 constexpr std::uintptr_t fieldmap_rva = 0x8fef78;
 constexpr std::uintptr_t script_manager_rva = 0x8fefc8;
 constexpr std::uintptr_t application_vtable_rva = 0x7da5a8;
@@ -65,7 +72,13 @@ bool read(std::uintptr_t address, T &value) {
     return address && ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void *>(address),
         &value, sizeof(T), &count) && count == sizeof(T);
 }
-std::uintptr_t base() { return reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr)); }
+std::uintptr_t base() {
+#if defined(FDKSS_TEST_SKY1_LAYOUT)
+    return sky1_test_base();
+#else
+    return reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+#endif
+}
 std::uintptr_t pointer(std::uintptr_t address) {
     std::uintptr_t value = 0;
     read(address, value);
@@ -199,29 +212,21 @@ bool actor_collection() {
     collection_cached = true;
     return true;
 }
+actor_reference::Result inspect_actor(std::string_view token) {
+    return actor_reference::inspect(token, scene_epoch, cached_members, actor_collection, pointer,
+        [](std::uintptr_t actor) { return !class_name(actor).empty(); });
+}
 std::uintptr_t resolve_actor(std::string_view token) {
-    if (token.empty() || token[0] != '@') return 0;
-    std::uint64_t fields[5]{};
-    const auto parse = [](std::string_view text, std::uint64_t &value, int radix) {
-        const auto result = std::from_chars(text.data(), text.data() + text.size(), value, radix);
-        return result.ec == std::errc{} && result.ptr == text.data() + text.size();
-    };
-    std::size_t begin = 1;
-    for (std::size_t index = 0; index < 5; ++index) {
-        const auto end = token.find(':', begin);
-        if ((index < 4 && end == token.npos) || (index == 4 && end != token.npos) ||
-            !parse(token.substr(begin, end == token.npos ? end : end - begin), fields[index], index < 3 ? 10 : 16)) return 0;
-        begin = end == token.npos ? token.size() : end + 1;
-    }
-    const auto address = fields[3], table = fields[4];
-    if (fields[0] != scene_epoch || !address || !table ||
-        !actor_lifetimes::valid(address, {fields[1], fields[2]})) return 0;
-    if (!actor_collection() || !cached_members.contains(static_cast<std::uintptr_t>(address)) ||
-        pointer(address) != table || class_name(address).empty()) return 0;
-    return static_cast<std::uintptr_t>(address);
+    return inspect_actor(token).address;
 }
 }
 namespace sky1 {
+bool owner_thread() {
+    const auto framework = root_object("framework");
+    DWORD worker = 0;
+    return framework && pointer(framework) == base()+framework_vtable_rva &&
+           read(framework+0x68,worker) && worker == GetCurrentThreadId();
+}
 int FDKSS_CALL class_info(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     DWORD worker=0;const auto framework=root_object("framework");
@@ -322,11 +327,7 @@ int FDKSS_CALL list_objects(void *, const fdkss_value *args, std::size_t count,
         const auto type = class_name(actors[index]);
         if (type.empty() || type.find(filter) == std::string::npos) continue;
         const auto stamp = actor_lifetimes::observe(actors[index]);
-        char token[144]{};
-        std::snprintf(token, sizeof(token), "@%llu:%llu:%llu:%llx:%llx", static_cast<unsigned long long>(scene_epoch),
-            static_cast<unsigned long long>(stamp.epoch), static_cast<unsigned long long>(stamp.generation),
-            static_cast<unsigned long long>(actors[index]), static_cast<unsigned long long>(pointer(actors[index])));
-        tokens.emplace_back(token);
+        tokens.push_back(actor_reference::issue(scene_epoch,stamp,actors[index],pointer(actors[index])));
     }
     fdkss_value value{}; value.type = FDKSS_INTEGER;
     value.integer = index < actors.size() ? static_cast<std::int64_t>(index) : -1;
@@ -366,6 +367,79 @@ int FDKSS_CALL character_status_value(void *, const fdkss_value *args, std::size
         [](std::string_view reference){return reference=="player" ? root_object("player") : resolve_actor(reference);},
         args,count,emit,sink,error,capacity);
 }
+int FDKSS_CALL actor_method_schema(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    if (!count) return engine_method_schema::describe<false>(nullptr,args,count,emit,sink,error,capacity);
+    if (!owner_thread()) {
+        std::snprintf(error,capacity,"Actor method discovery requires the verified update thread");return 1;
+    }
+    return engine_method_schema::guarded<false>(base(),resolve_actor,actor_layout,pointer,
+        [](auto slot,auto target){return actor_hooks::owns(reinterpret_cast<void **>(slot),reinterpret_cast<void *>(target));},
+        []{return placement_hooks::verified_target(base(),false)!=nullptr;},args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL actor_reference_status(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return actor_reference::status(owner_thread(), inspect_actor, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL actor_scene_locations(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::invoke(base(),sky_actor_locations::first,owner_thread(),
+        [](std::string_view token,std::uintptr_t &scene,std::uintptr_t &actor) {
+            scene=root_object("scene");actor=resolve_actor(token);
+            return scene && scene==tracked_scene && actor;
+        },[](std::uintptr_t scene) {
+            return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_actor_at_path(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::lookup(base(),sky_actor_locations::first,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root_object("scene");
+            return scene==tracked_scene && actor_collection();
+        },[](std::uintptr_t scene) {
+            return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
+        },[](std::uintptr_t actor) {
+            return cached_members.contains(actor) ? class_name(actor) : std::string{};
+        },[](std::uintptr_t actor) {
+            const auto stamp=actor_lifetimes::observe(actor);
+            auto token=actor_reference::issue(scene_epoch,stamp,actor,pointer(actor));
+            return resolve_actor(token)==actor ? token : std::string{};
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_actor_slots_by_path(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::locator_page(base(),sky_actor_locations::first,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root_object("scene");
+            return scene==tracked_scene && (!scene || actor_collection());
+        },[](std::uintptr_t scene) {
+            return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
+        },[](std::uintptr_t actor) {
+            return cached_members.contains(actor) && actor_layout(actor) ? class_name(actor) : std::string{};
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_paths(void *,const fdkss_value *,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::paths(base(),sky_actor_locations::first,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root_object("scene");
+            return scene==tracked_scene;
+        },[](std::uintptr_t scene) {
+            return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
+        },count,emit,sink,error,capacity);
+}
+int FDKSS_CALL actor_property_kind(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    DWORD worker=0;
+    const auto framework=root_object("framework");
+    if (!framework || pointer(framework)!=base()+framework_vtable_rva ||
+        !read(framework+0x68,worker) || worker!=GetCurrentThreadId()) {
+        output("Actor property discovery requires the update owner",error,capacity);return 1;
+    }
+    return character_snapshots::property_kind(base(),::player_resources::sky1,resolve_actor,
+        []{return root_object("player");},actor_layout,args,count,emit,sink,error,capacity);
+}
 int FDKSS_CALL character_resources(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     DWORD worker=0;const auto framework=root_object("framework");
@@ -395,14 +469,30 @@ int FDKSS_CALL player_conditions(void *, const fdkss_value *, std::size_t count,
     return ::player_conditions::snapshot(base(),::player_resources::sky1,::player_conditions::sky1,
         []{return root_object("player");},count,emit,sink,error,capacity);
 }
-int FDKSS_CALL set_player_resource(void *, const fdkss_value *args, std::size_t count,
-    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+static int edit_player_resource(const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity, ::player_resources::EditMode mode,
+    bool scene_reference = false) {
     DWORD worker=0;const auto framework=root_object("framework");
     if(!framework || !read(framework+0x68,worker) || worker!=GetCurrentThreadId()) {
         output("player resource editing requires the owning update thread",error,capacity);return 1;
     }
+    if (scene_reference)
+        return resource_properties::set_actor_if_current(base(),::player_resources::sky1,::player_resources::sky1_setter,
+            resolve_actor,args,count,emit,sink,error,capacity,resource_hooks::checked_target);
     return ::player_resources::edit(base(),::player_resources::sky1,::player_resources::sky1_setter,
-        []{return root_object("player");},args,count,emit,sink,error,capacity,resource_hooks::checked_target);
+        []{return root_object("player");},args,count,emit,sink,error,capacity,resource_hooks::checked_target,mode);
+}
+int FDKSS_CALL set_player_resource(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::unconditional);
+}
+int FDKSS_CALL set_player_resource_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::compare_current);
+}
+int FDKSS_CALL set_character_resource_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::compare_current,true);
 }
 int FDKSS_CALL battle_roster(void *,const fdkss_value *,std::size_t count,
     fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
@@ -411,6 +501,10 @@ int FDKSS_CALL battle_roster(void *,const fdkss_value *,std::size_t count,
         return framework && read(framework+0x68,worker) && worker==GetCurrentThreadId();
     };
     return battle_snapshots::snapshot(base(),false,owner,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL battle_activity(void *,const fdkss_value *,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return battle_snapshots::activity(base(),false,owner_thread,count,emit,sink,error,capacity);
 }
 int FDKSS_CALL player_resources(void *, const fdkss_value *, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
@@ -511,20 +605,15 @@ int FDKSS_CALL read_resource(void *, const fdkss_value *args, std::size_t count,
 }
 int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    if (!owner_thread()) { output("Sky 1 property edits require the verified update thread",error,capacity);return 1; }
     if (!property_arguments(args, count, 3, error, capacity)) return 1;
     const std::string_view root(args[0].string, args[0].string_size), property(args[1].string, args[1].string_size);
     if(resource_properties::index(property)>=0) {
-        DWORD worker=0;const auto framework=root_object("framework");
-        if(!framework || !read(framework+0x68,worker) || worker!=GetCurrentThreadId()) {
-            output("resource editing requires the owning update thread",error,capacity);return 1;
-        }
         return resource_properties::set(base(),::player_resources::sky1,::player_resources::sky1_setter,
             [](std::string_view reference){return reference=="player" ? root_object("player") : resolve_actor(reference);},
             args,emit,sink,error,capacity,resource_hooks::checked_target);
     }
     if(property=="native_state_byte") {
-        DWORD worker=0;const auto framework=root_object("framework");
-        if(!framework || !read(framework+0x68,worker) || worker!=GetCurrentThreadId()){output("native state editing requires the verified update thread",error,capacity);return 1;}
         const auto actor=!root.empty() && root[0]=='@' ? resolve_actor(root) : root_object(root);
         if(!actor || class_name(actor)!=".?AVActor@chara@sora@@"){output("native state editing requires a current character actor",error,capacity);return 1;}
         return actor_methods::state_byte(reinterpret_cast<void *>(actor),base(),false,args+2,1,emit,sink,error,capacity);
@@ -532,7 +621,7 @@ int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
     if (property == "position_x" || property == "position_y" || property == "position_z" || property == "yaw_radians") {
         const auto actor = !root.empty() && root[0] == '@' ? resolve_actor(root) : root_object(root);
         if (!actor || class_name(actor) != ".?AVActor@chara@sora@@" || pointer(actor) != base() + 0x7eb7d0) { std::snprintf(error, capacity, "coordinate editing requires a current character actor"); return 1; }
-        return character_placement::coordinate(reinterpret_cast<void *>(actor), character_placement::checked_target(base() + placement_rva),
+        return character_placement::coordinate(reinterpret_cast<void *>(actor), placement_hooks::verified_target(base(),false),
             property, args[2], emit, sink, error, capacity);
     }
     if (root == "framework" && property == "run_in_background") {
@@ -570,13 +659,11 @@ int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
 }
 int FDKSS_CALL call_method(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    if (!owner_thread()) { output("Sky 1 method calls require the verified update thread",error,capacity);return 1; }
     if (count < 2 || args[0].type != FDKSS_STRING || args[1].type != FDKSS_STRING) { output("expected root and method strings", error, capacity); return 1; }
     const std::string_view root(args[0].string, args[0].string_size), name(args[1].string, args[1].string_size);
     const auto actor = !root.empty() && root[0] == '@' ? resolve_actor(root) : root_object(root);
     if (name == "get_transform" || name == "type_name" || name == "type_id" || name == "type_flags") {
-        DWORD worker = 0;
-        const auto framework = root_object("framework");
-        if (!framework || !read(framework + 0x68, worker) || worker != GetCurrentThreadId()) { output("actor transform access requires the verified update thread", error, capacity); return 1; }
         if (count != 2 || !actor || !actor_layout(actor)) { output("getter requires a current covered actor and no additional arguments", error, capacity); return 1; }
         if (name != "get_transform") return actor_methods::type(reinterpret_cast<void *>(actor), base(), false, name, emit, sink, error, capacity);
         return actor_methods::transform(reinterpret_cast<void *>(actor), base() + actor_transform_rva, emit, sink, error, capacity);
@@ -585,11 +672,9 @@ int FDKSS_CALL call_method(void *, const fdkss_value *args, std::size_t count,
         output("method requires a current character actor", error, capacity); return 1;
     }
     if (name == "set_placement")
-        return character_placement::invoke(reinterpret_cast<void *>(actor), character_placement::checked_target(base() + placement_rva),
+        return character_placement::invoke(reinterpret_cast<void *>(actor), placement_hooks::verified_target(base(),false),
             args + 2, count - 2, emit, sink, error, capacity);
     if(name=="set_native_state_byte") {
-        DWORD worker=0;const auto framework=root_object("framework");
-        if(!framework || !read(framework+0x68,worker) || worker!=GetCurrentThreadId()){output("native state editing requires the verified update thread",error,capacity);return 1;}
         const auto discard=+[](void *,const fdkss_value *)->int{return 0;};
         if(actor_methods::state_byte(reinterpret_cast<void *>(actor),base(),false,args+2,count-2,discard,nullptr,error,capacity))return 1;
         fdkss_value result{};return emit(sink,&result);
@@ -675,16 +760,17 @@ int describe(const char *kind, char *buffer, std::size_t capacity) {
     output("unknown inspection kind", buffer, capacity);
     return 1;
 }
-int set_time_scale(const char *input, char *buffer, std::size_t capacity) {
-    float value = 0;
-    const char *end = input + std::strlen(input);
-    const auto parsed = std::from_chars(input, end, value);
-    if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(value) || value < 0.25f || value > 2.0f) {
-        output("time scale must be a number between 0.25 and 2", buffer, capacity);
-        return 1;
-    }
+static int write_time_scale(float value,const double *expected,float &previous,bool &applied,
+    char *buffer,std::size_t capacity) {
     const auto framework = object(framework_rva, ".?AVFramework@fdk@@");
-    float previous = 0;
+    if(expected) {
+        DWORD worker=0;
+        if(!framework || pointer(framework)!=base()+framework_vtable_rva ||
+           !read(framework+0x68,worker) || worker!=GetCurrentThreadId()) {
+            output("conditional time scale requires the verified Framework owner",buffer,capacity);
+            return 1;
+        }
+    }
     if (!framework || !read(framework + 0x3c, previous) || !std::isfinite(previous)) {
         output("framework unavailable", buffer, capacity);
         return 1;
@@ -693,16 +779,88 @@ int set_time_scale(const char *input, char *buffer, std::size_t capacity) {
         output("framework identity changed; restart the session", buffer, capacity);
         return 1;
     }
+    applied=false;
+    if(expected) {
+        if(framework!=object(framework_rva,".?AVFramework@fdk@@") || pointer(framework)!=base()+framework_vtable_rva) {
+            output("framework identity changed; restart the session",buffer,capacity);
+            return 1;
+        }
+        if(*expected!=static_cast<double>(previous))return 0;
+    }
     if (!write_float(framework + 0x3c, value)) {
         output("could not write time scale", buffer, capacity);
         return 1;
     }
     if (!changed_scale) { changed_scale = true; changed_framework = framework; original_scale = previous; }
     last_scale = value;
+    applied=true;
+    return 0;
+}
+int set_time_scale(const char *input, char *buffer, std::size_t capacity) {
+    float value = 0, previous = 0;
+    const char *end = input + std::strlen(input);
+    const auto parsed = std::from_chars(input, end, value);
+    if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(value) || value < 0.25f || value > 2.0f) {
+        output("time scale must be a number between 0.25 and 2", buffer, capacity);
+        return 1;
+    }
+    bool applied=false;
+    if(write_time_scale(value,nullptr,previous,applied,buffer,capacity))return 1;
     char result[128]{};
     std::snprintf(result, sizeof(result), "{\"previous\":%.9g,\"value\":%.9g}",
         static_cast<double>(previous), static_cast<double>(value));
     return output(result, buffer, capacity);
+}
+static int guarded_player_placement(decltype(&character_placement::coordinate_if_current) edit,
+    const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity,
+    bool require_actor = false) {
+    DWORD worker = 0;
+    const auto framework = root_object("framework");
+    if (!framework || pointer(framework) != base()+framework_vtable_rva ||
+        !read(framework+0x68, worker) || worker != GetCurrentThreadId()) {
+        output("player coordinate editing requires the verified update thread", error, capacity);
+        return 1;
+    }
+    const auto receiver = require_actor ? character_placement::actor_argument(args,count,resolve_actor) : 0;
+    const auto actor = root_object("player");
+    if (!actor || pointer(actor) != base()+0x7eb7d0) {
+        output("current character player unavailable", error, capacity);
+        return 1;
+    }
+    if (require_actor) {
+        if (!receiver || receiver != actor) {
+            output("selected Scene Actor is no longer the current player",error,capacity);
+            return 1;
+        }
+        ++args;
+        --count;
+    }
+    return edit(reinterpret_cast<void *>(actor),
+        placement_hooks::verified_target(base(), false), args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_coordinate_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::coordinate_if_current, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_position_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::position_if_current, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_actor_position_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::position_if_current, args, count, emit, sink, error, capacity, true);
+}
+int FDKSS_CALL set_time_scale_if_current(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    double expected=0;
+    float value=0,previous=0;
+    if(!emit || !conditional_scale::arguments(args,count,expected,value)) {
+        output("expected a finite current scale and replacement between 0.25 and 2",error,capacity);
+        return 1;
+    }
+    bool applied=false;
+    if(write_time_scale(value,&expected,previous,applied,error,capacity))return 1;
+    return conditional_scale::emit_result(emit,sink,applied,previous,applied ? value : previous);
 }
 bool restore_changes() {
     if (!content_overlay::stop()) return false;

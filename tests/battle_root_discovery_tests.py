@@ -79,6 +79,73 @@ class BattleRootTests(unittest.TestCase):
             self.run_scan(image, row)
 
     @private_evidence
+    def test_sky1_original_activity_flags_and_owner_reader(self):
+        from scene_actor_spatial_originals_tests import machine
+        import unicorn.x86_const as reg
+
+        path = Path(__file__).parent / 'fixtures/sky1_battle_activity_originals.json'
+        evidence = json.loads(path.read_bytes())
+        self.assertEqual(evidence['executable_sha256'],'4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf')
+        base=evidence['preferred_image_base']
+        bodies={row['entry']: row['function'] for row in evidence['fixtures']}
+        actor=0x310000000
+        for entry,at,size,receiver,source,offset,value,width in (
+            (0xaada0,0xaae4d,7,reg.UC_X86_REG_R14,reg.UC_X86_REG_R9,0x2ce4,0x34,4),
+            (0xaada0,0xabb03,8,reg.UC_X86_REG_R14,None,0x2d24,1,1),
+            (0xad070,0xad9a0,7,reg.UC_X86_REG_RDI,reg.UC_X86_REG_R12,0x2d24,0,1),
+        ):
+            uc=machine(bytes.fromhex(bodies[entry]['code_hex']),base+entry,[])
+            uc.mem_map(actor,0x4000)
+            uc.mem_write(actor+offset,b'\xff'*(width+1))
+            uc.reg_write(receiver,actor)
+            if source is not None:uc.reg_write(source,value)
+            uc.emu_start(base+at,base+at+size,timeout=100000,count=1)
+            self.assertEqual(uc.reg_read(reg.UC_X86_REG_RIP),base+at+size)
+            self.assertEqual(bytes(uc.mem_read(actor+offset,width+1)),value.to_bytes(width,'little')+b'\xff')
+        uc=machine(bytes.fromhex(bodies[0xa0bc0]['code_hex']),base+0xa0bc0,[])
+        uc.mem_map(actor,0x4000)
+        uc.reg_write(reg.UC_X86_REG_R13,actor)
+        for value in (0,1):
+            uc.mem_write(actor+0x2d24,bytes((value,255)))
+            uc.emu_start(base+0xa10e8,base+0xa10f0,timeout=100000,count=1)
+            self.assertEqual(bool(uc.reg_read(reg.UC_X86_REG_EFLAGS)&64),value==0)
+
+    @private_evidence
+    def test_sky2_original_activity_and_raw_flag_writers(self):
+        from scene_actor_spatial_originals_tests import machine
+        import unicorn.x86_const as reg
+
+        path = Path(__file__).parent / 'fixtures/sky2_battle_activity_originals.json'
+        evidence = json.loads(path.read_bytes())
+        self.assertEqual(evidence['executable_sha256'],'d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf')
+        bodies = {row['entry']: row['function'] for row in evidence['fixtures']}
+        receiver = 0x310000000
+        for entry,at,size,receiver_register,flags_register,flags in (
+            (0xc2750,0xc28b3,7,reg.UC_X86_REG_R14,reg.UC_X86_REG_ESI,0x34),
+            (0xc2750,0xc35a5,8,reg.UC_X86_REG_R14,None,1),
+            (0xc2750,0xc4a53,8,reg.UC_X86_REG_R14,None,0),
+            (0xc2750,0xc4a65,8,reg.UC_X86_REG_R14,None,1),
+            (0xc4e30,0xc574c,7,reg.UC_X86_REG_RDI,reg.UC_X86_REG_R12,0),
+        ):
+            with self.subTest(rva=hex(at)):
+                function=bodies[entry]
+                start=evidence['preferred_image_base']+at
+                code=bytes.fromhex(function['code_hex'])
+                self.assertEqual(hashlib.sha256(code).hexdigest(),function['walk']['body_sha256'])
+                uc=machine(code,evidence['preferred_image_base']+entry,[])
+                uc.mem_map(receiver,0x4000)
+                uc.mem_write(receiver+0x2d30,b'\x02\xff')
+                uc.reg_write(receiver_register,receiver)
+                if flags_register is not None:
+                    uc.reg_write(flags_register,flags)
+                uc.emu_start(start,start+size,timeout=100000,count=1)
+                self.assertEqual(uc.reg_read(reg.UC_X86_REG_RIP),start+size)
+                if at==0xc28b3:
+                    self.assertEqual(bytes(uc.mem_read(receiver+0x2cec,4)),struct.pack('<I',flags))
+                else:
+                    self.assertEqual(bytes(uc.mem_read(receiver+0x2d30,2)),bytes((flags,255)))
+
+    @private_evidence
     def test_independent_collection_contract_fragments(self):
         rows = json.loads((Path(__file__).parent / 'fixtures/battle_collection_originals.json').read_text())
         self.assertEqual({r['game'] for r in rows}, {'sky1', 'sky2'})

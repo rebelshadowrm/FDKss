@@ -6,6 +6,8 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#include <fstream>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -25,6 +27,39 @@ int FDKSS_CALL collect(void *sink, const fdkss_value *value) {
     if (value->type == FDKSS_STRING) output.strings.emplace_back(value->string, value->string_size);
     if (value->type == FDKSS_INTEGER) output.id = value->integer;
     return 0;
+}
+void panel_owners() {
+    namespace fs=std::filesystem;
+    const auto root=fs::temp_directory_path()/("fdkss-panel-"+std::to_string(GetCurrentProcessId())+"-"+std::to_string(GetTickCount64()));
+    check(fs::create_directory(root));
+    struct Cleanup {fs::path path; ~Cleanup(){std::error_code ignored;fs::remove_all(path,ignored);}} cleanup{root};
+    for (const auto *name:{"First","Second"}) {
+        fs::create_directories(root/name/"Assets");
+        std::ofstream(root/name/"enabled.txt") << "1";
+    }
+    fdkss_runtime *runtime=nullptr;
+    check(fdkss_create(root.string().c_str(),nullptr,nullptr,&runtime)==FDKSS_OK);
+    check(fdkss_register_typed_native(runtime,"game.mod_panel",developer_overlay::mod_panel,runtime)==FDKSS_OK);
+    check(fdkss_start(runtime)==FDKSS_OK);
+    const auto selected=[&](const char *name,const char *operation) {
+        const auto source=std::string("return fdk.mod_panel('")+operation+"')";
+        char result[64]{};
+        check(fdkss_execute(runtime,name,source.c_str(),result,sizeof(result))==FDKSS_OK);
+        return std::string(result)=="true";
+    };
+    check(selected("First","open") && selected("First","selected") && !selected("Second","close"));
+    check(selected("Second","open") && !selected("First","selected") && !selected("First","close"));
+    check(selected("Second","selected") && !developer_overlay::captures_keyboard());
+    const auto script_directory=root/"Second"/"Scripts";
+    fs::create_directory(script_directory);
+    {std::ofstream(script_directory/"main.lua") << "fdk.mod_panel('open')"; }
+    check(fdkss_reload(runtime,"Second")==FDKSS_ERROR && selected("Second","selected"));
+    {std::ofstream(script_directory/"main.lua") << "-- successful replacement"; }
+    check(fdkss_reload(runtime,"Second")==FDKSS_OK && !selected("Second","selected"));
+    developer_overlay::service(runtime);
+    char status[512]{};
+    check(!developer_overlay::command(nullptr,"",status,sizeof(status)) && std::strstr(status,"\"visible\":false"));
+    check(fdkss_destroy(runtime)==FDKSS_OK);
 }
 void browser_api() {
     fdkss_value root{}; root.type = FDKSS_STRING; root.string = "player"; root.string_size = 6;
@@ -85,6 +120,14 @@ int main(int argc, char **) {
         check(*reinterpret_cast<std::uint32_t *>(image + 0x5000) == 2);
         check(!developer_overlay::command(nullptr, "", status, sizeof(status)) && std::strstr(status, "\"presents\":2"));
         check(developer_overlay::command(nullptr, "invalid", status, sizeof(status)) != 0);
+        check(developer_overlay::command(nullptr,"panel bad/name",status,sizeof(status))!=0);
+        check(!developer_overlay::command(nullptr,"panel QuartzNotebook",status,sizeof(status)) &&
+              !developer_overlay::captures_keyboard() && !developer_overlay::needs_game_snapshot());
+        check(!developer_overlay::command(nullptr,"panel_status",status,sizeof(status)) &&
+              std::strstr(status,"\"provider\":\"QuartzNotebook\""));
+        check(!developer_overlay::command(nullptr,"hide",status,sizeof(status)) &&
+              !developer_overlay::command(nullptr,"panel_status",status,sizeof(status)) && std::strstr(status,"\"provider\":\"\""));
+        panel_owners();
         browser_api();
         check(developer_overlay::stop()); check(*slot == reinterpret_cast<void *>(image + target));
         check(developer_overlay::start(sky2));

@@ -99,6 +99,44 @@ int main(){
             check(VirtualProtect(readonly,4096,PAGE_READONLY,&previous)!=0);
             check(edit(current) && !std::memcmp(readonly,fields.data(),sizeof(fields)));
             status=original_status;check(VirtualFree(readonly,0,MEM_RELEASE)!=0);
+
+            fdkss_value guarded[3]{};
+            guarded[0].type=FDKSS_STRING;guarded[0].string="cp";guarded[0].string_size=2;
+            guarded[1].type=guarded[2].type=FDKSS_INTEGER;
+            guarded[1].integer=197;guarded[2].integer=2147483647;
+            auto compare=[&](auto resolver) {
+                values.clear();
+                return player_resources::edit(image,p,setter,resolver,guarded,3,capture,&values,error,sizeof(error),
+                                              nullptr,player_resources::EditMode::compare_current);
+            };
+            fdkss_value selected_args[4]{property_args[0],guarded[0],guarded[1],guarded[2]};
+            auto selected_edit=[&](auto resolve) {
+                values.clear();
+                return resource_properties::set_actor_if_current(image,p,setter,resolve,selected_args,4,
+                    capture,&values,error,sizeof(error),nullptr);
+            };
+            check(selected_edit(resolve_reference) && values.empty() && fields==untouched);
+            selected_args[0].string="@fixture";selected_args[0].string_size=8;
+            check(!selected_edit(resolve_reference) && !values[0].boolean && fields==untouched);
+            selected_args[2].integer=198;selected_args[3].integer=199;
+            calls=0;
+            check(selected_edit([&](std::string_view ref){return ++calls==1 ? resolve_reference(ref) : std::uintptr_t{};})
+                  && values.empty() && fields==untouched);
+            check(!selected_edit(resolve_reference) && values[0].boolean && fields[7]==199);
+            selected_args[2].integer=199;selected_args[3].integer=198;
+            check(!selected_edit(resolve_reference) && values[0].boolean && fields==untouched);
+            check(!compare(current) && values.size()==4 && values[0].type==FDKSS_BOOLEAN && !values[0].boolean &&
+                  values[1].integer==198 && values[2].integer==198 && values[3].integer==200 && fields==untouched);
+            guarded[1].integer=198;
+            check(!compare(current) && values.size()==4 && values[0].boolean &&
+                  values[1].integer==198 && values[2].integer==200 && values[3].integer==200);
+            auto clamped=untouched;clamped[7]=200;check(fields==clamped);
+            guarded[1].integer=200;guarded[2].integer=198;
+            check(!compare(current) && values[0].boolean && values[1].integer==200 && values[2].integer==198 && fields==untouched);
+            guarded[1].integer=-1;check(compare(current) && values.empty() && fields==untouched);
+            guarded[1].integer=198;
+            calls=0;check(compare([&]{return ++calls==1 ? address : std::uintptr_t{0};}) && fields==untouched);
+            storage[pin_last]^=1;check(compare(current) && values.empty() && fields==untouched);storage[pin_last]^=1;
         }
         return 0;
     }catch(const std::exception &e){std::fprintf(stderr,"%s\n",e.what());return 1;}

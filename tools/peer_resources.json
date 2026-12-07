@@ -32,7 +32,7 @@
     "upstream": "https://github.com/nnguyen259/KuroTools",
     "revision": "8b568364232d6a51b03b85b7ed7723f6a1218750",
     "license": "MIT; unchanged 287 header files and notice in schemas/kurotools",
-    "integration": "Pinned explicit-game schema extensions across seven profiles; external independent table authoring comparison.",
+    "integration": "Pinned explicit-game schema extensions across seven profiles, external table authoring comparison, and the Sky2 MonsterSettingParam join to copied Scene placements.",
     "invocation": [
       "python",
       "PINNED_KUROTOOLS/tbl2json.py",
@@ -87,6 +87,14 @@
   },
   "Sora2-Details": {
     "upstream": "https://github.com/rebelshadowrm/Sora2-Details",
+      "battle_projector_lf_sha256": {
+        "live_capture_bridge.py": "b8398d7d2d646b504a93032621165fd20289611b974451ceadb49800c26307ba",
+        "match_enemy_status.py": "c29e430b6105051d25ad18988b316b2711590361ed093a2c3d9a3f0a45c50ed0",
+        "enemy_ai_skill_index.py": "7a47eccd23f0312004bf2dba50578c1cc324c46dc295abb59a226ddde9269bb5",
+        "name_table_index.py": "6015b72df8fa368a2e77ffd56c6abaeeec978f8d980e4972ee22dfa90a14b239",
+        "skill_table_index.py": "78051a62b9294fed601b8d4d46c2e2d6be893dc813175f386de5fc96434a0154",
+        "status_name_index.py": "650d7bc4408c40a9dbc603a58ef020cbb0b2c329bf3339ad7c5005c9adc5902c"
+      },
     "revision": "ce03a918b0ae81824087c7a5d7cfc95d48db5844",
     "license": "MIT; upstream LICENSE; preserve notice if incorporating source",
     "source_policy": "Prefer user local checkout and preserved raw logs; modified/untracked research and ignored traces require selected-file SHA-256 in addition to HEAD",
@@ -104,7 +112,12 @@
     "trigger": "Named combat/resource/status/action/animation research or Details consumer; consult local evidence before repeating discovery",
     "limits": "Raw traces and partial projections do not establish complete combat coverage or callable ABI/thread/lifetime contracts. Historical pointers/PIDs are not live identity. No new source incorporation or native acceptance in this registration.",
     "fork": "not created; user-owned project; no peer source patches made",
-    "planned_consumer": "Shared observation/recording/replay core; Details visualization. Preserve adapter-specific Sky semantics."
+    "planned_consumer": "Shared observation/recording/replay core; Details visualization. Preserve adapter-specific Sky semantics.",
+    "archived_effect_summary": {
+      "command": "combat_observations.py details-effects",
+      "reuse": "Invoke the existing hash-pinned projector on a sealed Sky2 recording. Consume version 2 encounter documents through an FDKss-owned report.",
+      "scope": "Projected HP setter-entry amounts, matching damage action links, and explicit unknowns. No live capture contract or peer source change."
+    }
   },
   "ED9ModManager": {
     "upstream": "https://github.com/lom2333/ED9ModManager",

@@ -44,6 +44,15 @@ int main() {
             fdkss_value args[2]{};args[0].type=args[1].type=FDKSS_STRING;args[0].string="script_group:0";args[0].string_size=14;args[1].string="implemented_count";args[1].string_size=17;
             auto capture=+[](void *out,const fdkss_value *value)->int{*static_cast<std::int64_t *>(out)=value->integer;return 0;};
             char error[256]{};std::int64_t value=-1;check(!command_objects::get(image,second,args,2,capture,&value,error,sizeof(error)) && value==2);
+            args[1].string="command_ids";args[1].string_size=11;
+            auto copy_ids=+[](void *out,const fdkss_value *v)->int {
+                if(v->type!=FDKSS_STRING)return 1;
+                static_cast<std::string *>(out)->assign(v->string,v->string_size);return 0;
+            };
+            std::string ids;
+            check(!command_objects::get(image,second,args,2,copy_ids,&ids,error,sizeof(error)) && ids==std::string("\0\2",2));
+            put(object+8,std::uintptr_t{0});put(object+8+2*24,std::uintptr_t{0});
+            check(!command_objects::get(image,second,args,2,copy_ids,&ids,error,sizeof(error)) && ids.empty());
             args[1].string="write";args[1].string_size=5;check(command_objects::get(image,second,args,2,capture,&value,error,sizeof(error))!=0);
         }
         VirtualFree(memory,0,MEM_RELEASE);std::cout<<"Command object checks passed\n";

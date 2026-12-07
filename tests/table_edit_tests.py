@@ -6,11 +6,19 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from table_edit import edit
-from table_inspect_tests import table,schemas
-from table_inspect import decode
+from table_inspect_tests import arena_stage_table, table, schemas
+from table_inspect import decode, load_game_schemas
 
 
 class TableEditTests(unittest.TestCase):
+    def test_proud_arena_stage_schema_refuses_generic_edits(self):
+        raw = arena_stage_table()
+        selected, pin = load_game_schemas('ysxpn', arena_stage=True)
+        op = {'directory_index': 0, 'record_index': 0, 'field': 'stage_key', 'value': 3}
+        document = {'input_sha256': hashlib.sha256(raw).hexdigest(), 'edits': [op]}
+        with self.assertRaisesRegex(ValueError, 'Selected table schema is read-only'):
+            edit(raw, selected, 'ysxpn', pin, document)
+
     def test_scalar_string_and_array_edits_preserve_original_tail(self):
         fields={'id':'u32','text':'ptr_str_utf8','values':'arr_u16'}
         record=struct.pack('<IQ QI',7,112,116,2)

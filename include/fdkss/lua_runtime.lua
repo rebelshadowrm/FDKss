@@ -1,0 +1,122 @@
+---@meta
+
+---@alias FDKScalar nil|boolean|integer|number|string
+---@alias FDKScalarType "nil"|"boolean"|"integer"|"number"|"string"
+---@class FDKBindingSignature
+---@field parameters FDKScalarType[]
+---@field returns FDKScalarType[]
+---@class FDKModSnapshot
+---@field bytes string Copied publication bytes.
+---@field revision integer Publication revision within this provider instance.
+---@field instance integer Loaded provider identity.
+---@class FDKScriptParameter
+---@field index integer Zero-based argument index.
+---@field raw_metadata integer
+---@field by_reference boolean
+---@field raw_default? integer
+---@class FDKScriptParameters
+---@field name string
+---@field index integer
+---@field required_count integer
+---@field parameters FDKScriptParameter[]
+---@class FDKFunctionPage
+---@field total integer
+---@field next_index? integer
+---@field entries {index:integer,name:string,input_count:integer,required_count:integer}[]
+---@class FDKCombatObservationCapabilities
+---@field activity? 'battle_activity'|'turn_battle'|'wave_battle' Registered source for the activity stream.
+---@field resources? 'player_resources'|'player_health'|'controlled_party_member' Registered source for the resources stream.
+---@field party_resources? 'party_member' Registered source for explicit Nordics party member HP.
+---@field resource_changes? 'status.resource_change' Registered source for post-setter callbacks.
+---@field resource_target_status? 'roster_status_word' Copied status word available for unique callback-local targets.
+---@field action_attribution false
+---@class FDKCombatActivityObservation
+---@field kind 'activity'
+---@field basis 'battle_activity'|'turn_battle'|'wave_battle'
+---@field sequence integer Delivery order within this subscription.
+---@field state 'active'|'inactive'|'unavailable'|'interrupted'
+---@field window_id? integer Subscription-local window. Included on its closing row.
+---@field boundary? 'observed_start'|'initially_active'|'observed_end'|'lost'
+---@field roster_count? integer Sky sample only.
+---@field raw_flags? integer Active Sky sample only.
+---@class FDKCombatResourceValue
+---@field current number
+---@field maximum number
+---@field delta? number Net change from the previous sample in this scope.
+---@class FDKCombatResourceObservation
+---@field kind 'resources'
+---@field basis 'player_resources'|'player_health'|'controlled_party_member'
+---@field sequence integer Delivery order within this subscription.
+---@field state 'present'|'unavailable'|'transition'|'read_failed'|'interrupted'
+---@field subject? 'selected_character'
+---@field scope? integer Subscription-local continuity scope.
+---@field party_id? integer Nordics party ID.
+---@field values? {hp:FDKCombatResourceValue,ep:FDKCombatResourceValue?,cp:FDKCombatResourceValue?}
+---@class FDKCombatPartyResourceObservation
+---@field kind 'party_resources'
+---@field basis 'party_member'
+---@field sequence integer Delivery order within this subscription.
+---@field state 'present'|'unavailable'|'interrupted'
+---@field party_id 1|2 Requested game party ID, present on every row.
+---@field subject? 'party_member' Present rows only.
+---@field controlled? boolean Present rows report whether this member is selected.
+---@field scope? integer Subscription-local member and Scene continuity scope.
+---@field values? {hp:FDKCombatResourceValue}
+---@class FDKCombatResourceTarget
+---@field state 'unique'|'unlisted'|'ambiguous'|'absent'|'unavailable'
+---@field roster_count? integer
+---@field matches? integer
+---@field index? integer Zero-based slot in this callback's roster copy.
+---@field status_word? integer Raw unsigned word for an opt-in unique target in this callback.
+---@class FDKCombatResourceChange
+---@field kind 'resource_change'
+---@field basis 'status.resource_change'
+---@field sequence integer Delivery order within this subscription.
+---@field resource 'hp'|'ep'|'cp'
+---@field operation 'set'|'add'
+---@field request integer
+---@field state 'copied'|'unavailable'
+---@field before integer
+---@field maximum integer
+---@field after? integer
+---@field after_maximum? integer
+---@field delta? integer Observed after minus before.
+---@field copy_error? string
+---@field target FDKCombatResourceTarget
+
+---@class FDKLuaRuntime
+---@field mod_name string Name of the calling mod.
+---@field version string FDKss runtime version.
+---@field json_null userdata JSON null sentinel.
+---@field on fun(event:string, callback:function):integer Subscribe to an event. Update receives elapsed engine seconds.
+---@field off fun(token:integer):boolean Remove an event subscription.
+---@field log fun(message:string) Write to the mod log.
+---@field call fun(name:string, input?:string):string Call an available string binding.
+---@field invoke fun(name:string, ...:FDKScalar):...:FDKScalar Call an available typed binding and receive its scalar results.
+---@field binding_kind fun(name:string):"string"|"typed"|nil Find an exact binding visible to the calling mod.
+---@field bindings fun(prefix?:string):table<string,"string"|"typed"> Copy names and kinds, optionally filtered by literal prefix.
+---@field binding_signature fun(name:string):FDKBindingSignature|nil Copy an available fixed signature.
+---@field bind_key fun(key:integer, callback:fun(key:integer, modifiers:integer), modifiers?:integer):integer Observe a Windows virtual key. Shift=1, Ctrl=2, Alt=4.
+---@field unbind_key fun(token:integer):boolean Remove a key subscription.
+---@field delay fun(seconds:number, callback:function, ...:any):integer Run once on an owner update.
+---@field every fun(seconds:number, callback:function, ...:any):integer Repeat on owner updates.
+---@field cancel_timer fun(token:integer):boolean Cancel a timer created by delay, every or a sampling helper.
+---@field combat_observation_capabilities fun():FDKCombatObservationCapabilities Discover registered observation sources.
+---@field observe_combat fun(stream:'activity'|'resources'|'party_resources', seconds:number, callback:fun(row:FDKCombatActivityObservation|FDKCombatResourceObservation|FDKCombatPartyResourceObservation), party_id?:1|2):integer?, 'unsupported'? Supply party_id for party_resources. Cancel with fdk.cancel_timer.
+---@field on_combat_resource_change fun(callback:fun(row:FDKCombatResourceChange), with_target_status?:boolean):integer?, 'unsupported'? Unsubscribe with fdk.off.
+---@field save_new_data fun(filename:string, bytes:string):boolean Create a mod-owned file up to 64 KiB. False when the filename is taken.
+---@field read_data fun(filename:string):string|nil Read a mod-owned file up to 64 KiB. Nil if absent.
+---@field list_data fun():string[] Portable files in this mod's Data directory, in bytewise order.
+---@field decode_json fun(bytes:string):any Decode bounded UTF-8 JSON. Compare null with fdk.json_null.
+---@field encode_json fun(value:any):string Encode up to 64 KiB of UTF-8 JSON with ordered object keys.
+---@field json_array fun():table A new table that encodes as an array even when empty.
+---@field publish_mod_snapshot fun(channel:string, version:integer, bytes:string|nil):integer|boolean Publish a copied value or withdraw a matching version.
+---@field read_mod_snapshot fun(provider:string, channel:string, version:integer):string?, integer?, integer? Latest bytes, revision and provider instance.
+---@field observe_mod_snapshot fun(provider:string, channel:string, version:integer, seconds:number, callback:fun(current:FDKModSnapshot?, previous:FDKModSnapshot?, initial:boolean)):integer Observe latest revisions and absence. Cancel with fdk.cancel_timer.
+---@field send_mod_event fun(channel:string, version:integer, bytes:string):integer?, string? Publisher sequence, or nil and a reason when the queue is full.
+---@field on_mod_event fun(provider:string, channel:string, version:integer, callback:fun(bytes:string, sequence:integer, publisher_instance:integer)):integer Subscribe to future deliveries. Remove with fdk.off.
+---@field compiled_functions fun(bytes:string, offset:integer, limit:integer):FDKFunctionPage Copy a page of declarations from an authored compiled program.
+---@field compiled_parameters_at fun(bytes:string, index:integer):FDKScriptParameters|nil Copy a function's parameter and default words from an authored compiled program.
+
+---@type FDKLuaRuntime
+fdk = fdk or {}

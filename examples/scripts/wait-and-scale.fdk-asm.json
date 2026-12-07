@@ -1,0 +1,21 @@
+{
+  "format": "fdk-asm-1",
+  "functions": [
+    {
+      "name": "WaitAndScale",
+      "inputs": 1,
+      "defaults": [14],
+      "code": [
+        ["save", 1],
+        ["wait", 0.15],
+        ["load", 1],
+        ["push", 3],
+        ["multiply"],
+        ["push", 5],
+        ["add"],
+        ["save", 0],
+        ["return"]
+      ]
+    }
+  ]
+}

@@ -15,8 +15,35 @@
 
 namespace content_overlay {
 namespace {
-using Files = std::unordered_map<std::string, std::string>;
-std::atomic<std::shared_ptr<const Files>> files;
+struct Asset { std::size_t layer; std::string destination; };
+struct Index {
+    std::vector<std::string> layers;
+    std::unordered_map<std::string, std::vector<Asset>> paths;
+};
+struct Selection {
+    std::shared_ptr<const Index> index;
+    std::vector<bool> active;
+    std::vector<Exclusions> exclusions;
+    std::size_t count = 0;
+
+    const Asset *winner(const std::string &key, const std::vector<Asset> &candidates) const {
+        for (auto it = candidates.rbegin(); it != candidates.rend(); ++it) {
+            const auto &keys = exclusions[it->layer].keys;
+            if (active[it->layer] && !std::binary_search(keys.begin(), keys.end(), key)) return &*it;
+        }
+        return nullptr;
+    }
+    const Asset *find(const std::string &key) const {
+        const auto entry = index->paths.find(key);
+        return entry == index->paths.end() ? nullptr : winner(key, entry->second);
+    }
+};
+std::atomic<std::shared_ptr<const Selection>> files;
+void publish(std::shared_ptr<Selection> selection) {
+    selection->count = std::count_if(selection->index->paths.begin(), selection->index->paths.end(),
+        [&](const auto &entry) { return selection->winner(entry.first, entry.second) != nullptr; });
+    files.store(std::move(selection), std::memory_order_release);
+}
 std::atomic<bool> enabled{false};
 std::atomic<std::uint64_t> opens{0}, redirects{0};
 Open original = nullptr;
@@ -71,9 +98,9 @@ int __fastcall open(void *stream, const char *path, std::uint32_t mode, std::uin
     const auto snapshot = files.load(std::memory_order_acquire);
     const std::string *replacement = nullptr;
     try {
-        if (snapshot && path && length < text.size() - 1 && (mode == 0 || mode == 2) && !(flags & 4)) {
+        if (snapshot && path && !path[length] && (mode == 0 || mode == 2) && !(flags & 4)) {
             if (auto key = normalize(std::string_view(text.data(), length))) {
-                if (const auto found = snapshot->find(*key); found != snapshot->end()) replacement = &found->second;
+                if (const auto *asset = snapshot->find(*key)) replacement = &asset->destination;
             }
         }
     } catch (...) { replacement = nullptr; } // Allocation failure preserves the original engine request.
@@ -90,9 +117,27 @@ int __fastcall open(void *stream, const char *path, std::uint32_t mode, std::uin
     return result;
 }
 }
-bool refresh(const std::filesystem::path &mods) {
+std::vector<std::string> parse_exclusions(std::string_view bytes) {
+    std::vector<std::string> keys;
+    if (bytes.empty() || bytes.size() > 64 * 512 - 1) return {};
+    for (;;) {
+        const auto end = bytes.find('\n');
+        auto key = normalize(bytes.substr(0, end));
+        if (!key || keys.size() == 64) return {};
+        keys.push_back(std::move(*key));
+        if (end == bytes.npos) break;
+        bytes.remove_prefix(end + 1);
+    }
+    std::sort(keys.begin(), keys.end());
+    if (std::adjacent_find(keys.begin(), keys.end()) != keys.end()) return {};
+    return keys;
+}
+bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void *context,
+             LayerExclusions layer_exclusions) {
     try {
-        auto candidate = std::make_shared<Files>();
+        auto candidate = std::make_shared<Index>();
+        auto selection = std::make_shared<Selection>();
+        std::size_t indexed_files = 0;
         std::vector<std::filesystem::path> roots;
         for (const auto &entry : std::filesystem::directory_iterator(mods)) {
             if (entry.is_directory() && std::filesystem::is_regular_file(entry.path() / "enabled.txt") &&
@@ -100,10 +145,19 @@ bool refresh(const std::filesystem::path &mods) {
         }
         std::sort(roots.begin(), roots.end());
         for (const auto &root : roots) {
+            const auto layer = candidate->layers.size();
+            const auto name = utf8(root.filename());
             const auto assets = std::filesystem::canonical(root / "Assets");
             for (const auto &entry : std::filesystem::recursive_directory_iterator(assets)) {
                 if (!entry.is_regular_file()) continue;
-                if (candidate->size() >= 65536) throw std::runtime_error("content overlay exceeds 65536 files");
+                if (++indexed_files > 65536) throw std::runtime_error("content overlay exceeds 65536 files");
+                if (candidate->layers.size() == layer) {
+                    candidate->layers.push_back(name);
+                    selection->active.push_back(!layer_enabled || layer_enabled(name.c_str(), context));
+                    Exclusions rules;
+                    if (layer_exclusions) layer_exclusions(name.c_str(), {}, rules, context);
+                    selection->exclusions.push_back(std::move(rules));
+                }
                 const auto key = normalize(utf8(entry.path().lexically_relative(assets)));
                 if (!key) throw std::runtime_error("asset keys must be printable ASCII relative paths without dot components");
                 const auto absolute = std::filesystem::canonical(entry.path());
@@ -111,12 +165,40 @@ bool refresh(const std::filesystem::path &mods) {
                 if (relative.empty() || *relative.begin() == L"..") throw std::runtime_error("asset resolves outside its mod Assets directory");
                 const auto destination = utf8(absolute);
                 if (destination.size() >= 512) throw std::runtime_error("asset absolute path exceeds FDK's 511-byte path limit");
-                (*candidate)[*key] = destination;
+                auto &entries = candidate->paths[*key];
+                entries.push_back({layer, destination});
             }
         }
-        files.store(std::move(candidate), std::memory_order_release);
+        selection->index = std::move(candidate);
+        publish(std::move(selection));
         failure(""); return true;
     } catch (const std::exception &exception) { failure(exception.what()); return false; }
+}
+void select_layers(LayerEnabled layer_enabled, void *context, LayerExclusions layer_exclusions) {
+    const auto current = files.load(std::memory_order_acquire);
+    if (!current || !layer_enabled || !enabled.load(std::memory_order_acquire)) return;
+    std::shared_ptr<Selection> next;
+    for (std::size_t i = 0; i < current->active.size(); ++i) {
+        const auto *name = current->index->layers[i].c_str();
+        const bool active = layer_enabled(name, context);
+        Exclusions rules;
+        const bool changed = layer_exclusions && layer_exclusions(name, current->exclusions[i], rules, context);
+        if (!changed && active == current->active[i]) continue;
+        if (!next) next = std::make_shared<Selection>(*current);
+        next->active[i] = active;
+        if (changed) next->exclusions[i] = std::move(rules);
+    }
+    if (next) publish(std::move(next));
+}
+bool provider(std::string_view path, std::string &name) {
+    const auto key = normalize(path);
+    if (!key || !enabled.load(std::memory_order_acquire)) return false;
+    name.clear();
+    const auto current = files.load(std::memory_order_acquire);
+    if (current) {
+        if (const auto *asset = current->find(*key)) name = current->index->layers[asset->layer];
+    }
+    return true;
 }
 bool start(void *address, const std::filesystem::path &mods) {
     if (attempted || !address) return false;
@@ -143,7 +225,7 @@ bool stop() {
 Status status() {
     const auto snapshot = files.load(std::memory_order_acquire);
     std::lock_guard guard(diagnostics);
-    return {enabled.load(), snapshot ? snapshot->size() : 0, opens.load(), redirects.load(), dropped};
+    return {enabled.load(), snapshot ? snapshot->count : 0, opens.load(), redirects.load(), dropped};
 }
 std::vector<Request> drain(std::size_t limit) {
     std::lock_guard guard(diagnostics);

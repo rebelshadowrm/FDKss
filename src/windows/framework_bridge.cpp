@@ -114,4 +114,33 @@ bool stop() {
     return body(false);
 }
 bool active() { return enabled.load(std::memory_order_acquire); }
+bool owns_dispatch(std::uintptr_t image_base,std::uint32_t frame_rva) {
+    return dispatching && active() && image_base==binding.image_base && frame_rva==binding.frame_rva && body(true);
+}
+bool owns_frame_trampoline(std::uintptr_t image_base, std::uint32_t frame_rva) {
+    if (!owns_dispatch(image_base,frame_rva)) return false;
+
+    // The pinned MinHook x64 path emits a copy, an absolute continuation and
+    // then a relay. This proof accepts only an unchanged five-byte prefix.
+    constexpr std::array<unsigned char, 6> absolute_jump{0xff, 0x25, 0, 0, 0, 0};
+    constexpr std::size_t jump_size = absolute_jump.size() + sizeof(std::uintptr_t);
+    static_assert(sizeof(std::uintptr_t) == 8 && jump_size == 14);
+    const auto trampoline = reinterpret_cast<std::uintptr_t>(original.load(std::memory_order_acquire));
+    if (!trampoline || trampoline > std::numeric_limits<std::uintptr_t>::max() - patch.size() - 2 * jump_size) return false;
+    const auto continuation = image_base + frame_rva + patch.size();
+    const auto relay = trampoline + patch.size() + jump_size;
+    if (continuation > INT64_MAX || relay > INT64_MAX) return false;
+    std::int32_t displacement = 0;
+    std::memcpy(&displacement, patch.data() + 1, sizeof(displacement));
+    if (static_cast<std::int64_t>(relay) - static_cast<std::int64_t>(continuation) != displacement) return false;
+
+    std::array<unsigned char, 5 + 2 * jump_size> bytes{};
+    if (!read(trampoline, bytes) || std::memcmp(bytes.data(), expected.data(), patch.size())) return false;
+    const auto matches_jump = [&](std::size_t offset, std::uintptr_t address) {
+        return !std::memcmp(bytes.data() + offset, absolute_jump.data(), absolute_jump.size()) &&
+               !std::memcmp(bytes.data() + offset + absolute_jump.size(), &address, sizeof(address));
+    };
+    return matches_jump(patch.size(), continuation) &&
+           matches_jump(patch.size() + jump_size, reinterpret_cast<std::uintptr_t>(&frame));
+}
 }

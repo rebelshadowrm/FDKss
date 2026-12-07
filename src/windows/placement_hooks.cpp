@@ -107,8 +107,15 @@ bool stop() {
     return true; // Retain the trampoline for chained callers; DLL remains pinned.
 }
 bool active(){return enabled.load(std::memory_order_acquire);}
-Setter original_for(std::uintptr_t address) {
+static Setter original_for(std::uintptr_t address) {
     return active() && profile && address==image+profile->handler && owned() && body(address,profile->code,patch.size()) ? original : nullptr;
+}
+Setter verified_target(std::uintptr_t base,bool second) {
+    if (!base) return nullptr;
+    const auto &candidate = second ? sky2 : sky1;
+    const auto address = base+candidate.handler;
+    if (auto target = original_for(address)) return target;
+    return executable(address) && body(address,candidate.code) ? reinterpret_cast<Setter>(address) : nullptr;
 }
 int FDKSS_CALL info(void *,const fdkss_value *,std::size_t argc,fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
     if(argc)return fail("placement hook info expects no arguments",error,size);

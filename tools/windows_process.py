@@ -118,11 +118,22 @@ class Process:
         except (OSError, ValueError):
             return None
 
+    def _region(self, address):
+        region = Region()
+        if not kernel.VirtualQueryEx(self.handle, address, C.byref(region), C.sizeof(region)):
+            return None
+        return region
+
+    def in_executable_image(self, address, image_base):
+        region = self._region(address)
+        return (region is not None and region.state == 0x1000 and region.kind == 0x1000000 and
+                region.allocation_base == image_base and not (region.protect & 0x101) and bool(region.protect & 0xf0))
+
     def regions(self, private_only=True):
         address = 0
         while address < 0x7FFFFFFF0000:
-            region = Region()
-            if not kernel.VirtualQueryEx(self.handle, address, C.byref(region), C.sizeof(region)):
+            region = self._region(address)
+            if region is None:
                 break
             base = region.base or 0
             if region.size == 0:

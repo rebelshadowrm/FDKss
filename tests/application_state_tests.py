@@ -5,6 +5,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from publication_fixtures import private_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,21 @@ from run_sky2_integration import inventory
 
 
 class ApplicationStateTests(unittest.TestCase):
+    def test_reusable_process_copy_preserves_each_own_layout_and_identity_guard(self):
+        import struct
+        from application_state import capture_from,PROFILES
+        from types import SimpleNamespace
+        for exe,(sha,root,storage,table) in PROFILES.items():
+            base=0x140000000;pointers={base+root:base+storage,base+storage:base+table}
+            indexed=exe in ('kuro.exe','kuro2.exe','kyoto_xanadu.exe','kai.exe')
+            count,state,kind={'kuro.exe':(0x178,0x18c,'<I'),'kuro2.exe':(0x168,0x17c,'<I'),
+                              'kyoto_xanadu.exe':(0x248,0x25c,'<I'),'kai.exe':(0x1b8,0x1d4,'<I')}.get(exe,(0x470,0x478,'<Q'))
+            raw={base+storage+count:struct.pack(kind,0 if indexed else 1),base+storage+state:struct.pack('<i',1)}
+            process=SimpleNamespace(base=base,pointer=lambda at:pointers[at],read=lambda at,n:raw[at][:n]);profile=dict(executable=exe,sha256=sha)
+            value=capture_from(process,profile);self.assertEqual(value['snapshot'],dict(state_id=1));self.assertIs(value['atomic'],False)
+            pointers[base+storage]+=8
+            with self.assertRaises(ValueError):capture_from(process,profile)
+
     def test_viewport_transition_unavailable_and_bounds(self):
         self.assertEqual(decode_viewport((1920,800),(0,140),(1920,800),(0,140)),dict(x=0,y=140,width=1920,height=800))
         self.assertIsNone(decode_viewport((0,0),(0,0),(0,0),(0,0)))
@@ -85,6 +101,30 @@ class ApplicationStateTests(unittest.TestCase):
             output = Path(directory)/'evidence'; output.mkdir()
             isolation = SaveIsolation(root, output)
             root.rename(isolation.original); isolation.moved_original = True
+            self.assertTrue(isolation.restore()['originals_restored'])
+            self.assertEqual((root/'save').read_bytes(), b'original')
+
+    def test_isolation_retries_windows_sharing_delay_on_staged_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)/'saves'; root.mkdir(); (root/'save').write_bytes(b'original')
+            output = Path(directory)/'evidence'; output.mkdir()
+            isolation = SaveIsolation(root, output)
+            change = Path.rename
+            attempts = []
+
+            def rename(source, destination):
+                if source == isolation.copy:
+                    attempts.append(destination)
+                    if len(attempts) == 1:
+                        error = PermissionError('Temporary Windows sharing delay')
+                        error.winerror = 5
+                        raise error
+                return change(source, destination)
+
+            with patch.object(Path, 'rename', rename), patch('game_test_saves.time.sleep') as sleep:
+                isolation.activate()
+            self.assertEqual(attempts, [root, root])
+            sleep.assert_called_once()
             self.assertTrue(isolation.restore()['originals_restored'])
             self.assertEqual((root/'save').read_bytes(), b'original')
 

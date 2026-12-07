@@ -32,34 +32,44 @@ def decode(count, raw_id, after, indexed=False, slots=None, positions=4):
     return dict(state_id=raw_id)
 
 
-def capture(pid, profile):
+def profile_check(profile):
     binding = PROFILES.get(profile['executable'])
     if binding is None or profile['sha256'] != binding[0]:
         raise ValueError('No independently verified application-state profile')
+    return binding
+
+
+def capture_from(process, profile):
+    binding = profile_check(profile)
     _, root_rva, storage_rva, table_rva = binding
     indexed = profile['executable'] in ('kuro.exe', 'kuro2.exe', 'kyoto_xanadu.exe', 'kai.exe')
     second = profile['executable'] == 'kuro2.exe'
     kyoto = profile['executable'] == 'kyoto_xanadu.exe'
     horizon = profile['executable'] == 'kai.exe'
+    base = process.base
+    root = process.pointer(base + root_rva)
+    if root != base + storage_rva or process.pointer(root) != base + table_rva:
+        raise ValueError('Independent static application identity differs')
+    count_offset, state_offset, format = (0x178, 0x18c, '<I') if indexed else (0x470, 0x478, '<Q')
+    if second: count_offset, state_offset = 0x168, 0x17c
+    if kyoto: count_offset, state_offset = 0x248, 0x25c
+    if horizon: count_offset, state_offset = 0x1b8, 0x1d4
+    count = struct.unpack(format, process.read(root + count_offset, struct.calcsize(format)))[0]
+    raw_id = struct.unpack('<i', process.read(root + state_offset, 4))[0]
+    after = struct.unpack(format, process.read(root + count_offset, struct.calcsize(format)))[0]
+    if process.pointer(base + root_rva) != root:
+        raise ValueError('Independent application root changed')
+    result = dict(snapshot=decode(count, raw_id, after, indexed, 6 if second or kyoto or horizon else None, 16 if kyoto else 4), raw_id=raw_id,
+                  storage_kind='indexed-tracked' if indexed else 'deque', application_address=hex(root), atomic=False)
+    result['stack_position' if indexed else 'stack_count'] = count
+    return result
+
+
+def capture(pid, profile):
+    profile_check(profile)
     from game_live_backend import ProfileProcess
     with ProfileProcess(pid, profile) as process:
-        base = process.base
-        root = process.pointer(base + root_rva)
-        if root != base + storage_rva or process.pointer(root) != base + table_rva:
-            raise ValueError('Independent static application identity differs')
-        count_offset, state_offset, format = (0x178, 0x18c, '<I') if indexed else (0x470, 0x478, '<Q')
-        if second: count_offset, state_offset = 0x168, 0x17c
-        if kyoto: count_offset, state_offset = 0x248, 0x25c
-        if horizon: count_offset, state_offset = 0x1b8, 0x1d4
-        count = struct.unpack(format, process.read(root + count_offset, struct.calcsize(format)))[0]
-        raw_id = struct.unpack('<i', process.read(root + state_offset, 4))[0]
-        after = struct.unpack(format, process.read(root + count_offset, struct.calcsize(format)))[0]
-        if process.pointer(base + root_rva) != root:
-            raise ValueError('Independent application root changed')
-        result = dict(snapshot=decode(count, raw_id, after, indexed, 6 if second or kyoto or horizon else None, 16 if kyoto else 4), raw_id=raw_id,
-                      storage_kind='indexed-tracked' if indexed else 'deque', application_address=hex(root), atomic=False)
-        result['stack_position' if indexed else 'stack_count'] = count
-        return result
+        return capture_from(process, profile)
 
 
 def compare(before, api, after):

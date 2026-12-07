@@ -13,6 +13,7 @@ namespace player_resources {
 struct Profile { std::uintptr_t table, link, getter; std::string_view code; };
 struct SetterProfile { std::uintptr_t entry; std::string_view code; };
 using Setter=void (__fastcall *)(void *,std::uint32_t,std::int32_t);
+enum class EditMode { unconditional, compare_current };
 // Full getter dispatch and tables, independently checked against both originals.
 #include "player_resources_profiles.inc"
 #include "resource_setter_profiles.inc"
@@ -69,11 +70,16 @@ inline bool writable(std::uintptr_t address,std::size_t size) {
 }
 template<class Resolve> int edit(std::uintptr_t image,const Profile &p,const SetterProfile &setter,Resolve resolve,
     const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t capacity,
-    Setter (*checked_target)(std::uintptr_t,const SetterProfile &)=nullptr) {
+    Setter (*checked_target)(std::uintptr_t,const SetterProfile &)=nullptr,EditMode mode=EditMode::unconditional) {
     const auto fail=[&](const char *message){std::snprintf(error,capacity,"%s",message);return 1;};
-    if(count!=2 || !args || !emit || args[0].type!=FDKSS_STRING || args[1].type!=FDKSS_INTEGER ||
-        args[1].integer<std::numeric_limits<std::int32_t>::min() || args[1].integer>std::numeric_limits<std::int32_t>::max())
+    const bool conditional=mode==EditMode::compare_current;
+    if(!args || !emit || count!=(conditional ? 3u : 2u) || args[0].type!=FDKSS_STRING || !args[0].string ||
+        args[count-1].type!=FDKSS_INTEGER || args[count-1].integer<std::numeric_limits<std::int32_t>::min() ||
+        args[count-1].integer>std::numeric_limits<std::int32_t>::max())
         return fail("set_player_resource expects hp/ep/cp and a signed 32-bit integer");
+    if(conditional && (args[1].type!=FDKSS_INTEGER || args[1].integer<0 ||
+                       args[1].integer>std::numeric_limits<std::int32_t>::max()))
+        return fail("expected current resource must be a nonnegative signed 32-bit integer");
     const std::string_view name(args[0].string,args[0].string_size);
     const std::uint32_t selector=name=="hp" ? 7u : name=="ep" ? 9u : name=="cp" ? 11u : 0u;
     if(!selector)return fail("unknown player resource; expected hp/ep/cp");
@@ -104,16 +110,28 @@ template<class Resolve> int edit(std::uintptr_t image,const Profile &p,const Set
     };
     if(!stable() || !read(status,again.data(),sizeof(again)) || again!=before)
         return fail("player resources changed before editing");
-    const auto requested=static_cast<std::int32_t>(args[1].integer);
+    const auto previous=static_cast<std::int32_t>(before[index]);
+    const auto requested=static_cast<std::int32_t>(args[count-1].integer);
     const auto maximum=static_cast<std::int32_t>(before[index+1]);
     const auto expected=requested<0 ? 0 : requested>maximum ? maximum : requested;
+    const auto result=[&](bool applied,std::int32_t current) {
+        fdkss_value value{};
+        if(conditional) {
+            value.type=FDKSS_BOOLEAN;value.boolean=applied;if(emit(sink,&value))return 1;
+            value.type=FDKSS_INTEGER;value.integer=previous;if(emit(sink,&value))return 1;
+            value.integer=current;if(emit(sink,&value))return 1;
+        }
+        value.type=FDKSS_INTEGER;
+        value.integer=conditional ? maximum : current;
+        return emit(sink,&value);
+    };
+    if(conditional && args[1].integer!=previous)return result(false,previous);
     // Only selectors 7/9/11 are permitted. Their pinned paths use RCX status,
     // EDX selector, R8D signed request; they clamp and write exactly one field.
     invoke(reinterpret_cast<void *>(status),selector,requested);
     before[index]=static_cast<std::uint32_t>(expected);
     if(!stable() || !read(status,again.data(),sizeof(again)) || again!=before)
         return fail("native resource setter result or surrounding fields changed unexpectedly");
-    fdkss_value value{};value.type=FDKSS_INTEGER;value.integer=expected;
-    return emit(sink,&value);
+    return result(true,expected);
 }
 }

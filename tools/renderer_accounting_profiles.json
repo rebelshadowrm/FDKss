@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "profiles": {
+    "daybreak1": {
+      "executable": "kuro.exe",
+      "sha256": "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a",
+      "root_rva": "0x90ee08",
+      "primary_table_rva": "0x7e0af8",
+      "counter_offset": "0xea780",
+      "renderer_bytes": 1044600,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x3f3df0",
+          "bytes": 2847,
+          "sha256": "484df163544be134c4b7c0d44224ea247af2e9ae64a5071d27356c70882c8650"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x400770",
+          "bytes": 436,
+          "sha256": "be0b152358886e83e370da95ae98c9f0f2acfd4696d36f7962a9d5ed69931875"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x4603d0",
+          "bytes": 572,
+          "sha256": "8f7b1ad21636d9ba51e78430bf09a99a82b59cb0da0e7d03000a50a77b0175f8"
+        }
+      ],
+      "image_bytes": 10018816
+    },
+    "daybreak2": {
+      "executable": "kuro2.exe",
+      "sha256": "2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27",
+      "root_rva": "0xa7ec08",
+      "primary_table_rva": "0x943678",
+      "counter_offset": "0xea7a8",
+      "renderer_bytes": 1044648,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x57b1d0",
+          "bytes": 2919,
+          "sha256": "a2365339692a61fd0e4111682471cf85ed8ecb32266e138b09c6ab25947a0bcb"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x5892d0",
+          "bytes": 435,
+          "sha256": "56a311463cfae1b5beb1a2f968e4ada97a7982c0b7e72c6aa05a4aff1ce448fc"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x5f5dd0",
+          "bytes": 576,
+          "sha256": "fda6f183d0f3acf3be3e2c3c6b5c67b583c4faa6b96588a85f8539c1a226a3f0"
+        }
+      ],
+      "image_bytes": 11591680
+    },
+    "horizon": {
+      "executable": "kai.exe",
+      "sha256": "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b",
+      "root_rva": "0xd61450",
+      "primary_table_rva": "0xb74408",
+      "counter_offset": "0x2bf3a8",
+      "renderer_bytes": 2964656,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x62efe0",
+          "bytes": 1189,
+          "sha256": "893ddfc718195c6283ded5f5a4e761f8a38a166edfffc209ead3767b06176b5e"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x67dc10",
+          "bytes": 402,
+          "sha256": "26da997b1a0473c074563e3f308df3e94d4b923193caf63572907155ead1c1b2"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x732280",
+          "bytes": 677,
+          "sha256": "54a71dafbd16eaac3e1370459f3b0e88220fc6a1eb3e5d48de81bc76d4e93cc9"
+        },
+        {
+          "role": "derived-constructor",
+          "rva": "0x72f050",
+          "bytes": 244,
+          "sha256": "0031904ca271c8125f70d1aa439a7087276668c91f2ae22c6cae6d320075e096"
+        },
+        {
+          "role": "counter-selector",
+          "rva": "0x67ffe0",
+          "bytes": 50,
+          "sha256": "e364cfe349f88a04dfe9e04e692cae75b50f2c9d9fb82a4dc9c058c73a910eb2"
+        },
+        {
+          "role": "counter-copy",
+          "rva": "0x67f110",
+          "bytes": 36,
+          "sha256": "31edc23568bbb60555bea1576f06dcb6dad9c2ee6a8206a71cc70da079b44c74"
+        }
+      ],
+      "image_bytes": 15142912
+    },
+    "kyoto": {
+      "executable": "kyoto_xanadu.exe",
+      "sha256": "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610",
+      "root_rva": "0xb6dd88",
+      "primary_table_rva": "0xa3f108",
+      "counter_offset": "0x358",
+      "renderer_bytes": 83192,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x4eb070",
+          "bytes": 486,
+          "sha256": "9c0e5e5c4050adc66feb6847aabfd494098bbf16cb17e40092f67124a7823526"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x4f8820",
+          "bytes": 738,
+          "sha256": "0753ce54e198b235b643bec7c975e0e6a1cb7192fe296b1633bd29c9cd165608"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x574300",
+          "bytes": 631,
+          "sha256": "117e0fdc5529d85ab4e47465d8e13f98d68ce3dd8b467c7a2bccaf24f22c539e"
+        }
+      ],
+      "image_bytes": 12587008
+    },
+    "sky1": {
+      "executable": "sora_1st.exe",
+      "sha256": "4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf",
+      "root_rva": "0x8ff010",
+      "primary_table_rva": "0x805d18",
+      "counter_offset": "0xea780",
+      "renderer_bytes": 1042696,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x480f30",
+          "bytes": 4257,
+          "sha256": "46a26947d3591c0100fa4e23352444225c918bbc4a90f89b7fa6757ed9435fe9"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x483d20",
+          "bytes": 479,
+          "sha256": "56eed8425ed21b81849c6b343aafc5bbec9e03f2ff30bd6e83b89c643c3292a2"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x508380",
+          "bytes": 583,
+          "sha256": "5fd46d4112a0e39059f86e0ed121a9d1454bc8d747a51d648250c5794f67e967"
+        }
+      ],
+      "image_bytes": 9965568
+    },
+    "sky2": {
+      "executable": "sora_2nd.exe",
+      "sha256": "d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf",
+      "root_rva": "0xc60ea0",
+      "primary_table_rva": "0xb1e138",
+      "counter_offset": "0x358",
+      "renderer_bytes": 83200,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x5acfd0",
+          "bytes": 485,
+          "sha256": "7bbdf78d251d79039bfa83c52fd0b328fc96adf72434b18c05c26e8357ec6892"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x5aead0",
+          "bytes": 738,
+          "sha256": "5602146dd1abad42e98ac0dd0ece3e408259e7a3517f1f33c3838968c4f5148d"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x63ccf0",
+          "bytes": 611,
+          "sha256": "31280cbf577265e98ecfbbe6e337241c2ce6dfc95c00ebadb5589ccab07a7730"
+        }
+      ],
+      "image_bytes": 13565952
+    },
+    "ysx": {
+      "executable": "ysx.exe",
+      "sha256": "224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246",
+      "root_rva": "0xd0bbf0",
+      "primary_table_rva": "0xa8bb48",
+      "counter_offset": "0xea778",
+      "renderer_bytes": 1044600,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x6c0b10",
+          "bytes": 2939,
+          "sha256": "c963ae81caf20edcd8cd567868c4aff285008504c04c51204da5f2dbaeb9197d"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x6ee530",
+          "bytes": 402,
+          "sha256": "55ad1cbfb1ef4e7f721dc667dbd523febb91250091064687ea064b968bf53af0"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x72be90",
+          "bytes": 591,
+          "sha256": "6c06d9ae52bbcd1c10d28599cf1c2b6ed7fe3b17e6d2c3646ba623c4247d91bb"
+        }
+      ],
+      "image_bytes": 14352384
+    },
+    "ysxpn": {
+      "executable": "ysx_pn.exe",
+      "sha256": "34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e",
+      "root_rva": "0xe26960",
+      "primary_table_rva": "0xb75ad0",
+      "counter_offset": "0xea780",
+      "renderer_bytes": 1044616,
+      "originals": [
+        {
+          "role": "startup",
+          "rva": "0x774690",
+          "bytes": 3248,
+          "sha256": "a5ba91e2d10d344235880ee4acc51b36f84e396c3f689b78b5753467d9e5b4d2"
+        },
+        {
+          "role": "base-constructor",
+          "rva": "0x79fde0",
+          "bytes": 407,
+          "sha256": "4b438207f833fed146c1e1bdd08cf7524e64b2c8812ed536dbac2c5f25e3ebda"
+        },
+        {
+          "role": "counter-producer",
+          "rva": "0x7e75e0",
+          "bytes": 591,
+          "sha256": "ad6e53e5a9aaaec6fa3301c1906217b6a1ba3d3856f23043a7dc58e014cb3d34"
+        }
+      ],
+      "image_bytes": 15753216
+    }
+  }
+}

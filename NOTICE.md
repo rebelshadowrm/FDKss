@@ -6,6 +6,8 @@ software or upstream sources invoked externally.
 
 - Lua 5.4.8: MIT; fetched at a pinned source hash, with its license/header installed
   under licenses/.
+- The Lua JSON decoder uses yyjson 0.13.0 (MIT). The distribution includes
+  `licenses/yyjson-license.txt`. [Upstream source](https://github.com/ibireme/yyjson/tree/0.13.0)
 - MinHook 1.3.4: BSD-2-Clause; Dear ImGui 1.92.9b: MIT. Pinned downloads retain
   upstream notices in installed licenses/.
 - FalcomSchema/KuroTools metadata: MIT; notices accompany unchanged metadata and

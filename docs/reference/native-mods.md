@@ -17,6 +17,137 @@ pinned games, including callback-thread comparison, reload and stop. Its
 The legacy engine-property thread remains zero where that property is
 unavailable. This proves the example's core lifecycle, not arbitrary plugins or
 engine calls. Use `--native-clock` with its built DLL and an isolated test stage.
+For repeated trials, declare `native_clock` in a `core-lifecycle` case of a
+[local test matrix](game-tests.md#repeatable-local-matrices) to archive and audit
+the exact DLL and Lua script used by each run.
+
+### Discover host bindings during native startup
+
+A mod can export `FDKssPluginStartWithBindings` and keep the ordinary ABI 1
+start callback for older hosts. Supporting hosts call the extended start once.
+Pass `host->context`, an exact binding name, and a `fdkss_binding_info` to the
+supplied `describe` function. It returns `FDKSS_OK` for a lookup, with kind
+`FDKSS_BINDING_ABSENT`, `FDKSS_BINDING_STRING` or `FDKSS_BINDING_TYPED`.
+The lookup covers the same global operations available through `host->invoke`
+and `host->call_string`. A plugin's Lua-local registrations have their own scope.
+
+When `has_signature` is set, the caller owns the ordered `parameters` and
+`returns` arrays and their counts. Zero counts are valid. A typed binding can
+also have a dynamic signature. Inspecting it never executes the operation.
+The owner thread can query again through the plugin's stop callback. NativeClock
+uses the lookup to select its optional engine thread property at startup.
+
+### Declare a typed binding's signature
+
+After registering typed bindings in `start`, a plugin may export
+`FDKssPluginDeclareSignatures` with the declaration in `plugin.h`.
+Call its `add` function once for each local binding with a fixed shape.
+NativeClock declares zero parameters and one integer result for
+`native.clock_callback_thread`. Lua code can inspect this declaration
+with `fdk.binding_signature("native.clock_callback_thread")`.
+
+The runtime copies the two ordered type lists, checks the arguments before
+calling the binding, and checks all returned values before handing them to
+the caller. An invalid return can still follow a callback with side effects.
+A failed declaration rejects the candidate and runs its stop callback.
+Older hosts ignore this export. A plugin supporting them should keep its
+own input checks. Standalone hosts and engine adapters can register the
+same contract with `fdkss_register_typed_native_signature`.
+
+### Publish a snapshot for other mods
+
+Export `FDKssPluginBindSnapshotPublisher` to receive a publication function
+and the mod's context after startup. On the owner thread, pass the context,
+channel, format version, byte buffer, length and result pointer. A successful
+publication returns its revision. An empty non-null buffer publishes an empty
+value. A null buffer with zero length removes that version and reports whether
+it existed. The runtime copies the bytes before the function returns.
+
+NativeClock publishes `update_counts` version 1 on its first update and every
+60 updates by default. Any Lua mod can get the four space-separated decimal integers
+(frame, pre-update count, post-update count and callback thread ID) with
+`fdk.read_mod_snapshot("NativeClock", "update_counts", 1)`. Embedding
+applications can use `fdkss_read_mod_snapshot`. Both readers see the active
+provider's revision and instance. Failed reloads retain the previous
+provider. Unloading releases its publications. Older hosts skip the export.
+
+### Read another mod's snapshot
+
+Export `FDKssPluginBindSnapshotReader` and keep the supplied read function
+and context in plugin state. During an owner-thread update, pass the provider
+name, channel, version, destination buffer and capacity. The host copies the
+bytes and returns their size, provider instance and revision. A missing value
+returns three zeros. A short buffer receives no bytes and the returned size
+tells you how much space the complete value needs. Pair instance and revision
+when checking for changes across provider reloads. Reads become available
+once the plugin is loaded and expire before its native stop callback.
+
+Enable the ClockSettings Lua example alongside NativeClock to publish every
+ten updates. In the ClockSettings console, `return set_clock_sample_frames(5)`
+changes the interval to five updates. Calling the function with no argument
+withdraws the setting. NativeClock accepts a single unsigned byte from 1 to
+255 in channel `sample_frames`, version 1. It uses its default interval of
+60 when the provider unloads, the value is absent or malformed, or the host
+does not offer snapshot reads.
+
+### Observe another mod's latest snapshot
+
+Export `FDKssPluginBindSnapshotObserver` to receive `observe` and `cancel`
+functions. Supply the mod context, provider, channel, version, callback and
+callback state. Register during this export or from a loaded owner-thread
+callback. The host returns a token owned by this plugin instance.
+
+The first owner tick delivers the current value, including when the provider
+published before the observer registered. Later ticks deliver changed
+revisions, publisher replacement and withdrawal. The poll runs before update
+callbacks. A missing value has a null byte pointer and zero instance,
+revision and length. A published empty value has a nonzero instance and
+revision. Copy bytes during the callback if you need them later.
+
+Each plugin instance can hold up to 16 observers. The callback can cancel
+its own token or another token owned by the same instance. A subscription
+created during delivery starts on the next tick. An error removes that
+subscription. The host removes all subscriptions before native stop.
+
+NativeClock observes ClockSettings and applies the sampled interval on the
+same owner update. Hosts with the earlier snapshot reader export use the
+reader for the same setting.
+
+### Send messages to other mods
+
+Export `FDKssPluginBindEventSender` to receive a send function and context.
+A loaded plugin can queue up to 4,096 bytes per message on its owner thread.
+A successful send returns a positive sequence. A full queue returns `FDKSS_OK`
+and sequence zero so the producer can decide whether to retry. The host copies
+the bytes before returning. Empty payloads are allowed.
+
+NativeClock sends each update-count sample on channel `update_counts`, version 1.
+With ClockSettings enabled, run `token = watch_clock_counts()` to print each
+delivered sample. Use `fdk.off(token)` to stop the display. A compiled consumer
+can subscribe to `mod.NativeClock.update_counts.1` through its ordinary event
+callback. The three arguments are the bytes, sequence and publisher instance.
+
+### Subscribe to selected events
+
+Export `FDKssPluginSubscribeEvents` to choose which event names reach the
+plugin's `event` callback. The host calls the export after `start` succeeds.
+For example, NativeClock subscribes to the pre and post update observations.
+
+```cpp
+extern "C" FDKSS_PLUGIN_EXPORT int FDKSS_CALL FDKssPluginSubscribeEvents(
+    void *, fdkss_add_event_fn add, void *sink, char *, size_t) {
+    return add(sink, "hook.application.update.pre") ||
+           add(sink, "hook.application.update.post");
+}
+```
+
+The host copies exact names during that call. An empty selection suppresses
+all observer events. Plugins that omit the export receive the existing
+broadcast stream. Update, stop and filter callbacks follow their own
+contracts. A rejected subscription calls `stop` on the candidate. A successful
+reload installs the new selection with the new plugin state. Older hosts
+ignore this optional export, so plugins targeting them must recognize the
+events they handle in their callback.
 
 Use the supplied host table for logging, registering bindings and invoking engine
 APIs rather than importing a particular loaded `fdkss.dll`. Registration is

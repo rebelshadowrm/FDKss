@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental source preview (0.4.0-rc.1).** This publication is for
+**Experimental source preview (0.5.0-rc.1).** This publication is for
 developers building from source, not a general-user binary release. Current work
 is eight-game engine coverage and repeatable autonomous integration testing;
 see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).
@@ -23,7 +23,7 @@ are the initial validation base; broader engine adaptation is still incomplete.
 ## Documentation
 
 Start with the [technical documentation](docs/reference/index.md).
-The [publication audit](docs/reference/source-preview-audit.md) records the original preview checks and exclusions.
+The [publication audit](docs/reference/source-preview-audit.md) records checks and exclusions for this preview.
 
 - [Build, installation and supported executables](docs/reference/installation.md)
 - [Lua API and mod lifecycle](docs/reference/lua-api.md)
@@ -49,9 +49,13 @@ Engine object APIs are bounded to independently pinned Sky 1st and Sky 2nd Chapt
 builds. Pinned original Ys X and Proud Nordics builds additionally support the core
 Framework mod platform and a [copied application-state ID](docs/reference/application-state.md).
 Pinned Daybreak I/II, Kyoto and Horizon builds support that core platform and
-separately verified copied tracked-state IDs in startup/reload tests. Actor/property/VM/content/render
-APIs remain unavailable on these six non-Sky games. All eight have autonomous
-core lifecycle scenarios; Sky2 additionally has the known-save field scenario.
+separately verified copied tracked-state IDs in startup/reload tests. Actor handle/property/VM/content/render
+APIs remain unavailable on these six non-Sky games. Both Nordics builds provide
+separate [owned stored Actor name/flag copies](docs/reference/scene-actors.md)
+with no retained receiver or instance identity. All eight have autonomous
+core lifecycle scenarios; Sky1/Sky2 have pinned field-fixture comparisons across
+reload. Both Nordics builds, Kyoto, Horizon and Daybreak I/II also provide bounded [stored scene identifiers](docs/reference/current-scene.md)
+through Lua and inspection tools, with explicit non-atomic copy limits.
 See the
 [supported executable contracts](docs/reference/installation.md).
 
@@ -60,8 +64,11 @@ See the
 - **Sky 1st / Sky 2nd:** pinned runtime and bounded engine/resource APIs.
 - **Ys X / Proud Nordics:** pinned core runtime and copied state IDs; gameplay/menu observations verified on original Nordics.
 - **Daybreak I/II:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
-- **Combat logging:** partial Sky2 capture/replay exists in Details; the shared
-  service and additional-game capture are planned.
+- **Combat observations:** shared Lua subscriptions provide sampled battle windows
+  on Sky, Daybreak and Horizon, plus selected-character resources on all eight profiles. The
+  [recorder example](docs/reference/combat-observations.md#record-and-export-a-sampled-session)
+  exports observations and shows resource gains and losses. Natural action
+  attribution remains open.
 - **Kyoto and Horizon:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
 
 See the [per-game support matrix](docs/reference/supports.md) for offline tooling,
@@ -134,6 +141,10 @@ its implementation targets Unreal Engine, not FDK. Lua embedding follows the
 specified in [api.h](include/fdkss/api.h) and [plugin.h](include/fdkss/plugin.h).
 
 
-Pinned original Nordics additionally provides [copied scene-load completions](docs/reference/scene-loads.md).
+Both pinned Nordics builds provide [copied scene-load completions](docs/reference/scene-loads.md).
+Pinned Daybreak I/II, Kyoto and Horizon also support field-manager scene completions. Daybreak I adds
+[copied title phases](docs/reference/title-phase.md) for bounded save-test preparation.
 These owned path/result observations retain no Scene/Actor reference and do not
 approve arbitrary native loading or generic gameplay readiness.
+The [shared runner](docs/reference/game-tests.md) gates Daybreak I/II, Kyoto and Horizon copied-save
+routes through separately checked title observations.

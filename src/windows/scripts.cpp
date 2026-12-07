@@ -2,6 +2,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include "scripts.h"
+#include "code_integrity.h"
+#include "script_registrations.h"
 #include "../vm_pure.h"
 #include "../vm_timer_read.h"
 #include "../vm_delta_read.h"
@@ -9,6 +11,7 @@
 #include "../vm_instrument.h"
 #include "../vm_jobs.h"
 #include "../vm_snapshot.h"
+#include "../script_program.h"
 #include "../vm_thread_dispatch.h"
 #include <algorithm>
 #include <array>
@@ -57,13 +60,19 @@ bool type(std::uintptr_t address, const char *expected) {
     return read(locator, data) && data[0] == 1 && locator >= data[5] && locator - data[5] == base() &&
         read(base() + data[3] + 16, name) && std::memchr(name, 0, sizeof(name)) && std::strcmp(name, expected) == 0;
 }
-struct Header { char magic[4]; std::uint32_t functions, count, variables, inputs, outputs; };
+using script_program::Header;
+using script_program::Function;
+using script_program::checksum;
 struct Program { std::string name; std::uintptr_t data, descriptor; std::uint32_t size; Header header; };
-struct Function {
-    std::uint32_t code; std::uint8_t inputs, flags0, flags1, outputs;
-    std::uint32_t output_args, input_args, structs, struct_data, checksum, name;
-};
-static_assert(sizeof(Header) == 24 && sizeof(Function) == 32);
+bool program_storage(std::uintptr_t resource,std::uintptr_t descriptor,Program &program) {
+    if(!type(resource,".?AVBinaryResource@fdk@@"))return false;
+    program.data=pointer(descriptor);
+    program.descriptor=descriptor;
+    return read(descriptor+8,program.size) && program.size>=sizeof(Header) && program.size<=16*1024*1024 &&
+           read(program.data,program.header) && !std::memcmp(program.header.magic,"#scp",4) &&
+           program.header.functions>=sizeof(Header) && program.header.functions<=program.size &&
+           program.header.count<=65536 && program.header.count<=(program.size-program.header.functions)/sizeof(Function);
+}
 std::vector<Program> catalog(void *context) {
     std::vector<Program> result;
     const auto *profile = static_cast<const sky1_scripts::CatalogProfile *>(context);
@@ -79,24 +88,12 @@ std::vector<Program> catalog(void *context) {
         const auto resource = pointer(entry + 8), descriptor = pointer(entry + 0x10);
         Program program{};
         char name[32]{};
-        if (!type(resource, ".?AVBinaryResource@fdk@@") || !read(entry + 0x18, name) ||
-            !std::memchr(name, 0, sizeof(name)) || !*name) continue;
-        program.name = name; program.data = pointer(descriptor); program.descriptor = descriptor;
-        if (!read(descriptor + 8, program.size) || program.size < sizeof(Header) || program.size > 16 * 1024 * 1024 ||
-            !read(program.data, program.header) || std::memcmp(program.header.magic, "#scp", 4) ||
-            program.header.functions < sizeof(Header) || program.header.functions > program.size ||
-            program.header.count > 65536 || program.header.count > (program.size - program.header.functions) / sizeof(Function)) continue;
+        if (!read(entry + 0x18, name) || !std::memchr(name, 0, sizeof(name)) || !*name ||
+            !program_storage(resource,descriptor,program))continue;
+        program.name=name;
         result.push_back(std::move(program));
     }
     return result;
-}
-std::uint32_t checksum(std::string_view value) {
-    std::uint32_t crc = 0xffffffff;
-    for (const unsigned char ch : value) {
-        crc ^= ch;
-        for (unsigned bit = 0; bit < 8; ++bit) crc = (crc >> 1) ^ (0xedb88320 & (0u - (crc & 1)));
-    }
-    return crc;
 }
 bool pure_metadata(const Program &program, const Function &record) {
     // The independently traced Start path reads parameters/defaults, not these
@@ -106,16 +103,10 @@ bool pure_metadata(const Program &program, const Function &record) {
         record.structs <= (program.size - record.struct_data) / 12;
 }
 bool function(const Program &program, std::uint32_t index, Function &record, std::string &name) {
-    if (index >= program.header.count || !read(program.data + program.header.functions + index * sizeof(Function), record) ||
-        record.code >= program.size || (record.name >> 30) != 3) return false;
-    const auto offset = record.name & 0x3fffffff;
-    if (offset >= program.size || record.input_args > program.size || record.output_args > program.size ||
-        record.inputs > (program.size - record.input_args) / 4 || record.outputs > (program.size - record.output_args) / 4) return false;
-    char text[256]{};
-    const auto size = std::min<std::size_t>(sizeof(text), program.size - offset);
-    if (!bytes(program.data + offset, text, size) || !std::memchr(text, 0, size)) return false;
-    name = text;
-    return checksum(name) == record.checksum;
+    return script_program::function(program.header, program.size, index,
+        [&](std::size_t offset, void *target, std::size_t length) {
+            return bytes(program.data + offset, target, length);
+        }, record, name);
 }
 int fail(const char *message, char *error, std::size_t size) { std::snprintf(error, size, "%s", message); return 1; }
 struct ProgramLease {
@@ -298,6 +289,40 @@ bool variable_record(const Program &program, std::uint32_t index, std::string &n
     if (!bytes(program.data + offset, text, size) || !std::memchr(text, 0, size) || !*text) return false;
     name = text; metadata = entry[1]; return true;
 }
+int find_variable(const Program &program,std::string_view selected_name,std::int64_t &index,
+        std::uint32_t &metadata,std::uint32_t &raw,std::uintptr_t &address,char *error,std::size_t size) {
+    index=-1;
+    std::uint32_t total = 0; std::uintptr_t values = 0;
+    if (!variable_layout(program, total, values)) return fail("script variable layout changed", error, size);
+    for (std::uint32_t cursor = 0; cursor < total; ++cursor) {
+        std::string name; std::uint32_t current = 0;
+        if (!variable_record(program, cursor, name, current)) return fail("invalid script variable metadata", error, size);
+        if (name != selected_name) continue;
+        if (index != -1) return fail("script variable name is ambiguous", error, size);
+        index = cursor; metadata = current;
+    }
+    if (index == -1) return 0;
+    address = values + static_cast<std::size_t>(index) * 4;
+    if (!read(address, raw)) return fail("script variable value unavailable", error, size);
+    return 0;
+}
+int decode_variable(const Program &program,std::uint32_t raw,fdkss_value &result,std::string &copied,
+        char *error,std::size_t size) {
+    if ((raw >> 30) == 1) { result.type = FDKSS_INTEGER; result.integer = static_cast<std::int32_t>(raw << 2) >> 2; }
+    else if ((raw >> 30) == 2) {
+        result.type = FDKSS_NUMBER; result.number = std::bit_cast<float>(raw << 2);
+        if (!std::isfinite(result.number)) return fail("script variable float is not finite", error, size);
+    } else if ((raw >> 30) == 3) {
+        const auto offset = raw & 0x3fffffff;
+        if (!offset || offset >= program.size) return fail("script variable string offset is invalid", error, size);
+        copied.resize(std::min<std::size_t>(16384, program.size - offset));
+        if (!bytes(program.data + offset, copied.data(), copied.size())) return fail("script variable string unavailable", error, size);
+        const auto end = copied.find('\0');
+        if (end == copied.npos) return fail("script variable string exceeds result limit", error, size);
+        copied.resize(end); result.type = FDKSS_STRING; result.string = copied.data(); result.string_size = copied.size();
+    } else if (raw) return fail("unsupported script variable value tag", error, size);
+    return 0;
+}
 int resolve_variable(void *context, const fdkss_value *args, Program &program, std::int64_t &index,
     std::uint32_t &metadata, std::uint32_t &raw, std::uintptr_t &address, char *error, std::size_t size) {
     const auto programs = catalog(context);
@@ -308,22 +333,114 @@ int resolve_variable(void *context, const fdkss_value *args, Program &program, s
     }
     index = -1;
     if (!found) return 0;
-    std::uint32_t total = 0; std::uintptr_t values = 0;
-    if (!variable_layout(*found, total, values)) return fail("script variable layout changed", error, size);
-    for (std::uint32_t cursor = 0; cursor < total; ++cursor) {
-        std::string name; std::uint32_t current = 0;
-        if (!variable_record(*found, cursor, name, current)) return fail("invalid script variable metadata", error, size);
-        if (name != text(args[1])) continue;
-        if (index != -1) return fail("script variable name is ambiguous", error, size);
-        index = cursor; metadata = current;
-    }
-    if (index == -1) return 0;
-    address = values + static_cast<std::size_t>(index) * 4;
-    if (!read(address, raw)) return fail("script variable value unavailable", error, size);
-    program = *found; return 0;
+    program = *found;
+    return find_variable(program,text(args[1]),index,metadata,raw,address,error,size);
+}
+int read_registrations(void *context,std::string_view name,bool &available,std::vector<script_registrations::Row> &rows,
+        script_registrations::Selection *selection,char *error,std::size_t size) {
+    const bool second=context!=nullptr;
+    const auto image=base();
+    if(!code_integrity::body(image,second ? 0x4cbaf0 : 0x3dea90,989,second ?
+        "8e603d81847d207a9e6f7d7071ad47fd2267fbc55ed78f48556911181a631943" :
+        "8da7a32b51d8536216e0d0ab95a1eb0e44faaa690aaa7292ffbc2ddf7ef662bf") ||
+       !code_integrity::body(image,second ? 0x4cb910 : 0x3de8b0,467,second ?
+        "a273a9a96cc04d19a0b1f86658e7b3a1d7e43a2434ce8b8ccb1bba828e136b68" :
+        "bcfce4906ce9bab96ba62950bf5b552f8fd62c783b98bee68f1c3ed609a3da99") ||
+       !code_integrity::body(image,second ? 0x4cbed0 : 0x3dee70,second ? 282 : 276,second ?
+        "4947ed7650fb6fb7ee017d857f4d8e3868d1d8ebaa6ccfba10cb5387036eb0b0" :
+        "07bcd47c04df969b60e4cf9756b25c66669cfe19ee5fc6943352e074da7e5fdb"))
+        return fail("script registration code differs from the pinned build",error,size);
+    if(!script_registrations::copy(image+(second ? 0xc60e58 : 0x8fefc8),image+(second ? 0xb12fd0 : 0x7fc400),
+            name,bytes,available,rows,selection))
+        return fail("script manager registrations changed, ambiguous or invalid",error,size);
+    return 0;
 }
 }
 namespace sky1_scripts {
+int FDKSS_CALL registrations(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if(!args || !emit || count!=1 || !variable_name(args[0]) || args[0].string_size>31)
+        return fail("expected one stored program name of 1..31 bytes",error,size);
+    if(!variable_owner(context))return fail("registration inspection requires the verified update thread",error,size);
+    std::vector<script_registrations::Row> rows;
+    bool available=false;
+    if(read_registrations(context,text(args[0]),available,rows,nullptr,error,size))return 1;
+    fdkss_value value{};
+    if(available) {
+        value.type=FDKSS_STRING;
+        value.string=rows.empty() ? "" : reinterpret_cast<const char *>(rows.data());
+        value.string_size=rows.size()*sizeof(script_registrations::Row);
+    }
+    return emit(sink,&value);
+}
+static int select_registration(void *context,std::string_view name,script_registrations::Selection &selection,
+        char *error,std::size_t size) {
+    std::vector<script_registrations::Row> rows;
+    bool available=false;
+    return read_registrations(context,name,available,rows,&selection,error,size);
+}
+static bool registration_key(const fdkss_value &value) {
+    return value.type==FDKSS_INTEGER && value.integer>=0 && value.integer<=UINT32_MAX;
+}
+static int copy_registered_variable(bool by_index,void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if(!args || !emit || count!=4 || !variable_name(args[0]) || args[0].string_size>31 ||
+       !registration_key(args[1]) || !registration_key(args[2]) ||
+       (by_index ? (!registration_key(args[3]) || args[3].integer>4096) : !variable_name(args[3])))
+        return fail("invalid script name, registration keys or variable selector",error,size);
+    if(!variable_owner(context))return fail("registered variable access requires the verified update thread",error,size);
+    script_registrations::Selection selection{static_cast<std::uint32_t>(args[1].integer),static_cast<std::uint32_t>(args[2].integer)};
+    const auto select=[&]{return select_registration(context,text(args[0]),selection,error,size);};
+    if(select())return 1;
+    const auto entry=selection.found;
+    fdkss_value missing{};
+    if(!entry.descriptor)return emit(sink,&missing);
+    struct Copy {
+        Program program{};
+        std::int64_t index=-1;
+        std::uint32_t metadata=0,raw=0;
+        std::uintptr_t address=0;
+        std::uint32_t total=0;
+        std::uintptr_t values=0;
+        std::string declaration,string_value;
+        fdkss_value value{};
+    };
+    const auto capture=[&](Copy &out) {
+        if(!program_storage(entry.resource,entry.descriptor,out.program))
+            return fail("registered program storage is invalid",error,size);
+        if(by_index) {
+            if(!variable_layout(out.program,out.total,out.values))
+                return fail("registered variable layout changed",error,size);
+            if(args[3].integer>=out.total)return 0;
+            out.index=args[3].integer;
+            if(!variable_record(out.program,static_cast<std::uint32_t>(out.index),out.declaration,out.metadata))
+                return fail("invalid registered variable declaration",error,size);
+            out.address=out.values+static_cast<std::size_t>(out.index)*4;
+            if(!read(out.address,out.raw))return fail("registered variable value unavailable",error,size);
+        } else if(find_variable(out.program,text(args[3]),out.index,out.metadata,out.raw,out.address,error,size))return 1;
+        return out.index==-1 ? 0 : decode_variable(out.program,out.raw,out.value,out.string_value,error,size);
+    };
+    Copy first,second;
+    if(capture(first) || capture(second) || select())return 1;
+    if(selection.found!=entry || first.program.data!=second.program.data || first.program.size!=second.program.size ||
+       std::memcmp(&first.program.header,&second.program.header,sizeof(Header)) || first.index!=second.index ||
+       first.metadata!=second.metadata || first.raw!=second.raw || first.address!=second.address ||
+       first.declaration!=second.declaration || first.total!=second.total || first.values!=second.values ||
+       first.string_value!=second.string_value)return fail("registered variable changed during copy",error,size);
+    if(first.index==-1)return emit(sink,&missing);
+    if(integer(emit,sink,entry.index) || integer(emit,sink,first.index) || integer(emit,sink,first.metadata) ||
+       integer(emit,sink,first.raw))return 1;
+    if(emit(sink,&first.value))return 1;
+    return by_index ? string(emit,sink,first.declaration) : 0;
+}
+int FDKSS_CALL registered_variable(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    return copy_registered_variable(false,context,args,count,emit,sink,error,size);
+}
+int FDKSS_CALL registered_variable_at(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    return copy_registered_variable(true,context,args,count,emit,sink,error,size);
+}
 int FDKSS_CALL variables(void *context, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     if (!variable_owner(context)) return fail("script variable access requires the verified update thread", error, size);
@@ -357,19 +474,7 @@ int FDKSS_CALL variable_info(void *context, const fdkss_value *args, std::size_t
     if (resolve_variable(context, args, program, index, metadata, raw, address, error, size)) return 1;
     if (index == -1) return emit(sink, &result);
     std::string copied;
-    if ((raw >> 30) == 1) { result.type = FDKSS_INTEGER; result.integer = static_cast<std::int32_t>(raw << 2) >> 2; }
-    else if ((raw >> 30) == 2) {
-        result.type = FDKSS_NUMBER; result.number = std::bit_cast<float>(raw << 2);
-        if (!std::isfinite(result.number)) return fail("script variable float is not finite", error, size);
-    } else if ((raw >> 30) == 3) {
-        const auto offset = raw & 0x3fffffff;
-        if (!offset || offset >= program.size) return fail("script variable string offset is invalid", error, size);
-        copied.resize(std::min<std::size_t>(16384, program.size - offset));
-        if (!bytes(program.data + offset, copied.data(), copied.size())) return fail("script variable string unavailable", error, size);
-        const auto end = copied.find('\0');
-        if (end == copied.npos) return fail("script variable string exceeds result limit", error, size);
-        copied.resize(end); result.type = FDKSS_STRING; result.string = copied.data(); result.string_size = copied.size();
-    } else if (raw) return fail("unsupported script variable value tag", error, size);
+    if(decode_variable(program,raw,result,copied,error,size))return 1;
     if (integer(emit, sink, index) || integer(emit, sink, metadata) || integer(emit, sink, raw)) return 1;
     return emit(sink, &result);
 }
@@ -548,9 +653,10 @@ struct PureSnapshot {
     bool timer_read=false;
 };
 }
+enum class ProgramSource { loaded, authored };
 int pure_call(void *context, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t size, bool execute, PureSnapshot *snapshot = nullptr,
-    const Program *local = nullptr, bool allow_wait=false) {
+    const Program *selected = nullptr, bool allow_wait=false, ProgramSource source=ProgramSource::loaded) {
     if (!variable_owner(context)) return fail("VM execution requires the verified update thread", error, size);
     if (count < 2 || count > 34 || !variable_name(args[0]) || !variable_name(args[1]))
         return fail("expected script, function and at most 32 scalar arguments", error, size);
@@ -564,8 +670,8 @@ int pure_call(void *context, const fdkss_value *args, std::size_t count,
             arguments[i - 2] = (std::bit_cast<std::uint32_t>(static_cast<float>(value.number)) >> 2) | 0x80000000;
         else return fail("pure VM arguments require nil, signed 30-bit integers or finite VM floats", error, size);
     }
-    const auto programs = local ? std::vector<Program>{} : catalog(context);
-    const Program *program = local;
+    const auto programs = selected ? std::vector<Program>{} : catalog(context);
+    const Program *program = selected;
     for (const auto &candidate : programs) if (candidate.name == text(args[0])) {
         if (program) return fail("script name is ambiguous", error, size);
         program = &candidate;
@@ -634,7 +740,7 @@ int pure_call(void *context, const fdkss_value *args, std::size_t count,
     if (!graph.globals_unchanged()) return fail("script variables changed during VM preflight", error, size);
     if (snapshot) {
         ProgramLease lease;
-        if (!local && !lease.acquire(context,*program)) return fail("VM snapshot lease could not be acquired",error,size);
+        if (source==ProgramSource::loaded && !lease.acquire(context,*program)) return fail("VM snapshot lease could not be acquired",error,size);
         snapshot->source.resize(program->size);
         std::uint32_t global_count = 0; std::uintptr_t values = 0;
         if (!bytes(program->data,snapshot->source.data(),snapshot->source.size()) ||
@@ -644,7 +750,7 @@ int pure_call(void *context, const fdkss_value *args, std::size_t count,
         if (std::memcmp(snapshot->source.data()+record.code,code.data(),length)) return fail("VM snapshot code changed",error,size);
         for (const auto &entry : graph.functions) if (std::memcmp(snapshot->source.data()+entry.view.offset,entry.code.data(),entry.view.size))
             return fail("VM snapshot callee changed",error,size);
-        for (const auto &entry : graph.globals) if (snapshot->globals[entry.index]!=entry.raw)
+        for (const auto &entry : graph.globals) if (entry.index>=snapshot->globals.size() || snapshot->globals[entry.index]!=entry.raw)
             return fail("VM snapshot variable changed",error,size);
         snapshot->arguments=arguments; snapshot->count=record.inputs; snapshot->index=index;
         snapshot->timer_read=graph.timer.read;
@@ -652,7 +758,7 @@ int pure_call(void *context, const fdkss_value *args, std::size_t count,
         return 0;
     }
     if (execute && execute_constant(context, reinterpret_cast<void *>(program->descriptor), index, raw, error, size,
-        arguments.data(), static_cast<std::uint32_t>(count - 2), true, local ? nullptr : program, graph.timer.read,
+        arguments.data(), static_cast<std::uint32_t>(count - 2), true, source==ProgramSource::loaded ? program : nullptr, graph.timer.read,
         graph.delta_read ? &graph.delta_source : nullptr,graph.scalar_reads)) return 1;
     return emit(sink, &result);
 }
@@ -663,6 +769,47 @@ int FDKSS_CALL call_pure(void *context, const fdkss_value *args, std::size_t cou
 int FDKSS_CALL preview_pure(void *context, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     return pure_call(context, args, count, emit, sink, error, size, false);
+}
+static int evaluate_registered(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size,PureSnapshot *snapshot) {
+    if (!args || (!emit && !snapshot) || count<4 || count>36 || !variable_name(args[0]) || args[0].string_size>31 ||
+        !registration_key(args[1]) || !registration_key(args[2]) || !variable_name(args[3]))
+        return fail("expected script, owner, group, function and at most 32 scalar arguments",error,size);
+    if (!variable_owner(context))return fail("registered script preview requires the verified update thread",error,size);
+    script_registrations::Selection selection{static_cast<std::uint32_t>(args[1].integer),static_cast<std::uint32_t>(args[2].integer)};
+    const auto select=[&]{return select_registration(context,text(args[0]),selection,error,size);};
+    if (select())return 1;
+    const auto entry=selection.found;
+    if (!entry.descriptor)return fail("script registration is not loaded",error,size);
+    Program program{};
+    if (!program_storage(entry.resource,entry.descriptor,program))return fail("invalid registered program storage",error,size);
+    std::array<fdkss_value,34> call{};
+    call[0]=args[0];
+    std::copy_n(args+3,count-3,call.begin()+1);
+    struct CopiedResult {
+        fdkss_value value{};
+        std::string bytes;
+        static int FDKSS_CALL copy(void *sink,const fdkss_value *result) {
+            auto &out=*static_cast<CopiedResult *>(sink);
+            out.value=*result;
+            if (result->type==FDKSS_STRING) {
+                out.bytes.assign(result->string,result->string_size);
+                out.value.string=out.bytes.data();
+            }
+            return 0;
+        }
+    } copied;
+    if (pure_call(context,call.data(),count-2,CopiedResult::copy,&copied,error,size,false,snapshot,&program))return 1;
+    Program again{};
+    if (select())return 1;
+    if (selection.found!=entry || !program_storage(entry.resource,entry.descriptor,again) ||
+        program.data!=again.data || program.size!=again.size || std::memcmp(&program.header,&again.header,sizeof(Header)))
+        return fail("script registration changed during preview",error,size);
+    return snapshot ? 0 : emit(sink,&copied.value);
+}
+int FDKSS_CALL preview_registered_pure(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    return evaluate_registered(context,args,count,emit,sink,error,size,nullptr);
 }
 int FDKSS_CALL names(void *context, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     if (!catalog_owner(context)) return fail("script catalog access requires the verified update thread", error, size);
@@ -733,6 +880,155 @@ int FDKSS_CALL function_at(void *context, const fdkss_value *args, std::size_t c
         return 0;
     }
     fdkss_value missing{}; return emit(sink, &missing);
+}
+struct ParameterCopy {
+    Function record{};
+    std::string name,inputs,defaults;
+    bool operator==(const ParameterCopy &) const = default;
+};
+static bool copy_parameters(const Program &program,std::uint32_t index,ParameterCopy &copy) {
+    if (!function(program,index,copy.record,copy.name) || copy.record.outputs>copy.record.inputs) return false;
+    copy.inputs.resize(copy.record.inputs*sizeof(std::uint32_t));
+    copy.defaults.resize(copy.record.outputs*sizeof(std::uint32_t));
+    return (copy.inputs.empty() || bytes(program.data+copy.record.input_args,copy.inputs.data(),copy.inputs.size())) &&
+           (copy.defaults.empty() || bytes(program.data+copy.record.output_args,copy.defaults.data(),copy.defaults.size()));
+}
+static int emit_parameters(const ParameterCopy &copy,fdkss_result_fn emit,void *sink) {
+    return string(emit,sink,copy.name) || string(emit,sink,copy.inputs) || string(emit,sink,copy.defaults);
+}
+using FunctionRows=std::vector<std::pair<Function,std::string>>;
+static bool copy_function_rows(const Program &program,std::uint32_t offset,std::uint32_t limit,FunctionRows &rows) {
+    const auto end=std::min(program.header.count,offset+limit);
+    for (auto index=offset; index<end; ++index) {
+        auto &[record,name]=rows.emplace_back();
+        if (!function(program,index,record,name) || record.outputs>record.inputs) return false;
+    }
+    return true;
+}
+static int emit_function_rows(const FunctionRows &rows,fdkss_result_fn emit,void *sink) {
+    for (const auto &[record,name]:rows)
+        if (string(emit,sink,name) || integer(emit,sink,record.inputs) || integer(emit,sink,record.outputs)) return 1;
+    return 0;
+}
+int FDKSS_CALL parameters_at(void *context, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
+    if (!variable_owner(context)) return fail("script parameter access requires the verified update thread", error, size);
+    if (count != 2 || !variable_name(args[0]) || args[1].type != FDKSS_INTEGER ||
+        args[1].integer < 0 || args[1].integer >= 65536)
+        return fail("expected script name and zero-based function index", error, size);
+    const auto programs = catalog(context);
+    const Program *program = nullptr;
+    for (const auto &entry : programs) if (entry.name == text(args[0])) {
+        if (program) return fail("script name is ambiguous", error, size);
+        program = &entry;
+    }
+    const auto index = static_cast<std::uint32_t>(args[1].integer);
+    if (!program || index >= program->header.count) {
+        fdkss_value missing{};
+        return emit(sink, &missing);
+    }
+    ParameterCopy copy{};
+    if (!copy_parameters(*program,index,copy))return fail("invalid compiled script parameter table",error,size);
+    return emit_parameters(copy,emit,sink);
+}
+template<class Copy, class Capture, class Output>
+static int read_registered_declarations(void *context, const fdkss_value *args, fdkss_result_fn emit,
+        void *sink, char *error, std::size_t size, Capture capture, Output output) {
+    if (!variable_owner(context)) return fail("registered declarations require the verified update thread",error,size);
+    script_registrations::Selection selection{static_cast<std::uint32_t>(args[1].integer),static_cast<std::uint32_t>(args[2].integer)};
+    const auto select=[&]{return select_registration(context,text(args[0]),selection,error,size);};
+    if (select()) return 1;
+    const auto entry=selection.found;
+    fdkss_value missing{};
+    if (!entry.descriptor) return emit(sink,&missing);
+    Program first{},second{};
+    Copy a{},b{};
+    if (!program_storage(entry.resource,entry.descriptor,first) || !capture(first,a) ||
+        !program_storage(entry.resource,entry.descriptor,second) || !capture(second,b))
+        return fail("invalid registered script declarations",error,size);
+    if (select()) return 1;
+    if (selection.found!=entry || first.data!=second.data || first.size!=second.size ||
+        std::memcmp(&first.header,&second.header,sizeof(Header)) || a!=b)
+        return fail("registered declarations changed during copy",error,size);
+    return output(entry.index,first.header.count,a);
+}
+int FDKSS_CALL registered_parameters_at(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if (!args || !emit || count!=4 || !variable_name(args[0]) || args[0].string_size>31 ||
+        !registration_key(args[1]) || !registration_key(args[2]) || !registration_key(args[3]) || args[3].integer>=65536)
+        return fail("expected script name, registration owner, group and zero-based function index",error,size);
+    const auto index=static_cast<std::uint32_t>(args[3].integer);
+    return read_registered_declarations<ParameterCopy>(context,args,emit,sink,error,size,
+        [&](const Program &program, ParameterCopy &copy) {
+            return index>=program.header.count || copy_parameters(program,index,copy);
+        },
+        [&](std::uint32_t slot, std::uint32_t total, const ParameterCopy &copy) -> int {
+            if (index>=total) { fdkss_value missing{}; return emit(sink,&missing); }
+            return integer(emit,sink,slot) || emit_parameters(copy,emit,sink);
+        });
+}
+int FDKSS_CALL registered_functions(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if (!args || !emit || count!=5 || !variable_name(args[0]) || args[0].string_size>31 ||
+        !registration_key(args[1]) || !registration_key(args[2]) || !page(args+3) || args[4].integer>16)
+        return fail("expected registered script, owner, group, offset and page size (1..16)",error,size);
+    const auto offset=static_cast<std::uint32_t>(args[3].integer);
+    const auto limit=static_cast<std::uint32_t>(args[4].integer);
+    return read_registered_declarations<FunctionRows>(context,args,emit,sink,error,size,
+        [&](const Program &program, FunctionRows &rows) {
+            return copy_function_rows(program,offset,limit,rows);
+        },
+        [&](std::uint32_t slot, std::uint32_t total, const FunctionRows &rows) {
+            return integer(emit,sink,slot) || integer(emit,sink,total) || emit_function_rows(rows,emit,sink);
+        });
+}
+int FDKSS_CALL registered_variables(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    constexpr std::uint32_t max_page=8;
+    if (!args || !emit || count!=5 || !variable_name(args[0]) || args[0].string_size>31 ||
+        !registration_key(args[1]) || !registration_key(args[2]) || !page(args+3) ||
+        args[3].integer>4096 || args[4].integer>max_page)
+        return fail("expected registered script, owner, group, variable offset and page size (1..8)",error,size);
+    const auto offset=static_cast<std::uint32_t>(args[3].integer);
+    const auto limit=static_cast<std::uint32_t>(args[4].integer);
+    struct VariableRow {
+        std::string name,string_value;
+        std::uint32_t metadata=0,raw=0;
+        fdkss_value value{};
+        bool operator==(const VariableRow &other) const {
+            return name==other.name && metadata==other.metadata && raw==other.raw && string_value==other.string_value;
+        }
+    };
+    struct VariablePage {
+        std::uintptr_t values=0;
+        std::uint32_t total=0;
+        std::vector<VariableRow> rows;
+        bool operator==(const VariablePage &) const = default;
+    };
+    return read_registered_declarations<VariablePage>(context,args,emit,sink,error,size,
+        [&](const Program &program, VariablePage &result) {
+            if(!variable_layout(program,result.total,result.values))return false;
+            if(offset>=result.total)return true;
+            const auto length=std::min(limit,result.total-offset);
+            std::array<std::uint32_t,max_page> raw{};
+            if(!bytes(result.values+offset*sizeof(raw[0]),raw.data(),length*sizeof(raw[0])))return false;
+            result.rows.resize(length);
+            for(std::uint32_t i=0;i<length;++i) {
+                auto &row=result.rows[i];
+                row.raw=raw[i];
+                if(!variable_record(program,offset+i,row.name,row.metadata) ||
+                   decode_variable(program,row.raw,row.value,row.string_value,error,size))return false;
+            }
+            return true;
+        },
+        [&](std::uint32_t slot,std::uint32_t,const VariablePage &result) {
+            if(integer(emit,sink,slot) || integer(emit,sink,result.total))return 1;
+            for(const auto &row:result.rows) {
+                if(string(emit,sink,row.name) || integer(emit,sink,row.metadata) ||
+                   integer(emit,sink,row.raw) || emit(sink,&row.value))return 1;
+            }
+            return 0;
+        });
 }
 int FDKSS_CALL arithmetic_self_test(void *context, const fdkss_value *, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
@@ -1009,7 +1305,7 @@ struct PersistentThread final : vm_jobs::Task {
 };
 vm_jobs::Queue persistent_jobs;
 struct JobContext { fdkss_runtime *runtime=nullptr; void *profile=nullptr; } job_context;
-std::uint64_t submit_snapshot(PureSnapshot snapshot, unsigned quantum, std::uint64_t owner, bool timer=false, bool authored_wait=false) {
+std::unique_ptr<PersistentThread> prepare_job(PureSnapshot snapshot, bool timer, bool authored_wait) {
     auto task=std::make_unique<PersistentThread>(); task->snapshot=std::move(snapshot);
     task->timer=timer;
     char error[256]{}; std::string reason;
@@ -1021,22 +1317,36 @@ std::uint64_t submit_snapshot(PureSnapshot snapshot, unsigned quantum, std::uint
     task->timer_read=task->snapshot.timer_read || has_timer_read;
     if (task->timer_read && (task->timer || !private_timer_read_profile(task->profile))) throw std::runtime_error("private timer read profile changed or mixed with waits");
     if (task->timer && !private_timer_profile(task->profile)) throw std::runtime_error("private wait command profile changed");
+    return task;
+}
+std::uint64_t submit_snapshot(PureSnapshot snapshot, unsigned quantum, std::uint64_t owner, bool timer=false, bool authored_wait=false) {
+    auto task=prepare_job(std::move(snapshot),timer,authored_wait);
     const auto cost=task->image.data.capacity()+task->snapshot.globals.capacity()*4+task->snapshot.result.capacity()*2+sizeof(PersistentThread);
     if (!persistent_jobs.available(cost)) throw std::runtime_error("VM job capacity exceeded");
     task->snapshot.source.clear(); task->snapshot.source.shrink_to_fit();
     task->initialize(); const auto raw=task->snapshot.raw; auto result=task->snapshot.result;
     return persistent_jobs.submit(owner,quantum,cost,raw,std::move(result),std::move(task));
 }
-int FDKSS_CALL async_pure(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
+static int queue_pure(bool registered, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     const auto caller=fdkss_native_caller(job_context.runtime);
     if (!caller || !variable_owner(job_context.profile)) return fail("async VM requires the calling mod on the owner thread",error,size);
     if (count<3 || args[0].type!=FDKSS_INTEGER || args[0].integer<1 || args[0].integer>128)
         return fail("expected instruction quantum 1..128, script, function and scalar arguments",error,size);
     if (!persistent_jobs.available(0)) return fail("VM job capacity exceeded",error,size);
     PureSnapshot snapshot;
-    if (pure_call(job_context.profile,args+1,count-1,nullptr,nullptr,error,size,false,&snapshot)) return 1;
+    if (registered) {
+        if (evaluate_registered(job_context.profile,args+1,count-1,nullptr,nullptr,error,size,&snapshot))return 1;
+    } else if (pure_call(job_context.profile,args+1,count-1,nullptr,nullptr,error,size,false,&snapshot))return 1;
     try { return integer(emit,sink,static_cast<std::int64_t>(submit_snapshot(std::move(snapshot),static_cast<unsigned>(args[0].integer),caller))); }
     catch (const std::exception &e) { return fail(e.what(),error,size); }
+}
+int FDKSS_CALL async_pure(void *,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    return queue_pure(false,args,count,emit,sink,error,size);
+}
+int FDKSS_CALL async_registered_pure(void *,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    return queue_pure(true,args,count,emit,sink,error,size);
 }
 int FDKSS_CALL async_wait(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     const auto caller=fdkss_native_caller(job_context.runtime);
@@ -1063,25 +1373,34 @@ int FDKSS_CALL async_wait(void *, const fdkss_value *args, std::size_t count, fd
     try { return integer(emit,sink,static_cast<std::int64_t>(submit_snapshot(std::move(snapshot),static_cast<unsigned>(args[1].integer),caller,true))); }
     catch (const std::exception &e) { return fail(e.what(),error,size); }
 }
-int compiled_call(void *context,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t size,bool execute) {
+static bool authored_program(const fdkss_value &value,Program &program) {
+    if (value.type!=FDKSS_STRING || !value.string ||
+        !script_program::authored_header({reinterpret_cast<const unsigned char *>(value.string),value.string_size},
+                                         program.header)) return false;
+    program.data=reinterpret_cast<std::uintptr_t>(value.string);
+    program.size=static_cast<std::uint32_t>(value.string_size);
+    program.name="FDKssAuthored";
+    return true;
+}
+int compiled_call(void *context,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t size,
+                  bool execute,PureSnapshot *job_snapshot=nullptr) {
     if(!variable_owner(context) || count<2 || count>34 || args[0].type!=FDKSS_STRING ||
-        !args[0].string || args[0].string_size<sizeof(Header) || args[0].string_size>1024*1024 || !variable_name(args[1]))
+        !args[0].string || args[0].string_size<sizeof(Header) || args[0].string_size>script_program::authored_max_bytes || !variable_name(args[1]))
         return fail("expected compiled bytes (24 bytes..1 MiB), function and up to 32 scalar arguments on the update thread",error,size);
-    Header header{};std::memcpy(&header,args[0].string,sizeof(header));
-    const auto length=static_cast<std::uint32_t>(args[0].string_size);
-    if(std::memcmp(header.magic,"#scp",4) || header.functions<sizeof(Header) || header.functions>length || !header.count || header.count>256 ||
-        header.count>(length-header.functions)/sizeof(Function) || header.inputs || header.outputs || header.variables>length)
+    Program program{};
+    if(!authored_program(args[0],program))
         return fail("compiled call requires bounded metadata and no shared variable declarations",error,size);
-    std::array<unsigned char,88> descriptor{};const auto data=reinterpret_cast<std::uintptr_t>(args[0].string);
+    const auto &header=program.header;
+    std::array<unsigned char,88> descriptor{};const auto data=program.data;
     const auto put=[&](std::size_t at,std::uintptr_t pointer){std::memcpy(descriptor.data()+at,&pointer,8);};
     put(0,data);put(0x30,data);put(0x38,data+header.functions);put(0x40,data+header.variables);
-    std::memcpy(descriptor.data()+8,&length,4);
-    Program program{"FDKssAuthored",data,reinterpret_cast<std::uintptr_t>(descriptor.data()),length,header};
+    std::memcpy(descriptor.data()+8,&program.size,4);
+    program.descriptor=reinterpret_cast<std::uintptr_t>(descriptor.data());
     std::array<fdkss_value,34> call{};call[0].type=FDKSS_STRING;call[0].string="FDKssAuthored";call[0].string_size=12;
     for(std::size_t i=1;i<count;++i)call[i]=args[i];
-    // Borrow bytes through synchronous Thread destruction. Local data is not an
-    // engine-managed program and must not request a manager lease.
-    return pure_call(context,call.data(),count,emit,sink,error,size,execute,nullptr,&program,false);
+    // Keep local bytes through synchronous Thread destruction or the owned job
+    // snapshot. An authored program has no engine-manager lease.
+    return pure_call(context,call.data(),count,emit,sink,error,size,execute,job_snapshot,&program,job_snapshot!=nullptr,ProgramSource::authored);
 }
 int FDKSS_CALL sync_compiled(void *context,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
     return compiled_call(context,args,count,emit,sink,error,size,true);
@@ -1091,31 +1410,38 @@ int FDKSS_CALL preview_compiled(void *context,const fdkss_value *args,std::size_
 }
 int FDKSS_CALL async_compiled(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     const auto caller=fdkss_native_caller(job_context.runtime);
-    if (!caller || !variable_owner(job_context.profile) || count<3 || count>35 || args[0].type!=FDKSS_STRING ||
-        !args[0].string || args[0].string_size<sizeof(Header) || args[0].string_size>1024*1024 || !variable_name(args[1]) ||
+    if (!caller || !variable_owner(job_context.profile) || count<3 || count>35 ||
         args[2].type!=FDKSS_INTEGER || args[2].integer<1 || args[2].integer>128)
         return fail("expected compiled bytes (24 bytes..1 MiB), function, quantum 1..128 and up to 32 scalar arguments",error,size);
     if (!persistent_jobs.available(0)) return fail("VM job capacity exceeded",error,size);
-    // Lua's binary string is borrowed only within this call. Validate a local
-    // descriptor and take an owned snapshot before returning the job identifier.
-    Header header{}; std::memcpy(&header,args[0].string,sizeof(header));
-    const auto length=static_cast<std::uint32_t>(args[0].string_size);
-    if (std::memcmp(header.magic,"#scp",4) || header.functions<sizeof(Header) || header.functions>length || !header.count || header.count>256 ||
-        header.count>(length-header.functions)/sizeof(Function) || header.inputs || header.outputs || header.variables>length)
-        return fail("compiled job requires bounded metadata and no shared variable declarations",error,size);
-    std::array<unsigned char,88> descriptor{};
-    const auto data=reinterpret_cast<std::uintptr_t>(args[0].string);
-    auto put=[&](std::size_t at,std::uintptr_t value){std::memcpy(descriptor.data()+at,&value,8);};
-    put(0,data); put(0x30,data); put(0x38,data+header.functions); put(0x40,data+header.variables);
-    std::memcpy(descriptor.data()+8,&length,4);
-    Program program{"FDKssAuthored",data,reinterpret_cast<std::uintptr_t>(descriptor.data()),length,header};
-    std::array<fdkss_value,34> call{};
-    call[0].type=FDKSS_STRING; call[0].string="FDKssAuthored"; call[0].string_size=12;
-    call[1]=args[1]; for (std::size_t i=3;i<count;++i) call[i-1]=args[i];
+    std::array<fdkss_value,34> call{args[0],args[1]};
+    for (std::size_t i=3;i<count;++i) call[i-1]=args[i];
     PureSnapshot snapshot;
-    if (pure_call(job_context.profile,call.data(),count-1,nullptr,nullptr,error,size,false,&snapshot,&program,true)) return 1;
+    if (compiled_call(job_context.profile,call.data(),count-1,nullptr,nullptr,error,size,false,&snapshot)) return 1;
     try { return integer(emit,sink,static_cast<std::int64_t>(submit_snapshot(std::move(snapshot),static_cast<unsigned>(args[2].integer),caller,false,true))); }
     catch (const std::exception &e) { return fail(e.what(),error,size); }
+}
+fdkss_value job_value(std::uint32_t raw,const std::string &text) {
+    fdkss_value result{};
+    if ((raw>>30)==1) { result.type=FDKSS_INTEGER; result.integer=static_cast<std::int32_t>(raw<<2)>>2; }
+    else if ((raw>>30)==2) { result.type=FDKSS_NUMBER; result.number=std::bit_cast<float>(raw<<2); }
+    else if ((raw>>30)==3) { result.type=FDKSS_STRING; result.string=text.data(); result.string_size=text.size(); }
+    return result;
+}
+int FDKSS_CALL preview_compiled_job(void *,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if (!fdkss_native_caller(job_context.runtime) || !variable_owner(job_context.profile))
+        return fail("compiled job preview requires the calling mod on the owner thread",error,size);
+    PureSnapshot snapshot;
+    if (compiled_call(job_context.profile,args,count,nullptr,nullptr,error,size,false,&snapshot)) return 1;
+    try {
+        const auto job=prepare_job(std::move(snapshot),false,true);
+        const auto result=job_value(job->snapshot.raw,job->snapshot.result);
+        if (emit(sink,&result)) return 1;
+        const char *mode="pure";
+        if (job->timer) mode="private-wait";
+        else if (job->timer_read) mode="private-timer-read";
+        return string(emit,sink,mode);
+    } catch (const std::exception &e) { return fail(e.what(),error,size); }
 }
 int FDKSS_CALL job_result(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     const auto caller=fdkss_native_caller(job_context.runtime);
@@ -1124,13 +1450,18 @@ int FDKSS_CALL job_result(void *, const fdkss_value *args, std::size_t count, fd
     const auto *job=persistent_jobs.find(caller,static_cast<std::uint64_t>(args[0].integer));
     fdkss_value result{}; if (!job) return emit(sink,&result);
     if (string(emit,sink,vm_jobs::name(job->state))) return 1;
-    if (job->state==vm_jobs::State::complete) {
-        if ((job->raw>>30)==1) { result.type=FDKSS_INTEGER; result.integer=static_cast<std::int32_t>(job->raw<<2)>>2; }
-        else if ((job->raw>>30)==2) { result.type=FDKSS_NUMBER; result.number=std::bit_cast<float>(job->raw<<2); }
-        else if ((job->raw>>30)==3) { result.type=FDKSS_STRING; result.string=job->text.data(); result.string_size=job->text.size(); }
-    }
+    if (job->state==vm_jobs::State::complete) result=job_value(job->raw,job->text);
     if (emit(sink,&result) || integer(emit,sink,job->slices)) return 1;
     return string(emit,sink,job->error);
+}
+int FDKSS_CALL job_ids(void *, const fdkss_value *, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
+    const auto caller=fdkss_native_caller(job_context.runtime);
+    if (!caller || !variable_owner(job_context.profile) || count || !emit)
+        return fail("script job IDs require the calling mod on the update thread and no arguments",error,size);
+    for (auto id : persistent_jobs.owned_ids(caller)) {
+        if (integer(emit,sink,static_cast<std::int64_t>(id))) return 1;
+    }
+    return 0;
 }
 int FDKSS_CALL job_cancel(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     const auto caller=fdkss_native_caller(job_context.runtime);
@@ -1138,6 +1469,21 @@ int FDKSS_CALL job_cancel(void *, const fdkss_value *args, std::size_t count, fd
         return fail("expected an owned positive VM job identifier on the update thread",error,size);
     fdkss_value result{}; result.type=FDKSS_BOOLEAN; result.boolean=persistent_jobs.cancel(caller,static_cast<std::uint64_t>(args[0].integer));
     return emit(sink,&result);
+}
+int FDKSS_CALL job_discard(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink,
+                          char *error, std::size_t size) {
+    const auto caller=fdkss_native_caller(job_context.runtime);
+    if (!caller || !variable_owner(job_context.profile) || count!=1 || args[0].type!=FDKSS_INTEGER ||
+        args[0].integer<=0 || !emit)
+        return fail("expected an owned positive VM job identifier on the update thread",error,size);
+    const auto id=static_cast<std::uint64_t>(args[0].integer);
+    const auto *job=persistent_jobs.find(caller,id);
+    fdkss_value result{};
+    result.type=FDKSS_BOOLEAN;
+    result.boolean=job && !job->task;
+    if (emit(sink,&result)) return 1;
+    if (result.boolean) persistent_jobs.discard_result(caller,id);
+    return 0;
 }
 int FDKSS_CALL job_counts(void *, const fdkss_value *, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t size) {
     if (count || !variable_owner(job_context.profile)) return fail("VM job counts require no arguments on the update thread",error,size);
@@ -1219,21 +1565,44 @@ int FDKSS_CALL call_compiled(void *context,const fdkss_value *args,std::size_t c
 int FDKSS_CALL preview_compiled_call(void *context,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
     return preview_compiled(context,args,count,emit,sink,error,size);
 }
+int FDKSS_CALL compiled_declarations(void *context,const fdkss_value *args,std::size_t count,
+        fdkss_result_fn emit,void *sink,char *error,std::size_t size) {
+    if (!variable_owner(context)) return fail("compiled declarations require the verified update thread",error,size);
+    return script_program::authored_declarations(nullptr,args,count,emit,sink,error,size);
+}
 void bind_jobs(fdkss_runtime *runtime, void *profile) {
     job_context={runtime,profile};
     fdkss_register_typed_native(runtime,"engine.script_pure_async",async_pure,nullptr);
+    fdkss_register_typed_native(runtime,"engine.script_registered_pure_async",async_registered_pure,nullptr);
     fdkss_register_typed_native(runtime,"engine.vm_wait",async_wait,nullptr);
     fdkss_register_typed_native(runtime,"engine.script_compiled_async",async_compiled,nullptr);
+    fdkss_register_typed_native(runtime,"engine.script_compiled_job_preview",preview_compiled_job,nullptr);
     fdkss_register_typed_native(runtime,"engine.script_compiled",call_compiled,profile);
     fdkss_register_typed_native(runtime,"engine.script_compiled_preview",preview_compiled_call,profile);
+    fdkss_register_typed_native(runtime,"engine.script_compiled_declarations",compiled_declarations,profile);
     fdkss_register_typed_native(runtime,"engine.vm_job_result",job_result,nullptr);
+    fdkss_register_typed_native(runtime,"engine.vm_job_ids",job_ids,nullptr);
     fdkss_register_typed_native(runtime,"engine.vm_job_cancel",job_cancel,nullptr);
+    fdkss_register_typed_native(runtime,"engine.vm_job_discard",job_discard,nullptr);
     fdkss_register_typed_native(runtime,"engine.vm_job_probe",job_probe,nullptr);
     fdkss_register_typed_native(runtime,"engine.vm_job_counts",job_counts,nullptr);
 }
 void service_jobs(fdkss_runtime *runtime, float delta) {
-    if (runtime==job_context.runtime && variable_owner(job_context.profile))
-        persistent_jobs.service([&](std::uint64_t identity){return fdkss_mod_alive(runtime,identity)!=0;},delta);
+    if (runtime!=job_context.runtime || !variable_owner(job_context.profile))return;
+    persistent_jobs.service([&](std::uint64_t identity){return fdkss_mod_alive(runtime,identity)!=0;},delta);
+    std::vector<vm_jobs::Completion> batch;
+    try { batch=persistent_jobs.take_completions(); }
+    catch (const std::bad_alloc &) { return; } // Still-retained notifications retry next update.
+    for (const auto &job:batch) {
+        fdkss_value values[5]{};
+        values[0].type=FDKSS_INTEGER; values[0].integer=static_cast<int64_t>(job.id);
+        values[1].type=FDKSS_STRING; values[1].string=vm_jobs::name(job.state);
+        values[1].string_size=std::strlen(values[1].string);
+        if (job.state==vm_jobs::State::complete) values[2]=job_value(job.raw,job.text);
+        values[3].type=FDKSS_INTEGER; values[3].integer=job.slices;
+        values[4].type=FDKSS_STRING; values[4].string=job.error.data(); values[4].string_size=job.error.size();
+        fdkss_emit_mod_values(runtime,job.owner,"script.job.finished",values,5);
+    }
 }
 void stop_jobs() { persistent_jobs.clear(); job_context={}; }
 int FDKSS_CALL loop_self_test(void *context, const fdkss_value *, std::size_t count,

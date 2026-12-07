@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime,timezone
 sys.path[:0]=['tools','.cache/python']
 import pefile
+from pe_relocations import relocated_pe64_image
 from pe_unwind import from_pe
 from windows_process import Process,kernel
 parser=argparse.ArgumentParser();parser.add_argument('identity');parser.add_argument('manifest');parser.add_argument('--active-dll');parser.add_argument('--verify',action='store_true');parser.add_argument('--with-resources',action='store_true');parser.add_argument('--before-attach',action='store_true',help='Capture original hook inventory before attachment');args=parser.parse_args()
@@ -12,7 +13,8 @@ kernel.GetProcessTimes.argtypes=[C.c_void_p]+[C.POINTER(C.c_uint64)]*4
 with Process(identity['pid']) as process:
     times=[C.c_uint64() for _ in range(4)]
     if not kernel.GetProcessTimes(process.handle,*[C.byref(v) for v in times]) or times[0].value!=identity['creation_filetime']:raise ValueError('Process creation changed')
-    digest=hashlib.sha256(process.path.read_bytes()).hexdigest()
+    executable_bytes = process.path.read_bytes()
+    digest = hashlib.sha256(executable_bytes).hexdigest()
     profiles={'sora_1st.exe':('sky1','4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf'), 'sora_2nd.exe':('sky2','d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf')}
     game,pinned=profiles[process.path.name.lower()]
     if digest!=pinned:raise ValueError('Unknown original')
@@ -53,7 +55,13 @@ with Process(identity['pid']) as process:
         # The complete inventory is still independently checked below.
         allowed.add('2b206e5bc3cf731e1d21ced540c29e59cc2dcd15396f2643ad3b18dcbbcb0b12')
     if module is not None and module['sha256'] not in allowed:raise ValueError('Stage differs from selected hook inventory')
-    pe=pefile.PE(str(process.path));families=from_pe(pe);image=pe.get_memory_mapped_image(ImageBase=process.base)
+    # Use the same hash-verified bytes for unwind families and the relocated image.
+    pe = pefile.PE(data=executable_bytes, fast_load=True)
+    pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY[name] for name in (
+        'IMAGE_DIRECTORY_ENTRY_EXCEPTION', 'IMAGE_DIRECTORY_ENTRY_BASERELOC',
+    )])
+    families = from_pe(pe)
+    image = relocated_pe64_image(pe, process.base)
     if game=='sky1':
         source=Path('src/windows/sky1.cpp').read_text(encoding='utf-8')
         block=re.search(r'constexpr Descriptor descriptors\[\]\s*=\s*\{(.*?)\n\s*\};',source,re.S)[1]

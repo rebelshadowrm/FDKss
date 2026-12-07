@@ -3,6 +3,7 @@
 Requires pefile and capstone for disk discovery. No game process is accessed.
 """
 import argparse
+from bisect import bisect_right
 import hashlib
 import json
 from pathlib import Path
@@ -12,15 +13,22 @@ from discover_actor_types import CLEANUP_TEMPLATE, discover_base_destructors
 from dump_sdk import recover
 
 
-def walk_function(image, start, end, target, decode, budget=65536):
+def walk_function(image, start, end, target, decode, budget=65536, *, data_ranges=()):
     """Walk static edges; calls are assumed to return, predicates are not solved.
 
     decode(at, end) returns {size, kind, target}. kind is ordinary, call, jump,
     conditional, return or stop. Indirect jumps and external conditional edges
     are unresolved. Overlapping instruction interpretations invalidate the walk.
+    Optional sorted data ranges exclude instruction starts and bytes from decoding.
     """
     if not 0 <= start < end <= len(image) or not 0 < budget <= 65536:
         raise ValueError('invalid function bounds or instruction budget')
+    previous_end = 0
+    for first, last in data_ranges:
+        if not previous_end <= first < last <= len(image):
+            raise ValueError('invalid or overlapping static data ranges')
+        previous_end = last
+    data_ends = tuple(last for _, last in data_ranges)
     pending = [start]
     visited, occupied, sites, unresolved, edges = {}, {}, [], [], []
     while pending:
@@ -36,9 +44,21 @@ def walk_function(image, start, end, target, decode, budget=65536):
         if at in occupied:
             unresolved.append(dict(rva=hex(at), reason='branch enters instruction interior'))
             break
-        instruction = decode(at, end)
-        if not instruction or not 1 <= instruction['size'] <= 15 or at + instruction['size'] > end:
-            unresolved.append(dict(rva=hex(at), reason='undecodable or truncated instruction'))
+        code_end = end
+        if data_ends:
+            next_range = bisect_right(data_ends, at)
+            if next_range < len(data_ranges):
+                first, _ = data_ranges[next_range]
+                if first <= at:
+                    unresolved.append(dict(rva=hex(at), reason='edge enters selected data'))
+                    continue
+                code_end = min(end, first)
+        instruction = decode(at, code_end)
+        if not instruction or not 1 <= instruction['size'] <= 15 or at + instruction['size'] > code_end:
+            failure = dict(rva=hex(at), reason='undecodable or truncated instruction')
+            if code_end < end and code_end - at < 15:
+                failure.update(reason='undecodable or truncated before selected data', bound_rva=hex(code_end))
+            unresolved.append(failure)
             continue
         size, kind = instruction['size'], instruction['kind']
         if kind not in ('ordinary', 'call', 'jump', 'conditional', 'return', 'stop'):

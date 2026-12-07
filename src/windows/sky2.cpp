@@ -5,15 +5,23 @@
 #include "player_resources.h"
 #include "resource_hooks.h"
 #include "battle_snapshots.h"
+#include "actor_reference.h"
+#include "sky_actor_locations.h"
 #include "character_snapshots.h"
 #include "character_models.h"
 #include "status_getter.h"
 #include "resource_properties.h"
 #include "placement.h"
+#include "placement_hooks.h"
 #include "actor_methods.h"
+#include "actor_hooks.h"
+#include "engine_method_schema.h"
 #include "class_metadata.h"
 #include "command_objects.h"
 #include "resources.h"
+#include "conditional_scale.h"
+#include "field_monster_setup.h"
+#include "code_integrity.h"
 #include <array>
 #include "lifetimes.h"
 #include <cmath>
@@ -24,7 +32,6 @@
 #include <string>
 #include <vector>
 #include <unordered_set>
-#include <charconv>
 #if defined(FDKSS_TEST_SKY2_LAYOUT)
 extern std::uintptr_t sky2_test_base();
 #endif
@@ -32,9 +39,6 @@ namespace {
 #define FDKSS_ACTOR_METHOD(name, slot, rva) constexpr std::uintptr_t actor_transform_rva = rva;
 #include "fdkss/sky2_actor_methods.inc"
 #undef FDKSS_ACTOR_METHOD
-#define FDKSS_PLACEMENT(name, rva) constexpr std::uintptr_t placement_rva = rva;
-#include "fdkss/sky2_placement.inc"
-#undef FDKSS_PLACEMENT
 std::uintptr_t base() {
 #if defined(FDKSS_TEST_SKY2_LAYOUT)
     return sky2_test_base();
@@ -157,22 +161,12 @@ bool actor_collection() {
     }
     collection_cached = true; return true;
 }
+actor_reference::Result inspect_actor(std::string_view token) {
+    return actor_reference::inspect(token, scene_epoch, cached_members, actor_collection, pointer,
+        [](std::uintptr_t actor) { return actor_type(actor) != nullptr; });
+}
 std::uintptr_t resolve_actor(std::string_view token) {
-    if (token.empty() || token[0] != '@') return 0;
-    std::uint64_t fields[5]{};
-    std::size_t begin = 1;
-    for (std::size_t index = 0; index < 5; ++index) {
-        const auto end = token.find(':', begin);
-        if ((index < 4 && end == token.npos) || (index == 4 && end != token.npos)) return 0;
-        const auto part = token.substr(begin, end == token.npos ? end : end - begin);
-        const auto parsed = std::from_chars(part.data(), part.data() + part.size(), fields[index], index < 3 ? 10 : 16);
-        if (parsed.ec != std::errc{} || parsed.ptr != part.data() + part.size()) return 0;
-        begin = end == token.npos ? token.size() : end + 1;
-    }
-    const auto address = static_cast<std::uintptr_t>(fields[3]);
-    if (fields[0] != scene_epoch || !address || !actor_lifetimes::valid(address, {fields[1], fields[2]}) ||
-        !actor_collection() || !cached_members.contains(address) || pointer(address) != fields[4] || !actor_type(address)) return 0;
-    return address;
+    return inspect_actor(token).address;
 }
 struct Property { const char *root, *name; std::size_t offset; fdkss_value_type type; bool byte_integer,wide_integer,wide_string; };
 constexpr Property properties[]{
@@ -307,7 +301,7 @@ int FDKSS_CALL call_method(void *, const fdkss_value *args, std::size_t count,
         return fail("method requires a current character actor", error, capacity);
     }
     if (name == "set_placement")
-        return character_placement::invoke(reinterpret_cast<void *>(actor), character_placement::checked_target(base() + placement_rva),
+        return character_placement::invoke(reinterpret_cast<void *>(actor), placement_hooks::verified_target(base(),true),
             args + 2, count - 2, emit, sink, error, capacity);
     if(name=="set_native_state_byte") {
         const auto discard=+[](void *,const fdkss_value *)->int{return 0;};
@@ -344,12 +338,120 @@ int FDKSS_CALL actor_model(void *,const fdkss_value *args,std::size_t count,
     fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
     return model_snapshot(args,count,emit,sink,error,capacity,true);
 }
+int FDKSS_CALL actor_field_monster_setup(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    if(!owner_thread() || count!=1 || !args || args[0].type!=FDKSS_STRING || !args[0].string || !emit)
+        return fail("field monster setup requires a guarded Scene Actor on the owning update thread",error,capacity);
+    try {
+        const std::string_view token(args[0].string,args[0].string_size);
+        const auto address=resolve_actor(token);
+        if(!address)return fail("Scene Actor reference is no longer current",error,capacity);
+        fdkss_value result{};
+        if(!checked_class(address,0xafdec8,".?AVActor@chara@sora@@"))return emit(sink,&result);
+        const auto image=base();
+        for(const auto &pin:field_monster_setup::bodies)
+            if(!code_integrity::body(image,pin.rva,pin.size,pin.sha256))
+                return fail("field monster setup original code does not match the pinned build",error,capacity);
+        const auto receiver=[&](std::uintptr_t &scene,std::uintptr_t &actor) {
+            scene=root("scene");actor=resolve_actor(token);
+            return scene && actor==address && scene==tracked_scene;
+        };
+        const auto area_lifetime=[&](std::uintptr_t area,std::array<std::uint64_t,2> &stamp) {
+            if(!cached_members.contains(area) || !checked_class(area,0xb03f18,".?AVMonsterAreaActor@fieldmap@sora@@"))return false;
+            const auto lifetime=actor_lifetimes::observe(area);
+            stamp={lifetime.epoch,lifetime.generation};
+            return actor_lifetimes::valid(area,lifetime);
+        };
+        field_monster_setup::Snapshot copy;
+        if(!field_monster_setup::copy(image,copy,application_state::read,receiver,area_lifetime))
+            return fail("field monster setup changed or its owner, table or values could not be validated",error,capacity);
+        if(!copy.available)return emit(sink,&result);
+        result.type=FDKSS_INTEGER;result.integer=copy.table_index;
+        if(emit(sink,&result))return 1;
+        result.type=FDKSS_STRING;
+        for(const auto *text:{&copy.map_id,&copy.area_name,&copy.actor_template}) {
+            result.string=text->data();result.string_size=text->size();
+            if(emit(sink,&result))return 1;
+        }
+        return 0;
+    } catch(...) { return fail("could not copy field monster setup",error,capacity); }
+}
 int FDKSS_CALL character_status_value(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if(!owner_thread())return fail("native status reads require the owning update thread",error,capacity);
     return status_getter::invoke(base(),::player_resources::sky2,
         [](std::string_view reference){return reference=="player" ? root("player") : resolve_actor(reference);},
         args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL actor_method_schema(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    if (!count) return engine_method_schema::describe<true>(nullptr,args,count,emit,sink,error,capacity);
+    if (!owner_thread()) {
+        std::snprintf(error,capacity,"Actor method discovery requires the verified update thread");return 1;
+    }
+    return engine_method_schema::guarded<true>(base(),resolve_actor,actor_type,pointer,
+        [](auto slot,auto target){return actor_hooks::owns(reinterpret_cast<void **>(slot),reinterpret_cast<void *>(target));},
+        []{return placement_hooks::verified_target(base(),true)!=nullptr;},args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL actor_reference_status(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return actor_reference::status(owner_thread(), inspect_actor, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL actor_scene_locations(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::invoke(base(),sky_actor_locations::second,owner_thread(),
+        [](std::string_view token,std::uintptr_t &scene,std::uintptr_t &actor) {
+            scene=root("scene");actor=resolve_actor(token);
+            return scene && scene==tracked_scene && actor;
+        },[](std::uintptr_t scene) {
+            return checked_class(scene,0xb06730,".?AVScene@fieldmap@sora@@");
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_actor_at_path(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::lookup(base(),sky_actor_locations::second,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root("scene");
+            return scene==tracked_scene && actor_collection();
+        },[](std::uintptr_t scene) {
+            return checked_class(scene,0xb06730,".?AVScene@fieldmap@sora@@");
+        },[](std::uintptr_t actor) {
+            const auto *type=cached_members.contains(actor) ? actor_type(actor) : nullptr;
+            return type ? std::string_view(type->name) : std::string_view{};
+        },[](std::uintptr_t actor) {
+            const auto stamp=actor_lifetimes::observe(actor);
+            auto token=actor_reference::issue(scene_epoch,stamp,actor,pointer(actor));
+            return resolve_actor(token)==actor ? token : std::string{};
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_actor_slots_by_path(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::locator_page(base(),sky_actor_locations::second,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root("scene");
+            return scene==tracked_scene && (!scene || actor_collection());
+        },[](std::uintptr_t scene) {
+            return checked_class(scene,0xb06730,".?AVScene@fieldmap@sora@@");
+        },[](std::uintptr_t actor) {
+            const auto *type=cached_members.contains(actor) ? actor_type(actor) : nullptr;
+            return type ? std::string_view(type->name) : std::string_view{};
+        },args,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_paths(void *,const fdkss_value *,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return sky_actor_locations::paths(base(),sky_actor_locations::second,owner_thread(),
+        [](std::uintptr_t &scene) {
+            scene=root("scene");
+            return scene==tracked_scene;
+        },[](std::uintptr_t scene) {
+            return checked_class(scene,0xb06730,".?AVScene@fieldmap@sora@@");
+        },count,emit,sink,error,capacity);
+}
+int FDKSS_CALL actor_property_kind(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    if (!owner_thread()) return fail("Actor property discovery requires the update owner",error,capacity);
+    return character_snapshots::property_kind(base(),::player_resources::sky2,resolve_actor,
+        []{return root("player");},actor_type,args,count,emit,sink,error,capacity);
 }
 int FDKSS_CALL character_resources(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
@@ -371,15 +473,35 @@ int FDKSS_CALL player_conditions(void *, const fdkss_value *, std::size_t count,
     return ::player_conditions::snapshot(base(),::player_resources::sky2,::player_conditions::sky2,
         []{return root("player");},count,emit,sink,error,capacity);
 }
+static int edit_player_resource(const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity, ::player_resources::EditMode mode,
+    bool scene_reference = false) {
+    if(!owner_thread())return fail("player resource editing requires the owning update thread",error,capacity);
+    if (scene_reference)
+        return resource_properties::set_actor_if_current(base(),::player_resources::sky2,::player_resources::sky2_setter,
+            resolve_actor,args,count,emit,sink,error,capacity,resource_hooks::checked_target);
+    return ::player_resources::edit(base(),::player_resources::sky2,::player_resources::sky2_setter,
+        []{return root("player");},args,count,emit,sink,error,capacity,resource_hooks::checked_target,mode);
+}
 int FDKSS_CALL set_player_resource(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
-    if(!owner_thread())return fail("player resource editing requires the owning update thread",error,capacity);
-    return ::player_resources::edit(base(),::player_resources::sky2,::player_resources::sky2_setter,
-        []{return root("player");},args,count,emit,sink,error,capacity,resource_hooks::checked_target);
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::unconditional);
+}
+int FDKSS_CALL set_player_resource_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::compare_current);
+}
+int FDKSS_CALL set_character_resource_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return edit_player_resource(args,count,emit,sink,error,capacity,::player_resources::EditMode::compare_current,true);
 }
 int FDKSS_CALL battle_roster(void *,const fdkss_value *,std::size_t count,
     fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
     return battle_snapshots::snapshot(base(),true,owner_thread,count,emit,sink,error,capacity);
+}
+int FDKSS_CALL battle_activity(void *,const fdkss_value *,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    return battle_snapshots::activity(base(),true,owner_thread,count,emit,sink,error,capacity);
 }
 int FDKSS_CALL player_resources(void *, const fdkss_value *, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
@@ -455,6 +577,23 @@ int FDKSS_CALL get_property(void *, const fdkss_value *args, std::size_t count,
     }
     return emit(sink, &value);
 }
+static int write_time_scale(float replacement,const double *expected,float &previous,bool &applied,
+    char *error,std::size_t capacity) {
+    const auto framework = root("framework");
+    if(!framework || (changed && framework!=changed_framework) || !read(framework+0x40,previous) ||
+       !std::isfinite(previous))return fail("framework unavailable or identity changed",error,capacity);
+    applied=false;
+    if(expected) {
+        if(!owner_thread() || framework!=root("framework"))
+            return fail("conditional time scale requires the verified Framework owner",error,capacity);
+        if(*expected!=static_cast<double>(previous))return 0;
+    }
+    if(!write_scale(framework,replacement))return fail("could not write time_scale",error,capacity);
+    if(!changed) {changed=true;changed_framework=framework;original_scale=previous;}
+    last_scale=replacement;
+    applied=true;
+    return 0;
+}
 int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if (!owner_thread()) return fail("Sky 2 engine access requires the verified update thread", error, capacity);
@@ -475,7 +614,7 @@ int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
     if (property == "position_x" || property == "position_y" || property == "position_z" || property == "yaw_radians") {
         const auto actor = !root_name.empty() && root_name[0] == '@' ? resolve_actor(root_name) : root(root_name);
         if (!actor || !checked_class(actor, 0xafdec8, ".?AVActor@chara@sora@@")) { std::snprintf(error, capacity, "coordinate editing requires a current character actor"); return 1; }
-        return character_placement::coordinate(reinterpret_cast<void *>(actor), character_placement::checked_target(base() + placement_rva),
+        return character_placement::coordinate(reinterpret_cast<void *>(actor), placement_hooks::verified_target(base(),true),
             property, args[2], emit, sink, error, capacity);
     }
     if (count != 3 || args[0].type != FDKSS_STRING || args[1].type != FDKSS_STRING ||
@@ -487,15 +626,50 @@ int FDKSS_CALL set_property(void *, const fdkss_value *args, std::size_t count,
     const double number = args[2].type == FDKSS_INTEGER ? static_cast<double>(args[2].integer) : args[2].number;
     if (!std::isfinite(number) || number < 0.25 || number > 2)
         return fail("time_scale must be finite and between 0.25 and 2", error, capacity);
-    const auto framework = root("framework"); float previous = 0;
-    if (!framework || (changed && framework != changed_framework) ||
-        !read(framework + 0x40, previous) || !std::isfinite(previous))
-        return fail("framework unavailable or identity changed", error, capacity);
     const auto replacement = static_cast<float>(number);
-    if (!write_scale(framework, replacement)) return fail("could not write time_scale", error, capacity);
-    if (!changed) { changed = true; changed_framework = framework; original_scale = previous; }
-    last_scale = replacement;
+    float previous=0;
+    bool applied=false;
+    if(write_time_scale(replacement,nullptr,previous,applied,error,capacity))return 1;
     fdkss_value value{}; value.type = FDKSS_NUMBER; value.number = replacement; return emit(sink, &value);
+}
+static int guarded_player_placement(decltype(&character_placement::coordinate_if_current) edit,
+    const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity,
+    bool require_actor = false) {
+    if (!owner_thread()) return fail("player coordinate editing requires the verified update thread", error, capacity);
+    const auto receiver = require_actor ? character_placement::actor_argument(args,count,resolve_actor) : 0;
+    const auto actor = root("player");
+    if (require_actor) {
+        if (!receiver || receiver != actor) {
+            return fail("selected Scene Actor is no longer the current player",error,capacity);
+        }
+        ++args;
+        --count;
+    }
+    return edit(reinterpret_cast<void *>(actor),
+        placement_hooks::verified_target(base(), true), args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_coordinate_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::coordinate_if_current, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_position_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::position_if_current, args, count, emit, sink, error, capacity);
+}
+int FDKSS_CALL set_player_actor_position_if_current(void *, const fdkss_value *args, std::size_t count,
+    fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+    return guarded_player_placement(character_placement::position_if_current, args, count, emit, sink, error, capacity, true);
+}
+int FDKSS_CALL set_time_scale_if_current(void *,const fdkss_value *args,std::size_t count,
+    fdkss_result_fn emit,void *sink,char *error,std::size_t capacity) {
+    if(!owner_thread())return fail("Sky 2 engine access requires the verified update thread",error,capacity);
+    double expected=0;
+    float value=0,previous=0;
+    if(!emit || !conditional_scale::arguments(args,count,expected,value))
+        return fail("expected a finite current scale and replacement between 0.25 and 2",error,capacity);
+    bool applied=false;
+    if(write_time_scale(value,&expected,previous,applied,error,capacity))return 1;
+    return conditional_scale::emit_result(emit,sink,applied,previous,applied ? value : previous);
 }
 bool restore_changes() {
     if (!actor_lifetimes::stop()) return false;
@@ -523,12 +697,7 @@ int FDKSS_CALL list_objects(void *, const fdkss_value *args, std::size_t count,
         const auto *type = actor_type(address);
         if (!type || std::string_view(type->name).find(filter) == std::string_view::npos) continue;
         const auto stamp = actor_lifetimes::observe(address);
-        char token[144]{};
-        std::snprintf(token, sizeof(token), "@%llu:%llu:%llu:%llx:%llx",
-            static_cast<unsigned long long>(scene_epoch), static_cast<unsigned long long>(stamp.epoch),
-            static_cast<unsigned long long>(stamp.generation), static_cast<unsigned long long>(address),
-            static_cast<unsigned long long>(pointer(address)));
-        tokens.emplace_back(token);
+        tokens.push_back(actor_reference::issue(scene_epoch,stamp,address,pointer(address)));
     }
     fdkss_value value{}; value.type = FDKSS_INTEGER;
     value.integer = index < cached_actors.size() ? static_cast<std::int64_t>(index) : -1;
