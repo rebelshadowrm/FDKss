@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental source preview (0.3.0-preview.2).** This publication is for
+**Experimental source preview (0.4.0-rc.1).** This publication is for
 developers building from source, not a general-user binary release. Current work
 is eight-game engine coverage and repeatable autonomous integration testing;
 see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).
@@ -23,7 +23,7 @@ are the initial validation base; broader engine adaptation is still incomplete.
 ## Documentation
 
 Start with the [technical documentation](docs/reference/index.md).
-The [publication audit](docs/reference/source-preview-audit.md) records checks and exclusions for this preview.
+The [publication audit](docs/reference/source-preview-audit.md) records the original preview checks and exclusions.
 
 - [Build, installation and supported executables](docs/reference/installation.md)
 - [Lua API and mod lifecycle](docs/reference/lua-api.md)
