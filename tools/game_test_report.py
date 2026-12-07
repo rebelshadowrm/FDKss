@@ -313,6 +313,7 @@ def native_clock_evidence(value, directory, profile):
             any(not isinstance(sha,str) or not re.fullmatch('[0-9a-f]{64}',sha) for sha in inputs.values()) or
             value['native_clock_sha256']!=inputs['Native/main.dll']):
         raise ValueError('NativeClock stage declaration differs')
+    directory=directory.resolve()
     mod=directory/'stage/bin/Mods/NativeClock'
     for name,expected in inputs.items():
         artifact=mod/name

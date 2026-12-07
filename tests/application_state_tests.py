@@ -106,7 +106,7 @@ class ApplicationStateTests(unittest.TestCase):
 
     def test_isolation_retries_windows_sharing_delay_on_staged_copy(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)/'saves'; root.mkdir(); (root/'save').write_bytes(b'original')
+            root = Path(directory).resolve()/'saves'; root.mkdir(); (root/'save').write_bytes(b'original')
             output = Path(directory)/'evidence'; output.mkdir()
             isolation = SaveIsolation(root, output)
             change = Path.rename
