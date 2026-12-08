@@ -19,7 +19,7 @@ from isolated_core_lifecycle import (TitleRunner, audit_actor_query_readiness, a
                                      plan as plan_core, prepare_field_actor_query, title_advanced)
 import isolated_copy_search
 from isolated_copy_search import ACTOR_CLASS, MOD, PROBE_CODE, RESOURCE_SCOPE as NATIVE_SCOPE, stage_inputs
-from isolated_game_report import matrix, report, verify_success
+from isolated_game_report import matrix, report, verify_sky1_title, verify_success
 from run_isolated_game_test import CLOCK_RECHECK_LIMITS, FORMAT, PRESENT_LIMITS, RESOURCE_MS, plan, sample_display, stop_owned_game
 from run_sky2_integration import digest, tree_digest
 from run_game_tests import Runner as CoreRunner, select_profile
@@ -112,6 +112,38 @@ def add_native_fixture(folder, parent):
 
 
 class IsolatedGameReportTests(unittest.TestCase):
+    def test_sky1_title_receipt_requires_advancing_frames_and_exact_owner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            cfg = plan('sky1', 'unminimized')
+            profile = select_profile('sky1', 'core-lifecycle')
+            window = dict(hwnd=456, tid=123, visible=True, minimized=False, window_class=cfg['window_class'])
+            owned = dict(pid=100, creation_filetime=42)
+            start, end = 100_000_000, 400_000_000
+            value = dict(format=FORMAT, version=3, game='sky1', window_state='unminimized',
+                         sky1_title=True, read_only_station=True, launch_arguments=[], window=window, owned=owned,
+                         launch_ns=1, observed_ns=[start, end], display_timeline={}, display_before={},
+                         cleanup={'exit_ns': end + 1}, artifacts={'field-contract': 'a'*64})
+            snapshot = dict(record_index=0, state_id=4, requested_state_id=4, top_menu=True, atomic=False)
+            samples = [dict(ns=ns, window=window, snapshot=dict(snapshot, frame_count=frames))
+                       for ns, frames in zip((start, 250_000_000, end), (3, 12, 21))]
+            packet = dict(identity=dict(owned, sha256=profile['sha256']), samples=samples)
+            title_path = folder/'sky1-title-state.json'
+            value['artifacts']['sky1-title-state'] = write(title_path, packet)
+            with (patch('isolated_game_report.read_verified_field_contract'),
+                  patch('isolated_game_report.foreground_evidence'),
+                  patch('isolated_game_report.check_display_timeline')):
+                self.assertEqual(verify_sky1_title(value, folder, cfg, profile)['sky1_title']['frame_count'], 21)
+                samples[-1]['snapshot']['frame_count'] = 12
+                value['artifacts']['sky1-title-state'] = write(title_path, packet)
+                with self.assertRaisesRegex(ValueError, 'did not advance'):
+                    verify_sky1_title(value, folder, cfg, profile)
+                samples[-1]['snapshot']['frame_count'] = 21
+                packet['identity']['creation_filetime'] = 43
+                value['artifacts']['sky1-title-state'] = write(title_path, packet)
+                with self.assertRaisesRegex(ValueError, 'another process'):
+                    verify_sky1_title(value, folder, cfg, profile)
+
     def test_native_probe_preserves_guard_failure_before_attach(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)

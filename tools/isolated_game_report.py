@@ -273,6 +273,48 @@ def check_display_timeline(timeline, baseline, launch, exited):
     return dict(samples=len(rows),device=device,maximum_sample_gap_ms=round(max(gaps)/1e6,3),mode=dict(baseline))
 
 
+def read_verified_field_contract(artifacts, folder, profile):
+    field_file = regular(folder/'field-contract.json')
+    _, field_hash = load(field_file, limit=64 * 1024)
+    require(field_hash == artifacts['field-contract'], 'Known field contract hash differs')
+    return read_contract(field_file, profile, fixture_saves(folder, profile))
+
+
+def verify_sky1_title(value, folder, cfg, profile):
+    from sky1_title_state import advances, valid_record
+
+    require(value['sky1_title'] is True and value['game'] == 'sky1' and value['window_state'] == 'unminimized'
+            and value.get('read_only_station') is True and value['version'] == 3 and value.get('launch_arguments') == []
+            and not any(key in value for key in ('native_ns', 'native_stage_sha256', 'audio_probe_sha256', 'clock_only',
+                                                 'field_before', 'field_after', 'minimize_requested_ns')),
+            'Unexpected protected Sky 1 title scope')
+    artifacts = value['artifacts']
+    fields(artifacts, 'field-contract sky1-title-state')
+    read_verified_field_contract(artifacts, folder, profile)
+    saved, sha = load(regular(folder/'sky1-title-state.json'), limit=64 * 1024)
+    require(sha == artifacts['sky1-title-state'], 'Sky 1 title sample hash differs')
+    fields(saved, 'identity samples')
+    require(saved['identity'] == dict(value['owned'], sha256=profile['sha256']),
+            'Sky 1 title samples belong to another process')
+    rows = saved['samples']
+    require(isinstance(rows, list) and len(rows) == 3, 'Expected three advancing Sky 1 title samples')
+    for row in rows:
+        fields(row, 'ns window snapshot')
+        require(type(row['ns']) is int and row['window'] == value['window'], 'Sky 1 sampled window or timestamp differs')
+        snapshot = row['snapshot']
+        fields(snapshot, 'record_index state_id requested_state_id frame_count top_menu atomic')
+        require(valid_record(snapshot['record_index'], snapshot['state_id'], snapshot['requested_state_id'],
+                             snapshot['frame_count']) and snapshot['top_menu'] is True and snapshot['atomic'] is False,
+                'Sky 1 title copy failed its record or TopMenu contract')
+    require(value['observed_ns'] == [rows[0]['ns'], rows[-1]['ns']] and
+            all(before['ns'] < after['ns'] and advances(before['snapshot'], after['snapshot'])
+                for before, after in zip(rows, rows[1:])), 'Sky 1 title samples did not advance in a stable record')
+    primary = check_display_timeline(value['display_timeline'], value['display_before'],
+                                     value['launch_ns'], value['cleanup']['exit_ns'])
+    return dict(status='passed', game='sky1', window_state='unminimized', sky1_title=rows[-1]['snapshot'],
+                foreground=foreground_evidence(value, cfg), primary_display=primary)
+
+
 def verify_success(value, folder):
     require(value['format'] == FORMAT and type(value['version']) is int and value['version'] in (1, 2, 3),
             'Unsupported isolated game receipt')
@@ -310,6 +352,8 @@ def verify_success(value, folder):
     identity = value['identity']
     resources.check_identity(identity, profile, **value['owned'])
     require(identity['modules'] == [], 'Unexpected FDKss attachment in the external-only test')
+    if 'sky1_title' in value:
+        return verify_sky1_title(value, folder, cfg, profile)
     if value['game']=='daybreak1':
         settings = value['loaded_settings']
         fields(settings,'before after')
@@ -381,10 +425,7 @@ def verify_success(value, folder):
            (' '+native_artifact if native else '') + (' audio' if audio else '') +
            (' startup-audio' if startup_audio else '') + (' gpu-engine' if gpu else ''))
     require(native == ('native_ns' in value), 'Native copy-search timing differs from the request')
-    field_file = regular(folder/'field-contract.json')
-    _, field_hash = load(field_file, limit=64 * 1024)
-    require(field_hash == artifacts['field-contract'], 'Known field contract hash differs')
-    contract = read_contract(field_file, profile, fixture_saves(folder, profile))
+    contract = read_verified_field_contract(artifacts, folder, profile)
     for key in ('field_before','field_after'):
         if paired:
             scene_field.validate_copy(value[key],profile)
@@ -537,6 +578,8 @@ def matrix(paths):
         linked = dict(path=str(path), sha256=result['sha256'])
         if result.get('clock_only'):
             linked['clock_only'] = True
+        if 'sky1_title' in result:
+            linked['sky1_title'] = True
         if 'gpu_engine' in result:
             linked['gpu_engine'] = result['gpu_engine']['status']
         if 'cleanup_verification' in result:

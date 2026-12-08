@@ -47,3 +47,28 @@ enable `game.capabilities.title_phase` or register a second public native bindin
 The test brackets the application-state comparison with native copies and requires
 counter progress before input. Its title baseline is application state 4, which
 also occurs in gameplay; the separate phase conditions are essential.
+
+## Sky 1 title diagnostic
+
+`sky1_title_state.py` reads the original title controller from one existing
+process of the pinned Sky 1 build. It checks the executable and original title
+bodies, then reads the same copied values twice around the recognized field
+manager, controller, and TopMenu identities.
+
+```powershell
+python tools/sky1_title_state.py --pid 1234
+```
+
+Supply `--creation-filetime` to require a specific process creation identity.
+An observed snapshot has an active `record_index` from 0 through 3, the stored
+`state_id` and `requested_state_id`, `frame_count`, a `top_menu` Boolean,
+and `atomic: false`. The original dispatcher copies the requested ID to the
+current ID, clears the frame count when they differ, and increments the count
+after dispatch. The IDs are 0 through 27, with `-1` as the sentinel. The frame
+count saturates at 2,147,483,640. Menu presence alone grants no input or gameplay
+readiness.
+
+The diagnostic reports a missing manager or controller, unverified layout,
+changed sample, or failed read with a null snapshot. The original cleanup can
+free the controller before it clears the manager slot. Treat each observation
+as a copied sample with no retained receiver.
