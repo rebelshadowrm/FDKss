@@ -688,6 +688,7 @@ install(FILES tools/game_test_summary.py DESTINATION tools COMPONENT LiveIntegra
 install(FILES tools/game_test_coverage.py tools/inspect_job_manager.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/minidump_summary.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/export_scene_actors.py DESTINATION tools COMPONENT LiveIntegrationTools)
+install(FILES tools/export_scene_actor_slots.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/actor_export_summary.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/actor_export_query.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/live_actor_query.py tools/live_actor_query.lua DESTINATION tools COMPONENT LiveIntegrationTools)

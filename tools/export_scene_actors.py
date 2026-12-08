@@ -1,6 +1,8 @@
 """Export one accepted Nordics stored Actor-record copy through bounded pages."""
 import json
 import math
+import os
+from pathlib import Path
 import time
 import uuid
 from scene_actors import _profile,validate
@@ -29,7 +31,8 @@ def capture(query,profile,*,timeout=20):
         scope='One non-atomic owned stored-record copy; transfer pages retain no native receiver or persistent Actor identity')
 
 
-def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format_prefix='fdkss.scene-actors-export'):
+def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format_prefix='fdkss.scene-actors-export',
+         require_module=False):
     """Fresh identity checks bracket every bounded query on an existing mod."""
     import ctypes as C
     from console import execute
@@ -41,16 +44,23 @@ def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format
         if not kernel.GetProcessTimes(process.handle,*[C.byref(v) for v in times]):
             raise C.WinError(C.get_last_error())
         return times[0].value
-    with ProfileProcess(pid,profile) as process:
-        identity=dict(pid=pid,creation_filetime=creation(process),path=str(process.path),
-            executable_sha256=profile['sha256'],image_base=process.base)
+    def identity_from_process():
+        with ProfileProcess(pid,profile) as process:
+            result=dict(pid=pid,creation_filetime=creation(process),path=str(process.path),
+                        executable_sha256=profile['sha256'],image_base=process.base)
+            if require_module:
+                from runtime_status import opened_process_identity
+                modules=opened_process_identity(process,profile)['modules']
+                if len(modules)!=1:raise ValueError('Expected the attached FDKss module')
+                result['module']=modules[0]
+            return result
+    identity=identity_from_process()
     if cleanup_receipt is not None and (cleanup_receipt.get('identity')!=identity or
             cleanup_receipt.get('game')!=profile['id'] or cleanup_receipt.get('mod')!=mod):
         raise ValueError('Cleanup receipt process/build/mod identity differs; no query sent')
     def guard():
-        with ProfileProcess(pid,profile) as current:
-            if (creation(current),current.base,str(current.path))!=(identity['creation_filetime'],identity['image_base'],identity['path']):
-                raise ValueError('Owned export process identity changed')
+        if identity_from_process()!=identity:
+            raise ValueError('Owned export process or module identity changed')
     def query(source):
         guard();result=execute(pid,mod,source,timeout=1000);guard();return result
     try:
@@ -65,12 +75,25 @@ def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format
     return dict(value,identity=identity,game=profile['id'],mod=mod)
 
 
+def write_artifact(path, value, *, replace=False):
+    """Publish a fully serialized artifact, with exclusive creation by default."""
+    temporary = path.with_name(path.name+'.'+uuid.uuid4().hex+'.pending')
+    with temporary.open('x',encoding='utf8') as stream:
+        json.dump(value,stream,indent=2,allow_nan=False)
+        stream.write('\n')
+    if replace:
+        os.replace(temporary,path)
+    elif os.name=='nt':
+        os.rename(temporary,path)
+    else:
+        os.link(temporary,path)
+        temporary.unlink()
+
+
 def main(*,operation=None,profiles=None,format_prefix='fdkss.scene-actors-export',description=None,class_validator=None,
-         stored_name_validator=None,derived_selection=False):
+         stored_name_validator=None,derived_selection=False,cached_transfer=True):
     import argparse
     from functools import partial
-    import os
-    from pathlib import Path
     from scene_actors import PROFILES
     from run_game_tests import select_profile
     parser=argparse.ArgumentParser(description=description or __doc__)
@@ -79,7 +102,10 @@ def main(*,operation=None,profiles=None,format_prefix='fdkss.scene-actors-export
     parser.add_argument('--mod',default='HelloFDK')
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--timeout',type=float,default=20,help='Overall export deadline in seconds, up to60; each console query is bounded to1s')
-    parser.add_argument('--cleanup',type=Path,help='Reconcile this failed export receipt without taking another snapshot')
+    if cached_transfer:
+        parser.add_argument('--cleanup',type=Path,help='Reconcile this failed export receipt without taking another snapshot')
+    else:
+        parser.set_defaults(cleanup=None)
     parser.add_argument('--replace',action='store_true',help='Replace an existing output artifact')
     if class_validator is not None:
         parser.add_argument('--class-name',type=class_validator,help='Copy the exact stored Actor class')
@@ -89,7 +115,7 @@ def main(*,operation=None,profiles=None,format_prefix='fdkss.scene-actors-export
         parser.add_argument('--slot',type=int,choices=(1,2),help='Select the stored Actor string slot (one-based)')
         parser.add_argument('--stored-name',type=stored_name_validator,help='Match the exact stored bytes in lowercase hex')
     args=parser.parse_args()
-    if args.pid<=0:parser.error('Positive process ID required')
+    if not 0<args.pid<=0xffffffff:parser.error('Positive bounded process ID required')
     if not args.mod or len(args.mod.encode('utf8'))>255 or any(c in args.mod for c in '\0\r\n'):
         parser.error('Invalid loaded mod name')
     if not math.isfinite(args.timeout) or not 0<args.timeout<=60:parser.error('Export deadline must be in (0,60] seconds')
@@ -120,21 +146,15 @@ def main(*,operation=None,profiles=None,format_prefix='fdkss.scene-actors-export
         except (OSError,ValueError) as error:parser.error(str(error))
     code=0
     try:
-        value=live(args.pid,args.mod,select_profile(args.game,'core-lifecycle'),timeout=args.timeout,cleanup_receipt=cleanup,operation=operation,format_prefix=format_prefix)
+        value=live(args.pid,args.mod,select_profile(args.game,'core-lifecycle'),timeout=args.timeout,cleanup_receipt=cleanup,
+                   operation=operation,format_prefix=format_prefix,require_module=not cached_transfer)
     except (Exception,KeyboardInterrupt) as error:
         failure=getattr(error,'receipt',getattr(error,'export_receipt',None))
         value=dict(format=format_prefix+'-failure',version=1,error=str(error)[:1024],
             failure=failure,**getattr(error,'export_context',dict(game=args.game,mod=args.mod,pid=args.pid)))
         code=130 if isinstance(error,KeyboardInterrupt) else 1
     args.output.parent.mkdir(parents=True,exist_ok=True)
-    temporary=args.output.with_name(args.output.name+'.'+uuid.uuid4().hex+'.pending')
-    try:
-        with temporary.open('x',encoding='utf8') as stream:json.dump(value,stream,indent=2,allow_nan=False);stream.write('\n')
-        if args.output.exists() and not args.replace:raise ValueError('Output appeared during export; artifact retained at '+str(temporary))
-        os.replace(temporary,args.output)
-    except BaseException:
-        # Keep the pending file as recovery evidence; it may be incomplete.
-        raise
+    write_artifact(args.output,value,replace=args.replace)
     print(json.dumps(dict(status='passed' if code==0 else 'failed',output=str(args.output),
         actor_count=(value.get('snapshot') or {}).get('actor_count'),transfer=value.get('transfer'),
         cleanup_confirmed=value.get('cleanup_confirmed',(value.get('transfer') or value.get('failure') or {}).get('cleanup_confirmed')))))

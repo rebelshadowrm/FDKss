@@ -6,6 +6,9 @@ optional bounded selection in one read-only Lua request per observation. It does
 not page full snapshots, create an export cache, inject, reload, launch a game or
 send input. Use a confirmed active attachment and an already loaded mod.
 
+For a direct-slot workflow with full paginated output on all eight pinned
+builds, use the [direct-slot export and saved query](actor-export-query.md#export-and-filter-direct-actor-slots).
+
 ```powershell
 python tools/live_actor_query.py --game ysx --pid 1234 --mod HelloFDK --kind metadata --query predicates.json --samples 2 --max-records 2 --output new-query.json
 ```

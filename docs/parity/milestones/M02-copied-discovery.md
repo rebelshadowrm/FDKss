@@ -10,9 +10,7 @@ Compare the installed query's copied results with independent observations.
 Use the established discovery surfaces to close per-build gaps in filtering,
 duplicate disambiguation, pagination, selection, inspection and export. Repeat
 across a relevant transition or reload on each promoted build. Record
-unsupported operations explicitly in the capability ledger. Extend the
-installed Actor-query workflow to filter and export paginated direct-slot
-results through the existing Lua APIs.
+unsupported operations explicitly in the capability ledger.
 
 ## Protected field evidence
 
@@ -76,6 +74,33 @@ missing. A valid absent path returned no page and a malformed path refused.
 
 Exact locators distinguished equal-name slots on all eight builds. The six
 copied Scene adapters also returned all matching locators for a sampled
-ambiguous name. The trials checked one Scene's pages per field. The broader
-filtering, pagination ranges, export consumer, and changing-Scene cases
-remain open. [Verified RC2 package](../RELEASES.md#published-v080-rc2)
+ambiguous name. The trials checked one Scene's pages per field.
+[Verified RC2 package](../RELEASES.md#published-v080-rc2)
+
+## Installed direct-slot export
+
+The [direct-slot export and saved query](../../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+passed before and after runtime reload in eight protected copied-save fields.
+Independent field reads matched the full exported hierarchy, each copied
+locator, and physical and skipped slot counts in each phase. The saved query
+verified complete class matches and combined Scene-path and stored-name byte
+matches, preserving ordering and duplicate names. Ordinary game exit and the
+original profile and preference data were verified for all eight trials.
+
+| Profile | Locators in each phase |
+| --- | ---: |
+| `sky1` | 109 |
+| `sky2` | 4,133 |
+| `ysx` | 49 |
+| `ysxpn` | 50 |
+| `daybreak1` | 1,970 |
+| `daybreak2` | 2,730 |
+| `kyoto` | 404 |
+| `horizon` | 3,721 |
+
+Sky2's saved class query retained all 2,711 matches. Synthetic coverage also
+verified continuation through an empty page, the physical-slot cap, copied
+name bytes, and refusal when a traversal changes. This capability awaits
+packaging in an exact-commit release.
+
+Verify guarded Actor locator inspection across a natural Scene change, including stale Scene paths.
