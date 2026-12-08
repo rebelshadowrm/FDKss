@@ -12,7 +12,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.6`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.7`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -163,6 +163,8 @@ state 4, and advancing frame values between independent reads. The maintained
 protected title run replayed successfully. The copied-save route reported an
 empty controller slot. All sessions restored original saves and settings.
 
-Qualify the exact integrated RC7 archive with the maintained Sky 1 title route, independent copied-state comparisons and all eight protected field regressions.
+The [verified RC7 archive](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.7) passed the three protected Sky 1 diagnostic routes and all eight protected field regressions. Separate passive trials recorded the stored TopMenu commands and a settled Continue selection.
+
+Verify Sky 1 menu command selection and the Continue transition on the protected desktop before exercising Actor destruction.
 
 Machine state and prior consumer checkpoints remain in ignored records.

@@ -333,8 +333,9 @@
       "states": "Pinned ordinary title startup and copied-save field with absent title controller",
       "status": "established",
       "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
-      "release": "candidate",
-      "evidence": ["../reference/title-phase.md#sky-1-title-diagnostic", "milestones/M04-ownership.md#sky-1-title-controller"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.7",
+      "evidence": ["../reference/title-phase.md#sky-1-title-diagnostic", "milestones/M04-ownership.md#sky-1-title-controller", "RELEASES.md"],
       "limits": "The copied observation establishes the title record and advancing frames. Title input, transition to a loaded field, and retained manager or Actor ownership remain open."
     }
   ]

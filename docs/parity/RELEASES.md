@@ -167,3 +167,11 @@ The [verified Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/rel
 The extracted archive passed both Sky inventory exports and all eight protected field regressions. Each Sky export matched 5,000 stored IDs and 15 selected records across reload. Existing exports retained their bytes, and original game saves and preferences were restored.
 
 The `FDKss-windows-x64-090fab69eb94f369.zip` archive contains 962 files and 3,201,091 bytes. SHA-256 is `477b7d92153c52ec7238e6cc7f762c21e17816f7a37c564f28166dad06f1a809`. The protected package audit SHA-256 is `c099faed1e6dd5a754ecb41ac896d5558ba72c7fc680146ca4d856c6af412ced`. Both uploaded assets matched fresh GitHub downloads.
+
+## Published v0.8.0-rc.7
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.7) tags `9bb085237886d30ee2b64d5302981ab3e8b76f3f` as GitHub release `473745452`. The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/48063987402) passed 208 CTest groups and installed authoring.
+
+The archived protected Sky 1 runner recorded advancing title frames and verified restoration. The installed diagnostic matched independent title reads and returned an absent controller during the copied-save trial. All eight protected field regressions passed.
+
+`FDKss-windows-x64-9bb085237886d30e.zip` contains 963 files and 3,206,275 bytes. SHA-256 is `9c422f98aea9fc0a8c53f9723f4224e919a17abc925e5968df8be108121cd0a0`. The package audit SHA-256 is `b560f6afa4267e855314325c22623ccf196e7f4d678223330467b008a3131281`. Both assets matched after a fresh download.
