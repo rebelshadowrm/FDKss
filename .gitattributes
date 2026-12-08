@@ -1,2 +1,5 @@
 # Preserve exact upstream/schema provenance bytes, including original line endings.
 /tools/schemas/** -text
+
+# Keep the supplied charter byte-for-byte.
+/docs/parity/GOAL.md -text

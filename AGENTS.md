@@ -9,6 +9,11 @@ resource limit, required external dependency, unsafe/authorization-sensitive
 action or a blocker that prevents useful work. Preserve a precise next step,
 accepted capabilities, changed tests, prioritized backlog and blocker evidence.
 
+For parity work, start with the [charter](docs/parity/GOAL.md) and
+[current state](docs/parity/STATE.md). Follow the active milestone's evidence
+and release gates across all eight profiles. Reconcile the checkout, game builds
+and publication state on resume, and checkpoint before advancing the milestone.
+
 Read README.md, CONTRIBUTING.md and the relevant public guide before changing a
 capability. ROADMAP.md owns public priorities; docs/reference/supports.md and
 docs/reference/features.md distinguish implementation from research and plans.

@@ -1,5 +1,13 @@
 name: Source preview
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      candidate_commit:
+        description: Exact integrated main commit to package as a Windows release candidate
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -7,6 +15,14 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify the candidate source
+        if: inputs.candidate_commit != ''
+        env:
+          CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+        run: |
+          if ($env:GITHUB_REF -ne 'refs/heads/main' -or $env:GITHUB_SHA -cne $env:CANDIDATE_COMMIT) {
+            throw 'Dispatch the workflow on main with the exact integrated candidate commit.'
+          }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
@@ -15,3 +31,25 @@ jobs:
       - run: cmake --build build --config Release --parallel 4
       - run: ctest --test-dir build -C Release --output-on-failure
       - run: cmake --install build --config Release --prefix dist
+      - name: Reinstall candidate from its distributable archive
+        if: inputs.candidate_commit != ''
+        env:
+          CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+        run: |
+          python tools/release_candidate.py pack --stage dist --install-manifest build/install_manifest.txt --commit $env:CANDIDATE_COMMIT --output candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/release_candidate.py verify --commit $env:CANDIDATE_COMMIT --output candidate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $receipt = Get-Content candidate/package.json -Raw | ConvertFrom-Json
+          Expand-Archive -LiteralPath (Join-Path candidate $receipt.asset) -DestinationPath candidate-install
+      - name: Check installed Lua and native mod authoring
+        env:
+          STAGE: ${{ inputs.candidate_commit != '' && 'candidate-install' || 'dist' }}
+        run: python tests/installed_authoring_smoke.py --stage $env:STAGE --output installed-authoring-smoke
+      - name: Upload checked candidate and package receipt
+        if: inputs.candidate_commit != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-candidate-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error

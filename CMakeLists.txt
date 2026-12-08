@@ -616,6 +616,11 @@ install(FILES tests/fixtures/structured-gameplay-additional-expectations.json
 install(FILES tools/peer_runtime_preflight.py tools/peer_resources.json DESTINATION tools COMPONENT RuntimePeerTools)
 install(DIRECTORY docs/reference DESTINATION docs COMPONENT RuntimePeerTools)
 install(FILES README.md LICENSE NOTICE.md CONTRIBUTING.md ROADMAP.md AGENTS.md DESTINATION .)
+install(FILES docs/parity/GOAL.md docs/parity/STATE.md docs/parity/CAPABILITIES.json
+    docs/parity/CROSSWALK.md docs/parity/DECISIONS.md docs/parity/RELEASES.md
+    DESTINATION docs/parity)
+install(FILES docs/parity/milestones/M01-installed-author-platform.md
+    DESTINATION docs/parity/milestones)
 install(DIRECTORY skills DESTINATION .)
 install(DIRECTORY examples DESTINATION .)
 install(FILES tests/fixtures/README.md DESTINATION tests/fixtures)
