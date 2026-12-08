@@ -77,4 +77,21 @@ present baseline. The interruption cause remains open.
 Explicit cancellation held while owner updates advanced. Both
 runs closed normally and restored saves and preferences.
 
-Verify the installed Nordics and Proud Nordics selected HP and party-health watches against independent protected reads across runtime reload.
+## Nordics selected and party health watches
+
+Two fresh protected `scene/mp_s0001.json` runs per Nordics build
+matched the installed selected and party-health observers against
+independent reads before and after reload. The reader checked 12
+pinned original health routines per build. The copied float32
+values were 157/157 HP for controlled ADOL and 73/73 HP for KARGIA.
+Party IDs, row indices, stored names, and control flags agreed.
+
+PartyHealthView matched both baselines. The event subscriber
+received both PartyHealth rows. The selected observer cancelled
+while updates continued. Stopping NordicsParty cleared its
+snapshots. Both journals stopped and replayed each generation
+separately. All four runs exited normally and restored
+the original saves and preferences. Control changes and natural
+availability transitions remain open for this route.
+
+Verify Sky 1 resource startup from unavailable through the protected copied-save Continue route to the original field baseline.

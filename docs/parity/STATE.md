@@ -120,6 +120,11 @@ HP, EP and CP reads against the original savedata row before and after
 reload. The guarded integer schema, installed report and journal
 matched. [Horizon watch evidence](milestones/M03-typed-inspection-and-watches.md#horizon-selected-resource-watches)
 
-Verify the installed Nordics and Proud Nordics selected HP and party-health watches against independent protected reads across runtime reload.
+The installed Nordics and Proud Nordics watches matched both party
+members in two protected trials per build. Selected and party-health
+journals replayed across reload with the original float32 values.
+[Nordics watch evidence](milestones/M03-typed-inspection-and-watches.md#nordics-selected-and-party-health-watches)
+
+Verify Sky 1 resource startup from unavailable through the protected copied-save Continue route to the original field baseline.
 
 Machine state and prior consumer checkpoints remain in ignored records.
