@@ -181,6 +181,10 @@ Scene address. Independent reads found no field Actor slot with the retired
 Actor's address.
 [Kyoto retirement evidence](milestones/M04-ownership.md#kyoto-title-actor-retirement)
 
-Trace Kyoto's owner-thread handoff and completion boundary for the protected Continue worker.
+The Kyoto Scene state polled the original Continue job on a third thread.
+The Framework owner continued running update callbacks while the job was
+pending. [Completion evidence](milestones/M04-ownership.md#kyoto-continue-job-completion)
+
+Check the installed Kyoto copied Actor queries while the protected Continue job is pending.
 
 Machine state and prior consumer checkpoints remain in ignored records.
