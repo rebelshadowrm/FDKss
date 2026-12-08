@@ -165,8 +165,10 @@ def query(value,spec,*,max_records=0,all_records=False):
         available=snapshot is not None,stored_references=None,matched_references=None,records=[],omitted_records=None,condition_met=None)
     if kind == 'slots':
         result['scenes'] = copy.deepcopy(scenes) if snapshot is not None else None
-        if value['version'] == 2:
+        if value['version'] >= 2:
             result['scene_identity'] = copy.deepcopy(value['scene_identity'])
+        if value['version'] == 3:
+            result['scene_load_sequence'] = value['scene_load_sequence']
     if not projection['available']:
         result.update(status='unavailable',condition_met=False if expected is not None else None);return result
     matches=projection['matched_references'];result['records']=projection['records']

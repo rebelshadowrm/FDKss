@@ -135,6 +135,11 @@ readiness and replayed the recovered field values. The protected
 Proud Nordics key trial left the selected ID unchanged.
 [Nordics startup evidence](milestones/M03-typed-inspection-and-watches.md#protected-startup-recovery)
 
-Verify same-path Scene invalidation for saved Actor inspection on pinned profiles with an independently checked loader sequence.
+The loader-sequence guard passed the Lua host regressions and protected
+field inspection across all eight profiles. Live Nordics startup checks
+refused an earlier observed sequence in the current locator.
+[Loader scope evidence](milestones/M02-copied-discovery.md#observed-loader-completion-guard)
+
+Qualify the loader-sequence Actor inspection and Sky 1 startup tooling on an exact-commit Windows archive.
 
 Machine state and prior consumer checkpoints remain in ignored records.

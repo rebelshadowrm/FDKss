@@ -21,11 +21,26 @@ MAX_REPLY_BYTES = 60 * 1024
 SCENE_KINDS = {game: 'map_id' for game in SKY_PROFILES}
 SCENE_KINDS.update({game: 'path' if game in ('ysx', 'ysxpn', 'kyoto') else 'name' for game in COPIED_PROFILES})
 
-SCENE_IDENTITY = '''
+SCENE_SEQUENCE = '''
+local function scene_load_sequence()
+    if fdk.binding_kind('engine.scene_load')~='typed' then return nil end
+    local observed=fdk.scene_load_snapshot()
+    if observed==nil then return 0 end
+    assert(math.type(observed.sequence)=='integer' and observed.sequence>0,'Invalid observed Scene load sequence')
+    return observed.sequence
+end
+'''
+
+SCENE_IDENTITY = SCENE_SEQUENCE + '''
+local before=scene_load_sequence()
 local scene=fdk.scene_identity()
-if scene==nil then return 'null' end
-assert(scene.atomic==false,'Invalid copied Scene identity')
-return string.format('{"kind":%q,"value":%q,"atomic":false}',scene.kind,scene.value)
+assert(scene_load_sequence()==before,'Observed Scene load changed during identity copy')
+local copied='null'
+if scene~=nil then
+    assert(scene.atomic==false,'Invalid copied Scene identity')
+    copied=string.format('{"kind":%q,"value":%q,"atomic":false}',scene.kind,scene.value)
+end
+return '['..copied..','..(before==nil and 'null' or tostring(before))..']'
 '''
 
 TREE = '''
@@ -78,6 +93,12 @@ def validate_scene_identity(value, game):
                 value['kind'] == kind and value['atomic'] is False and isinstance(value['value'], str) and
                 0 < len(value['value']) <= limit and all(' ' <= char <= '~' for char in value['value']),
                 'Invalid stored Scene identity for this exact build')
+    return value
+
+
+def validate_scene_load_sequence(value, game):
+    require(game in COPIED_PROFILES and integer(value, 0, (1 << 63) - 1),
+            'Invalid observed Scene load sequence for this build')
     return value
 
 
@@ -220,17 +241,32 @@ def capture(query, profile, *, timeout=20):
             raise TimeoutError('Direct-slot export deadline expired')
         return json.loads(result)
 
-    def scene_identity():
-        return validate_scene_identity(call(SCENE_IDENTITY), profile['id'])
+    def scene_context():
+        copied = call(SCENE_IDENTITY)
+        require(isinstance(copied, list) and len(copied) == 2, 'Invalid copied Scene context')
+        identity, sequence = copied
+        if sequence is not None:
+            validate_scene_load_sequence(sequence, profile['id'])
+        return validate_scene_identity(identity, profile['id']), sequence
 
-    identity = scene_identity()
+    def check_context(expected):
+        current = scene_context()
+        require(current[0] == expected[0], 'Stored Scene identity changed during direct-slot export')
+        require(current[1] == expected[1], 'Observed Scene load changed during direct-slot export')
+
+    context = scene_context()
     first = validate(sweep(call), profile)
-    require(scene_identity() == identity, 'Stored Scene identity changed during direct-slot export')
+    check_context(context)
     second = validate(sweep(call), profile)
-    require(scene_identity() == identity, 'Stored Scene identity changed during direct-slot export')
+    check_context(context)
     require(first == second, 'Scene tree or direct-slot contents changed between traversal passes')
-    return dict(format=FORMAT,version=2,game=profile['id'],build_sha256=profile['sha256'],snapshot=second,scene_identity=identity,
-                transfer=dict(mode='direct-slot-pages',page_size=PAGE_SIZE,sweeps=2,pages=2*page_count(second)),scope=SCOPE)
+    identity, sequence = context
+    result = dict(format=FORMAT,version=2,game=profile['id'],build_sha256=profile['sha256'],snapshot=second,
+                  scene_identity=identity,transfer=dict(mode='direct-slot-pages',page_size=PAGE_SIZE,sweeps=2,
+                  pages=2*page_count(second)),scope=SCOPE)
+    if sequence is not None:
+        result.update(version=3,scene_load_sequence=sequence)
+    return result
 
 
 def main():

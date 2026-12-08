@@ -126,3 +126,24 @@ Scene or replacements within a matching slot.
 This copied discovery workflow shipped in [v0.8.0-rc.3](../RELEASES.md#published-v080-rc3).
 Work on retained identity and richer reflection continues under their own
 capability records. [Next milestone](M03-typed-inspection-and-watches.md)
+
+## Observed loader completion guard
+
+The updated exporter saved the current observed loader completion sequence
+on six pinned profiles. Inspections verify it before and after copying
+properties. The two Sky profiles kept version 2 and the stored map guard.
+All eight protected field runs matched independent Scene and slot copies
+and guarded positions before and after reload. Daybreak II required a
+fresh repeat after its first renderer sample failed validation. Both
+Daybreak II runs restored original storage and preferences.
+
+The Lua host tests reproduced a later completion with an unchanged
+Scene path. The exporter refused a change between sweeps. Inspection
+refused before reading a stale slot and discarded values if the
+sequence changed during inspection. The installed Nordics startup
+routes also verified current sequences greater than zero. A negative
+control substituted the earlier observed sequence into the current
+locator while keeping its process, path, and slot. Both titles refused
+the control and accepted the current and version 2 locators. The
+protected evidence covers observed completions. A real same-path reload
+and Actor lifetime remain open.

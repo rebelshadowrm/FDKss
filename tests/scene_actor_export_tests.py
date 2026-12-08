@@ -164,6 +164,78 @@ class ExportTests(unittest.TestCase):
         self.query('current=nil')
         self.assertEqual(run(),dict(status='scene-unavailable',values=None,atomic=False))
 
+    def test_observed_load_invalidates_a_saved_slot_even_when_the_path_matches(self):
+        from actor_export_query import query
+        from actor_export_summary import summarize
+        from export_scene_actor_slots import capture as capture_slots
+        from inspect_exported_actor_slot import inspect
+
+        self.query('''
+            local root={{class_name='Root',ordinal=1}}
+            sequence=0
+            load_supported=true
+            reads=0
+            fdk.binding_kind=function(name)
+                if name=='engine.scene_load' and load_supported then return 'typed' end
+            end
+            fdk.scene_load_snapshot=function()
+                if sequence==0 then return nil end
+                return {sequence=sequence,path='scene/same.json',succeeded=true}
+            end
+            fdk.scene_identity=function()
+                if advance_after_read and reads>0 then sequence=sequence+1 end
+                return {kind='path',value='scene/same.json',atomic=false}
+            end
+            fdk.scene_paths_snapshot=function()
+                return {scene_count=1,atomic=false,scenes={{path=root,slot_count=1}}}
+            end
+            fdk.scene_actor_slots_by_path=function()
+                if advance_during_export then sequence=sequence+1 end
+                return {first_slot=1,slot_count=1,examined_slots=1,skipped_slots=0,truncated=false,atomic=false,
+                    slots={{path=root,direct_slot=1,class_name='Actor',first_name='same'}}}
+            end
+            fdk.scene_actor_slot_query=function()
+                return {copy_properties=function()
+                    reads=reads+1
+                    return {state='unique',count=1,atomic=false,values={class='Actor',scene_class='Root',position={1,2,3}}}
+                end}
+            end
+        ''')
+        exported = capture_slots(self.query,self.profile)
+        self.assertEqual((exported['version'],exported['scene_load_sequence']),(3,0))
+        exported.update(mod='Synthetic',identity=dict(pid=20,creation_filetime=30,image_base=40,
+            path='C:/Games/'+self.profile['executable'],executable_sha256=self.profile['sha256'],
+            module=dict(name='fdkss.dll',path='C:/Stage/fdkss.dll',base=50,size=60,disk_sha256='a'*64)))
+        self.assertEqual(summarize(exported)['scene_load_sequence'],0)
+        spec = dict(format='fdkss.actor-export-query',version=1,where={'class_name':'Actor'})
+        self.assertEqual(query(exported,spec)['scene_load_sequence'],0)
+        with self.assertRaises(ValueError):
+            summarize(dict(exported,scene_load_sequence=True))
+        with self.assertRaises(ValueError):
+            summarize(dict(exported,version=2))
+
+        path = exported['snapshot']['scenes'][0]['path']
+        locator = exported['snapshot']['actors'][0]
+
+        def run(sequence):
+            return inspect(self.query,self.profile,timeout=1,scene=exported['scene_identity'],path=path,
+                           locator=locator,scene_load_sequence=sequence)
+
+        self.assertEqual(run(0)['status'],'unique')
+        self.query('sequence=1; reads=0')
+        self.assertEqual(run(0),dict(status='scene-changed',values=None,atomic=False))
+        self.assertEqual(self.query('return reads'),'0')
+        self.assertEqual(run(None)['status'],'unique')
+        self.query('reads=0; advance_after_read=true')
+        self.assertEqual(run(1),dict(status='scene-changed',values=None,atomic=False))
+        self.assertEqual(self.query('return reads'),'1')
+        self.query('advance_after_read=false; load_supported=false')
+        self.assertEqual(run(1),dict(status='scene-unavailable',values=None,atomic=False))
+        self.assertEqual(capture_slots(self.query,self.profile)['version'],2)
+        self.query('load_supported=true; advance_during_export=true')
+        with self.assertRaisesRegex(ValueError,'Observed Scene load changed'):
+            capture_slots(self.query,self.profile)
+
     def query_with_flush(self,source):
         if sys.platform!='win32':
             return self.query(source)
