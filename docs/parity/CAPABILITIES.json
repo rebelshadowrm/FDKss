@@ -261,6 +261,30 @@
         "milestones/M03-typed-inspection-and-watches.md"
       ],
       "limits": "RC4 runtime and journals verified with updated local protected tooling. Combat changes and setter attribution remain open."
+    },
+    {
+      "id": "P02.scene-load-scoped-slot-inspection",
+      "operation": "Refuse saved Actor inspection after a later observed Scene loader completion",
+      "profiles": [
+        "ysx",
+        "ysxpn",
+        "daybreak1",
+        "daybreak2",
+        "kyoto",
+        "horizon"
+      ],
+      "states": "Pinned protected fields and verified Nordics startup completion sequence",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "live-verified"
+      ],
+      "release": "unshipped",
+      "evidence": [
+        "../reference/actor-export-query.md",
+        "milestones/M02-copied-discovery.md"
+      ],
+      "limits": "A same-path sequence change passed the Lua host regression. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Real same-path repeat coverage and Actor lifetime remain open."
     }
   ]
 }

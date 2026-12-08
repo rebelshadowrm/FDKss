@@ -109,7 +109,14 @@ returns `scene-changed` with no values. An unavailable identifier returns
 [guarded query's missing or absent result](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot).
 
 `--all-records` writes every match and prints only a summary. Keep the saved
-files private. Version 2 direct-slot exports include the stored Scene identity.
-Version 1 artifacts remain readable for summaries and offline filtering.
-Live inspection requires a present identifier. Two visits to the same Scene
-can share an identifier, and a replacement Actor can reuse a matching slot.
+files private. Direct-slot exports with a typed Scene loader use version 3 and
+include its latest observed completion sequence. A sequence of zero means the
+observer has yet to record a completion. The export checks the sequence around
+both traversals. If it changes, inspection returns `scene-changed` even when
+the path is the same. If the observer becomes unavailable, inspection returns
+`scene-unavailable`.
+
+Version 2 uses the stored Scene identifier as its guard. Version 1 artifacts
+remain readable for summaries and offline filtering. The sequence covers only
+completions observed by the pinned loader. An Actor can still be replaced
+between loads and reuse a matching slot.

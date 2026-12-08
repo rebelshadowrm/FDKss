@@ -6,25 +6,35 @@ import math
 from pathlib import Path
 
 from actor_export_summary import load
-from export_scene_actor_slots import path_literal, require, valid_class, SKY_PROFILES
+from export_scene_actor_slots import SCENE_SEQUENCE, SKY_PROFILES, path_literal, require, valid_class, validate_scene_load_sequence
 from export_scene_actors import live
 from run_game_tests import select_profile
 
 
-INSPECT = r'''
-local function scene_matches(scene)
-    return scene and scene.atomic==false and scene.kind==kind and scene.value==value
+INSPECT = SCENE_SEQUENCE + r'''
+local function sequence_status()
+    if expected_sequence~=nil then
+        local ok,current=pcall(scene_load_sequence)
+        if not ok or current==nil then return '["scene-unavailable",null]' end
+        if current~=expected_sequence then return '["scene-changed",null]' end
+    end
 end
-local first=fdk.scene_identity()
-if first==nil then return '["scene-unavailable",null]' end
-if not scene_matches(first) then return '["scene-changed",null]' end
+local function scene_status()
+    local problem=sequence_status()
+    if problem then return problem end
+    local scene=fdk.scene_identity()
+    if scene==nil then return '["scene-unavailable",null]' end
+    if scene.atomic~=false or scene.kind~=kind or scene.value~=value then return '["scene-changed",null]' end
+    return sequence_status()
+end
+local first=scene_status()
+if first then return first end
 local name=stored:gsub('..',function(c) return string.char(tonumber(c,16)) end)
 local query=fdk.scene_actor_slot_query(path,slot,expected_class,name)
 local props=sky and {'class','scene_class','position_x','position_y','position_z'} or {'class','scene_class','position'}
 local result=query:copy_properties(props)
-local last=fdk.scene_identity()
-if last==nil then return '["scene-unavailable",null]' end
-if not scene_matches(last) then return '["scene-changed",null]' end
+local last=scene_status()
+if last then return last end
 assert(result.atomic==false,'Invalid copied Actor result')
 if result.values==nil then return string.format('[%q,null]',result.state) end
 assert(result.state=='unique' and result.count==1,'Invalid copied Actor match')
@@ -36,10 +46,13 @@ return string.format('[%q,{"class_name":%q,"scene_class":%q,"position":[%.17g,%.
 '''
 
 
-def inspect(query, profile, *, timeout, scene, path, locator):
+def inspect(query, profile, *, timeout, scene, path, locator, scene_load_sequence=None):
+    sequence = ('nil' if scene_load_sequence is None else
+                str(validate_scene_load_sequence(scene_load_sequence, profile['id'])))
     prefix = (
         'assert(fdk.call("game.build_sha256")==' + json.dumps(profile['sha256']) + ',"Slot inspection build differs"); '
         'local kind=' + json.dumps(scene['kind']) + '; local value=' + json.dumps(scene['value']) + '; '
+        'local expected_sequence=' + sequence + '; '
         'local path=' + path_literal(path) + '; local slot=' + str(locator['direct_slot']) + '; '
         'local expected_class=' + json.dumps(locator['class_name']) + '; local stored=' + json.dumps(locator['name_hex']) + '; '
         'local sky=' + ('true' if profile['id'] in SKY_PROFILES else 'false') + '; '
@@ -77,7 +90,8 @@ def main():
         locator = snapshot['actors'][args.record - 1]
         path = snapshot['scenes'][locator['scene_index'] - 1]['path']
         profile = select_profile(artifact['game'], 'core-lifecycle')
-        operation = partial(inspect, scene=scene, path=path, locator=locator)
+        operation = partial(inspect, scene=scene, path=path, locator=locator,
+                            scene_load_sequence=artifact.get('scene_load_sequence'))
         saved = artifact['identity']
         result = live(saved['pid'], artifact['mod'], profile, operation=operation, require_module=True, expected_identity=saved)
         print(json.dumps(dict(format='fdkss.actor-slot-inspection', version=1, artifact_sha256=digest,
