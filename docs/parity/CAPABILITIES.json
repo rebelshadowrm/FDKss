@@ -95,7 +95,8 @@
       "states": "Pinned protected copied-save fields. Live evidence covers Nordics records, Daybreak II metadata, and Horizon spatial and metadata. Fresh repeats with the optional complete inventory count passed Daybreak I metadata and spatial and Daybreak II spatial before and after reload.",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
+      "release": "published",
+      "present_in": "v0.8.0-rc.2",
       "evidence": ["../reference/isolated-game-tests.md", "milestones/M02-copied-discovery.md"],
       "limits": "The readiness counts of 1,970 and 2,730 apply to the tested Daybreak fixtures. Sky field preparation and the optional Kyoto copied route use their own entry points."
     },
@@ -106,9 +107,22 @@
       "states": "Pinned autosave route from enabled Continue through confirmation to scene/d0052.json on the protected Windows desktop",
       "status": "established",
       "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
+      "release": "published",
+      "present_in": "v0.8.0-rc.2",
       "evidence": ["../reference/isolated-game-tests.md", "milestones/M02-copied-discovery.md", "../reference/live-actor-query.md"],
-      "limits": "Fresh installed trials verified 404 references and two copy-local rows before and after reload for each projection on the pinned autosave. General save selection, paginated browsing, and exact-slot inspection are separate scopes."
+      "limits": "Fresh installed trials verified 404 references and two copy-local rows before and after reload for each projection on the pinned autosave. General save selection and broader browsing are separate scopes."
+    },
+    {
+      "id": "P02.protected-slot-browsing-samples",
+      "operation": "Discover the Scene hierarchy, sample direct-slot pages, distinguish duplicate stored names, and inspect exact slots",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected pinned copied-save fields before and after runtime reload",
+      "status": "partial",
+      "validation": ["live-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.2",
+      "evidence": ["../reference/scene-actor-spatial.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
+      "limits": "Two advancing observations per generation verified sampled pages, terminal cursors, duplicate names, exact-slot class and position, and path, class and name refusals. Coverage of complete page ranges, broader filtering and installed export remains open."
     }
   ]
 }

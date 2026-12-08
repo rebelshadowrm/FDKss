@@ -47,3 +47,34 @@ The local eight-profile replay receipt has SHA-256
 
 Dependency management, expanded persistence, Kyoto field preparation on the
 private desktop and operation-specific gameplay parity remain open.
+
+## Published v0.8.0-rc.2
+
+The [Windows x64 protected discovery prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.2)
+was published on December 8, 2026 as GitHub release `473469122`. The tag
+resolves to `a3f20ea073bd460cc012c7ea577be1a15102bba9`.
+
+The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/48023966710)
+passed 207 public CTest groups, archive verification, and installed Lua and
+NativeClock authoring. The locally extracted ZIP also passed authoring.
+The runtime sources, public headers, and private evidence manifest matched
+RC1, and all 144 local original-code fixture hashes matched the manifest.
+An independent review of the packaged Kyoto route found no release blocker.
+
+The extracted package passed the protected core lifecycle and sampled Actor
+browsing checks on all eight pinned builds. Metadata and spatial queries in
+Kyoto's copied-save field each matched 404 references before and after reload.
+The Kyoto title-only run also passed. Daybreak I metadata and spatial covered
+1,970 references, and Daybreak II spatial covered 2,730, using the inventory
+readiness check. The wrong-count and wrong-fixture controls refused, and the
+reporter rejected an altered Kyoto driver hash. All owned game runs verified
+clean exit and original data restoration.
+
+GitHub prerelease status, notes, exact tag, asset metadata, and both fresh
+downloads matched. `FDKss-windows-x64-a3f20ea073bd460c.zip` contains 957 files
+and 3,177,643 bytes. Its SHA-256 is
+`abc6734ea74fa63406ec1f9624f5ab193e4289b62205b4cade1d450a73d6230a`.
+The `package.json` receipt has SHA-256
+`b1a4788e06debc31e8a16f3c1ccac7adce1a93917c1fd786052b2b68bfb54d78`.
+The eight-profile browsing receipt has SHA-256
+`9b95a02b1a4ecbe8cd827b775eb05444422b8d5a04ed8e5a9ab66a75e5a7cbc5`.
