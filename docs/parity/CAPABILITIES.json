@@ -217,6 +217,30 @@
         "RELEASES.md"
       ],
       "limits": "Two installed baselines, guarded integer reads, wrong-name refusal and cancellation passed. Combat changes and attribution remain open for this check."
+    },
+    {
+      "id": "P04.nordics-selected-party-health-watches",
+      "operation": "Watch and replay selected and party HP as copied float32 values",
+      "profiles": [
+        "ysx",
+        "ysxpn"
+      ],
+      "states": "Protected pinned scene/mp_s0001.json copied-save fields before and after runtime reload",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "original-code-verified",
+        "live-verified",
+        "installed-verified"
+      ],
+      "release": "published",
+      "present_in": "v0.8.0-rc.4",
+      "evidence": [
+        "../reference/combat-observations.md",
+        "milestones/M03-typed-inspection-and-watches.md",
+        "RELEASES.md"
+      ],
+      "limits": "Two stable baselines per build matched both materialized IDs, selected HP, event delivery, stop, and replay. Natural control changes and unavailable recovery remain open."
     }
   ]
 }
