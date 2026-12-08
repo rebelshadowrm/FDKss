@@ -169,6 +169,12 @@ Two protected Sky 1 Continue trials loaded the copied `save000` into `mp0000`.
 Each trial verified both Enter releases, the selected Continue confirmation,
 the expected player position and an empty battle roster. [Continue evidence](milestones/M04-ownership.md#protected-sky-1-continue)
 
-Prove natural Sky 1 Actor destruction and stale-reference refusal during the protected Return to Title route.
+Two protected Sky 1 Return to Title trials emitted one destruction event each
+for the held player Actor. Its original Scene slot emptied, the reference
+expired, and a property read refused. Reloading the same copied field acquired
+a current Actor at a different address while the old reference stayed expired.
+[Actor lifetime evidence](milestones/M04-ownership.md#protected-sky-1-actor-destruction)
+
+Trace Kyoto's Scene Actor removal and replacement path using the protected copied-save route.
 
 Machine state and prior consumer checkpoints remain in ignored records.
