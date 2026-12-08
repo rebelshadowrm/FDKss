@@ -498,11 +498,13 @@ A synthetic window on an unswitched desktop received targeted key messages
 without switching the input desktop. The game executables also use Raw Input
 APIs. Live title preparation through those messages remains unverified.
 
-On Sky2, add `--with-resource-startup` to the unminimized native trial with
-the read-only station and startup audio enabled. The runner enables the shipped
+On Sky 1 and Sky 2, add `--with-resource-startup` to the unminimized native
+trial with the read-only station and the audio probe. Sky 2 also requires
+`--with-startup-audio`. The runner enables the shipped
 ResourceJournal, PlayerResourceJournal and BattleRosterJournal in the temporary
 stage. It records the log prefix containing all three starts before a separate
-field read, then compares the settled player resources and empty roster with
+field read. On Sky 1 the prefix must include the unavailable player sample.
+The runner compares the settled player resources and empty roster with
 independent reads. The standard graphics, clock and resource checks run after
 verified native teardown. The stage log can be recorded and replayed with the
 [combat observation tools](combat-observations.md).

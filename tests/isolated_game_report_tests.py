@@ -164,6 +164,13 @@ class IsolatedGameReportTests(unittest.TestCase):
             log.write_bytes(b''.join(lines))
             self.assertIsNone(started_prefix(log,'0'*64))
             self.assertEqual(started_prefix(log,SKY2), dict(bytes=log.stat().st_size,sha256=digest(log)))
+            self.assertIsNone(started_prefix(log,SKY2,require_unavailable=True))
+            unavailable = b'[PlayerResourceJournal] '+encode(dict(kind='sample',sequence=1,at_unix=0,state='unavailable'))
+            log.write_bytes(b''.join(lines)+unavailable[:-1])
+            self.assertIsNone(started_prefix(log,SKY2,require_unavailable=True))
+            log.write_bytes(b''.join(lines)+unavailable)
+            self.assertEqual(started_prefix(log,SKY2,require_unavailable=True),
+                             dict(bytes=log.stat().st_size,sha256=digest(log)))
 
     def test_display_observer_keeps_first_detected_change(self):
         timeline=dict(device='primary',samples=[])

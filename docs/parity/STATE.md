@@ -125,6 +125,11 @@ members in two protected trials per build. Selected and party-health
 journals replayed across reload with the original float32 values.
 [Nordics watch evidence](milestones/M03-typed-inspection-and-watches.md#nordics-selected-and-party-health-watches)
 
-Verify Sky 1 resource startup from unavailable through the protected copied-save Continue route to the original field baseline.
+The updated protected runner verified two Sky 1 startup recoveries
+using the RC4 runtime and a Sky 2 startup regression. The Sky 1
+unavailable sample preceded independent `mp0000` readiness.
+[Sky startup evidence](milestones/M03-typed-inspection-and-watches.md#sky-1-startup-resource-recovery)
+
+Verify a natural Nordics party-control change on the protected desktop against independent selected and party HP reads.
 
 Machine state and prior consumer checkpoints remain in ignored records.
