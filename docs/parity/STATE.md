@@ -2,7 +2,7 @@
 
 December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
 
-- Active work is [M02 portable copied discovery](milestones/M02-copied-discovery.md).
+- Active work is [M03 typed inspection and watches](milestones/M03-typed-inspection-and-watches.md).
   [M01](milestones/M01-installed-author-platform.md) shipped the installed SDK
   and core lifecycle slice. Broader author-platform work remains open.
   M00 completed its exact-commit publication rehearsal.
@@ -10,7 +10,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.2`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.3`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -87,5 +87,11 @@ locator and matched fresh field positions before and after reload. Installed
 inspection matched independent positions on all eight pinned fields.
 See the [Scene transition evidence](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene).
 
-Qualify the Scene-scoped discovery workflow on an exact-commit Windows release candidate.
+The [verified RC3 package](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.3) shipped the copied discovery
+workflow on all eight pinned builds. The exact archive passed installed
+authoring, protected field export and inspection, and the Kyoto stale
+Scene and process refusal checks. GitHub assets were downloaded and
+verified again after publication.
+
+Verify Kyoto's HP-only resource watch against independent reads across the protected Continue route and runtime reload.
 Machine state and prior consumer checkpoints remain in ignored records.

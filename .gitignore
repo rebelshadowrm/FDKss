@@ -34,6 +34,7 @@ __pycache__/
 /docs/parity/milestones/*
 !/docs/parity/milestones/M01-installed-author-platform.md
 !/docs/parity/milestones/M02-copied-discovery.md
+!/docs/parity/milestones/M03-typed-inspection-and-watches.md
 
 # Portable contributor guidance and selected shareable skills.
 !/AGENTS.md

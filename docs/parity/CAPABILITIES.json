@@ -131,8 +131,9 @@
       "states": "Pinned protected copied-save fields before and after runtime reload",
       "status": "established",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.3",
+      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
       "limits": "Two matching non-atomic traversals retain physical slot order and duplicate names. Exports are bounded per Scene and hierarchy. Exact locators are scoped to the captured Scene state."
     },
     {
@@ -142,8 +143,9 @@
       "states": "Protected pinned copied-save fields before and after runtime reload. Kyoto also exercised the pinned Continue route from the live title Scene.",
       "status": "established",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.3",
+      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
       "limits": "Reads copied class and position fields. Scene identifier checks cannot distinguish separate visits to the same stored Scene or same-class and same-name replacement within it. Natural Scene-change refusal was verified on Kyoto."
     }
   ]

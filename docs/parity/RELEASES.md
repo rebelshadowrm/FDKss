@@ -78,3 +78,31 @@ The `package.json` receipt has SHA-256
 `b1a4788e06debc31e8a16f3c1ccac7adce1a93917c1fd786052b2b68bfb54d78`.
 The eight-profile browsing receipt has SHA-256
 `9b95a02b1a4ecbe8cd827b775eb05444422b8d5a04ed8e5a9ab66a75e5a7cbc5`.
+
+## Published v0.8.0-rc.3
+
+The [Windows x64 Scene and Actor discovery prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.3) was
+published on 2026-12-08 as GitHub release `473528950`. The tag resolves to
+`d38db52bc018c5deeee6e1d6c1f1f1a56ddf6925`. The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/48032818575) passed
+207 public CTest groups, archive verification, and installed Lua and
+NativeClock authoring. The locally extracted archive also passed authoring
+and retained the working mods after a rejected NativeClock replacement.
+The verified original-code dependencies matched RC2 and all 144 pinned
+local fixture hashes matched.
+
+All eight protected copied-save fields matched independent direct-slot
+exports, saved filters and guarded XYZ reads before and after reload.
+Kyoto’s Continue route changed the stored Scene from `scene/e9999.json`
+to `scene/d0052.json`. Inspection rejected the stale title locator and a
+changed process identity and matched a fresh field position in both
+runtime generations. The trials verified normal exits and profile
+restoration. Same-identifier revisits and replacements within a matching
+slot remain outside the copied inspection contract.
+
+The tag, notes, prerelease status, uploaded asset digests, and freshly
+downloaded bytes matched. `FDKss-windows-x64-d38db52bc018c5de.zip` contains 959
+files and 3,188,886 bytes. Its SHA-256 is
+`8054d48149775e394f8d512d8ccb59404ffb51070a42de031fd0549f33b1f039`. The package receipt SHA-256 is
+`f6eafd38f949afc4a31f38630a703b9caeb5707d8ee259792ca014caeb9ee499`. The protected field receipt SHA-256 is
+`49e64a52415cca3699078018737f38afd20facf540e233d5ff2b7584c555f90d`. The Kyoto transition receipt SHA-256 is
+`3d657d59d266c82da298cbfaa5457cbf9e3aea8b58cea84eb6c449f4222366cb`.

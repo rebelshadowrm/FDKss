@@ -627,6 +627,7 @@ install(FILES docs/parity/GOAL.md docs/parity/STATE.md docs/parity/CAPABILITIES.
     DESTINATION docs/parity)
 install(FILES docs/parity/milestones/M01-installed-author-platform.md
     docs/parity/milestones/M02-copied-discovery.md
+    docs/parity/milestones/M03-typed-inspection-and-watches.md
     DESTINATION docs/parity/milestones)
 install(DIRECTORY skills DESTINATION .)
 install(DIRECTORY examples DESTINATION .)
