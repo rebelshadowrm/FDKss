@@ -100,8 +100,7 @@ original profile and preference data were verified for all eight trials.
 
 Sky2's saved class query retained all 2,711 matches. Synthetic coverage also
 verified continuation through an empty page, the physical-slot cap, copied
-name bytes, and refusal when a traversal changes. This capability awaits
-packaging in an exact-commit release.
+name bytes, and refusal when a traversal changes. This capability shipped in [v0.8.0-rc.3](../RELEASES.md#published-v080-rc3).
 
 ## Inspect an exported locator in its Scene
 
@@ -124,4 +123,6 @@ during a copy refused even though the slot shape stayed the same. The
 stored Scene identifier does not distinguish separate visits to the same
 Scene or replacements within a matching slot.
 
-Qualify the Scene-scoped discovery workflow on an exact-commit Windows release candidate.
+This copied discovery workflow shipped in [v0.8.0-rc.3](../RELEASES.md#published-v080-rc3).
+Work on retained identity and richer reflection continues under their own
+capability records. [Next milestone](M03-typed-inspection-and-watches.md)
