@@ -74,5 +74,11 @@ Scene paths, two consecutive Actor pages, terminal cursors, and guarded exact
 slots on each pinned build. The bounded comparison verified selected property
 copies and distinguished duplicate stored names before and after reload.
 
-Extend the installed Actor-query workflow to filter and export paginated direct-slot results through the existing Lua APIs.
+The locally installed direct-slot exporter matched the full independently read
+Scene hierarchy and Actor locators on all eight pinned builds before and after
+runtime reload. The saved query preserved every class match in order, including
+2,711 of Sky2's 4,133 locators, and verified Scene-path and stored-name byte
+filters. See the [protected export results](milestones/M02-copied-discovery.md#installed-direct-slot-export).
+
+Verify guarded Actor locator inspection across a natural Scene change, including stale Scene paths.
 Machine state and prior consumer checkpoints remain in ignored records.

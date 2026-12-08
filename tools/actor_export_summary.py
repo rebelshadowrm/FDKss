@@ -18,7 +18,8 @@ SCOPE = ('Saved export consistency only; no fresh game observation, independent 
          'source comparison, native acceptance, liveness or persistent identity')
 FORMATS = {'fdkss.scene-actors-export': 'records',
            'fdkss.scene-actor-metadata-export': 'metadata',
-           'fdkss.scene-actor-spatial-export': 'spatial'}
+           'fdkss.scene-actor-spatial-export': 'spatial',
+           'fdkss.scene-actor-slots-export': 'slots'}
 
 
 class ArtifactError(ValueError):
@@ -68,6 +69,8 @@ def check(value):
         from scene_actors import PROFILES, validate
     elif kind == 'spatial':
         from scene_actor_spatial import PROFILES, validate
+    elif kind == 'slots':
+        from export_scene_actor_slots import PROFILES, validate
     else:
         from scene_actor_metadata import PROFILES, validate
     game = value['game']
@@ -75,8 +78,10 @@ def check(value):
     profile = PROFILES[game]
     _require(value['build_sha256'] == profile['sha256'], 'Export build differs from exact field profile')
     identity = value['identity']
-    _require(isinstance(identity, dict) and set(identity) == {
-        'pid', 'creation_filetime', 'path', 'executable_sha256', 'image_base'}, 'Invalid export process identity')
+    identity_fields = {'pid','creation_filetime','path','executable_sha256','image_base'}
+    if kind == 'slots':
+        identity_fields.add('module')
+    _require(isinstance(identity, dict) and set(identity) == identity_fields, 'Invalid export process identity')
     path = identity['path']
     _require(_uint(identity['pid'], 0xffffffff) and
              _uint(identity['creation_filetime'], 0xffffffffffffffff) and
@@ -86,15 +91,33 @@ def check(value):
              not any(ord(c) < 32 for c in path) and PureWindowsPath(path).is_absolute() and
              PureWindowsPath(path).name.lower() == profile['executable'].lower(),
              'Export process/build identity differs from profile')
+    if kind == 'slots':
+        module = identity['module']
+        _require(isinstance(module, dict) and set(module) == {'name','base','size','path','disk_sha256'} and
+                 isinstance(module['name'], str) and module['name'].lower() == 'fdkss.dll' and
+                 _uint(module['base'], 0xffffffffffffffff) and _uint(module['size'], 0xffffffff) and
+                 isinstance(module['path'], str) and 1 <= len(module['path']) <= 32767 and
+                 not any(ord(c) < 32 for c in module['path']) and PureWindowsPath(module['path']).is_absolute() and
+                 PureWindowsPath(module['path']).name.lower() == 'fdkss.dll' and
+                 isinstance(module['disk_sha256'], str) and re.fullmatch(r'[0-9a-f]{64}',module['disk_sha256']) is not None,
+                 'Invalid direct-slot export module identity')
     _require(isinstance(value['mod'], str) and 1 <= len(value['mod'].encode('utf8')) <= 255 and
              not any(c in value['mod'] for c in '\0\r\n') and
              isinstance(value['scope'], str) and 1 <= len(value['scope']) <= 512,
              'Invalid export mod/scope envelope')
     try:
-        snapshot = validate(value['snapshot'], profile)
+        snapshot = validate(value['snapshot'], dict(profile, id=game) if kind == 'slots' else profile)
     except ValueError as error:
         raise ArtifactError('Invalid copied Actor schema or profile layout') from error
     transfer = value['transfer']
+    if kind == 'slots':
+        from export_scene_actor_slots import PAGE_SIZE, page_count
+        _require(isinstance(transfer, dict) and set(transfer) == {'mode','page_size','sweeps','pages'} and
+                 transfer['mode'] == 'direct-slot-pages' and
+                 all(type(transfer[key]) is int for key in ('page_size','sweeps','pages')) and
+                 transfer['page_size'] == PAGE_SIZE and transfer['sweeps'] == 2 and
+                 transfer['pages'] == 2 * page_count(snapshot), 'Invalid direct-slot traversal receipt')
+        return kind, snapshot
     _require(isinstance(transfer, dict) and set(transfer) == {
         'key', 'bytes', 'pages', 'cleanup_confirmed', 'cleanup_state'}, 'Invalid export transfer receipt')
     _require(isinstance(transfer['key'], str) and
@@ -132,7 +155,7 @@ def _histogram(counts, field, limit):
 
 
 def _fields(kind, row):
-    return row['strings'] if kind == 'metadata' else [dict(hex=row['name_hex'], hash=row['name_hash'])]
+    return row['strings'] if kind == 'metadata' else [dict(hex=row['name_hex'], hash=row.get('name_hash'))]
 
 
 def summarize(value, *, max_rows=16):
@@ -140,8 +163,11 @@ def summarize(value, *, max_rows=16):
     kind, snapshot = check(value)
     result = dict(format='fdkss.actor-export-summary', version=1, status='consistent', scope=SCOPE,
                   game=value['game'], build_sha256=value['build_sha256'], export_kind=kind,
-                  transfer_bytes=value['transfer']['bytes'], transfer_pages=value['transfer']['pages'],
-                  cleanup_confirmed=True, available=snapshot is not None)
+                  transfer_pages=value['transfer']['pages'], available=snapshot is not None)
+    if kind == 'slots':
+        result.update(traversal_passes=value['transfer']['sweeps'], cache_created=False)
+    else:
+        result.update(transfer_bytes=value['transfer']['bytes'], cleanup_confirmed=True)
     if snapshot is None:
         return result
     rows = snapshot['actors']
@@ -156,8 +182,16 @@ def summarize(value, *, max_rows=16):
                                distinct_component_records=len(components),
                                duplicate_component_references=len(rows)-len(components))
         return result
-    flags = Counter(r['update_flags'] for r in rows)
-    hashes = snapshot['string_hashes'] if kind == 'metadata' else [True]
+    if kind == 'slots':
+        from export_scene_actor_slots import MAX_SCENE_SLOTS
+        scenes = snapshot['scenes']
+        result.update(direct_slots=sum(scene['slot_count'] for scene in scenes),
+                      skipped_slots=sum(scene['skipped_slots'] for scene in scenes),
+                      truncated_scenes=sum(scene['slot_count'] > MAX_SCENE_SLOTS for scene in scenes))
+    else:
+        flags = Counter(r['update_flags'] for r in rows)
+        result.update(distinct_flag_values=len(flags), flags=_histogram(flags, 'update_flags', max_rows))
+    hashes = snapshot['string_hashes'] if kind == 'metadata' else [kind != 'slots']
     slots = []
     for index, hashed in enumerate(hashes):
         fields = [_fields(kind, row)[index] for row in rows]
@@ -169,8 +203,7 @@ def summarize(value, *, max_rows=16):
                           distinct_hash_values=len({s['hash'] for s in fields}) if hashed else None,
                           byte_length_min=min(lengths, default=None), byte_length_max=max(lengths, default=None),
                           byte_lengths=[dict(bytes=n, count=count) for n, count in sorted(lengths.items())]))
-    result.update(distinct_flag_values=len(flags),
-                  flags=_histogram(flags, 'update_flags', max_rows), string_slots=slots)
+    result['string_slots'] = slots
     return result
 
 
@@ -178,6 +211,8 @@ def _multiset(kind, snapshot):
     if kind == 'spatial':
         return Counter((r['class_name'], _spatial_bits(r))
                        for r in ([] if snapshot is None else snapshot['actors']))
+    if kind == 'slots':
+        return Counter((r['class_name'], r['name_hex']) for r in ([] if snapshot is None else snapshot['actors']))
     return Counter((r['class_name'], r['update_flags'],
                     tuple((s['hex'], s['hash']) for s in _fields(kind, r)))
                    for r in ([] if snapshot is None else snapshot['actors']))

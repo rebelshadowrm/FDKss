@@ -122,7 +122,18 @@
       "release": "published",
       "present_in": "v0.8.0-rc.2",
       "evidence": ["../reference/scene-actor-spatial.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
-      "limits": "Two advancing observations per generation verified sampled pages, terminal cursors, duplicate names, exact-slot class and position, and path, class and name refusals. Coverage of complete page ranges, broader filtering and installed export remains open."
+      "limits": "Two advancing observations per generation verified sampled pages, terminal cursors, duplicate names, exact-slot class and position, and path, class and name refusals. This release verified sampled pages."
+    },
+    {
+      "id": "P02.protected-direct-slot-export",
+      "operation": "Export paginated copied Scene and Actor locators and save all matches for a class, Scene path, or first stored-name byte predicate",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Pinned protected copied-save fields before and after runtime reload",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md"],
+      "limits": "Two matching non-atomic traversals retain physical slot order and duplicate names. Exports are bounded per Scene and hierarchy. Exact locators are scoped to the captured Scene state."
     }
   ]
 }

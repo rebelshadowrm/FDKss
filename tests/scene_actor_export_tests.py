@@ -22,6 +22,101 @@ options,remaining=parser.parse_known_args();LIBRARY=options.library.resolve()
 
 
 class ExportTests(unittest.TestCase):
+    def test_direct_slot_export_follows_empty_pages_and_preserves_equal_names(self):
+        from actor_export_query import query
+        from actor_export_summary import summarize
+        from export_scene_actor_slots import capture as export_slots, FORMAT
+
+        self.query('''
+            local a={{class_name='Root',ordinal=1}}
+            local b={a[1],{class_name='Child',ordinal=1}}
+            slot_calls=0
+            fdk.scene_paths_snapshot=function()
+                return {scene_count=2,atomic=false,scenes={{path=a,slot_count=65},{path=b,parent_index=1,slot_count=1}}}
+            end
+            fdk.scene_actor_slots_by_path=function(path,first,limit)
+                slot_calls=slot_calls+1
+                assert(limit==64)
+                local root=#path==1
+                local number=root and 65 or 1
+                local examined=math.min(limit,number-first+1)
+                local rows={}
+                if not root or first==65 then
+                    rows[1]={path=path,direct_slot=first,class_name='Actor',first_name=string.char(129,255)}
+                end
+                return {first_slot=first,slot_count=number,examined_slots=examined,skipped_slots=examined-#rows,
+                    next_slot=first+examined<=number and first+examined or nil,slots=rows,truncated=false,atomic=false}
+            end
+        ''')
+        exported=export_slots(self.query,self.profile)
+        self.assertEqual(exported['format'],FORMAT)
+        self.assertEqual(exported['transfer'],dict(mode='direct-slot-pages',page_size=64,sweeps=2,pages=6))
+        self.assertEqual(self.query('return tostring(slot_calls)'), '6')
+        exported.update(mod='Synthetic',identity=dict(pid=20,creation_filetime=30,image_base=40,
+            path='C:/Games/'+self.profile['executable'],executable_sha256=self.profile['sha256'],
+            module=dict(name='fdkss.dll',path='C:/Stage/fdkss.dll',base=50,size=60,disk_sha256='a'*64)))
+        summary=summarize(exported)
+        self.assertEqual((summary['stored_references'],summary['direct_slots'],summary['skipped_slots']),(2,66,64))
+        spec=dict(format='fdkss.actor-export-query',version=1,where={'stored_string':{'slot':1,'hex_equals':'81ff'}})
+        result=query(exported,spec,all_records=True)
+        self.assertEqual([(r['value']['scene_index'],r['value']['direct_slot']) for r in result['records']],[(1,65),(2,1)])
+        self.assertEqual(result['omitted_records'],0)
+        spec['where']['scene_path']=exported['snapshot']['scenes'][1]['path']
+        self.assertEqual(query(exported,spec,all_records=True)['matched_references'],1)
+        spec['where']['stored_string']={'slot':1,'hash_equals':1}
+        with self.assertRaises(ValueError):query(exported,spec)
+
+    def test_direct_slot_export_refuses_wrong_continuation_and_changing_rows(self):
+        from export_scene_actor_slots import capture as export_slots
+
+        self.query('''
+            local path={{class_name='Root',ordinal=1}}
+            calls=0
+            fdk.scene_paths_snapshot=function()
+                return {scene_count=1,atomic=false,scenes={{path=path,slot_count=1}}}
+            end
+            fdk.scene_actor_slots_by_path=function()
+                calls=calls+1
+                return {first_slot=1,slot_count=1,examined_slots=1,skipped_slots=0,truncated=false,atomic=false,
+                    next_slot=bad_cursor,slots={{path=path,direct_slot=1,class_name='Actor',first_name=tostring(calls)}}}
+            end
+            bad_cursor=2
+        ''')
+        with self.assertRaisesRegex(ValueError,'continuation'):
+            export_slots(self.query,self.profile)
+        self.query('bad_cursor=nil')
+        with self.assertRaisesRegex(ValueError,'changed between traversal passes'):
+            export_slots(self.query,self.profile)
+        self.query('fdk.scene_paths_snapshot=function() return nil end')
+        exported=export_slots(self.query,self.profile)
+        self.assertIsNone(exported['snapshot'])
+        self.assertEqual(exported['transfer']['pages'],0)
+
+    def test_direct_slot_export_keeps_physical_count_at_portable_limit(self):
+        from export_scene_actor_slots import capture as export_slots
+
+        self.query('''
+            local path={{class_name='Root',ordinal=1}}
+            fdk.scene_paths_snapshot=function()
+                return {scene_count=1,atomic=false,scenes={{path=path,slot_count=4097}}}
+            end
+            fdk.scene_actor_slots_by_path=function(_,first,limit)
+                local last=math.min(first+limit-1,4096)
+                local examined=last-first+1
+                local rows={}
+                if last==4096 then
+                    rows[1]={path=path,direct_slot=4096,class_name='Actor',first_name=''}
+                end
+                return {first_slot=first,slot_count=4097,examined_slots=examined,skipped_slots=examined-#rows,
+                    next_slot=last<4096 and last+1 or nil,slots=rows,truncated=true,atomic=false}
+            end
+        ''')
+        result=export_slots(self.query,self.profile)
+        self.assertEqual(result['transfer']['pages'],128)
+        self.assertEqual(result['snapshot']['scenes'][0]['slot_count'],4097)
+        self.assertEqual(result['snapshot']['scenes'][0]['skipped_slots'],4095)
+        self.assertEqual(result['snapshot']['actors'][0]['direct_slot'],4096)
+
     def query_with_flush(self,source):
         if sys.platform!='win32':
             return self.query(source)

@@ -71,3 +71,35 @@ the existing independent live comparisons when testing the runtime adapter.
 The [live projection client](live-actor-query.md) uses the same predicates with
 independent memory comparisons while returning counts/bounded rows instead of
 paging the complete owned API snapshot.
+
+## Export and filter direct Actor slots
+
+The Windows install includes `export_scene_actor_slots.py` for all eight
+pinned builds. Use an existing attachment with a loaded mod. The exporter
+reads the Scene hierarchy and follows `next_slot` through pages of 64 direct
+slots, including pages with zero locators. Two traversals must agree before
+the export succeeds. Each traversal examines up to 4,096 slots per Scene
+within a total physical bound of 16,384 slots. `slot_count` records the true
+per-Scene size and `skipped_slots` counts examined slots without a locator.
+The result preserves Scene order, direct slot order, and duplicate names.
+
+```powershell
+python tools/export_scene_actor_slots.py --game kyoto --pid 1234 --mod HelloFDK --timeout 45 --output captures/slots.json
+python tools/actor_export_summary.py captures/slots.json
+python tools/actor_export_query.py captures/slots.json --query slot-filter.json --all-records --output captures/matching-slots.json
+```
+
+Direct-slot filters accept `class_name`, stored slot 1 with `hex_equals` or
+`hex_contains`, and `scene_path` as the exact path from the export. The
+optional `expect_count` compares matched locators. A valid class or path with
+no matches gives a count of zero in an available export. Locator strings are
+copied lowercase hex bytes. Hash, flag, and pose predicates require their
+respective export formats.
+
+Each matching row carries its one-based `scene_index` and `direct_slot`.
+Use the indexed scene's `path`, class, and decoded name with the
+[guarded slot query](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot).
+`--all-records` writes every match and prints only a summary. Keep the saved
+files private. The export records the attached process and module identity
+and contains copied locators from the two non-atomic traversals. A locator
+should be resolved again before inspection.
