@@ -129,6 +129,18 @@ detachment, an empty job, and restoration of the protected saves and
 preferences. It records autosaves and other changes in the disposable copy
 alongside the unchanged original inventory.
 
+Add `--core-actor-query spatial $queryFile` to the `run` command to compare
+an [Actor projection](live-actor-query.md) before and after NativeClock
+reload. `$queryFile` uses the same format as `live_actor_query.py`.
+The runner accepts `spatial` and `metadata` on the protected field profiles
+for both Nordics builds, both Daybreak builds, and Horizon. The Nordics
+profiles also accept `records`. Each phase requires two advancing comparisons
+and can return up to two selected rows. The runner checks the field on both
+sides of each query and links the saved results to the owned lifecycle and
+cleanup. A native refusal or unstable projection fails the trial. Use the
+installed runner to exercise the installed query client. Each query command
+adds up to seven seconds to the trial budget.
+
 Keep the output directory private. It contains copied fixture bytes,
 configuration, generated saves, process and window identities, and the
 restoration journal. Keep the complete directory to replay the report.

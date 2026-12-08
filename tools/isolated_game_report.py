@@ -319,6 +319,8 @@ def verify_success(value, folder):
     recheck = 'clock-recheck' in artifacts
     native = 'native_stage_sha256' in value
     core_lifecycle = 'native_core_lifecycle' in value
+    require('core_actor_query' not in value or (core_lifecycle and isinstance(value['core_actor_query'], dict)),
+            'Actor query declaration requires a protected core lifecycle')
     methods = 'native_actor_methods' in value
     audio = 'audio_probe_sha256' in value
     authored = 'native_authored_script' in value
@@ -463,7 +465,8 @@ def verify_success(value, folder):
         from isolated_core_lifecycle import audit_field
 
         summary['native_core_lifecycle'] = audit_field(folder/'native',artifacts[native_artifact],profile,identity,
-                                                       value['native_stage_sha256'],contract,value['data_sha256_before'])
+                                                       value['native_stage_sha256'],contract,value['data_sha256_before'],
+                                                       actor_query=value.get('core_actor_query'))
     elif native and paired:
         from isolated_actor_details import audit
 

@@ -38,6 +38,10 @@ def hex_bytes(value,*,empty=True):
 
 def load_query(path):
     with Path(path).open('rb') as stream:raw=stream.read(MAX_QUERY_BYTES+1)
+    return parse_query(raw)
+
+
+def parse_query(raw):
     require(len(raw)<=MAX_QUERY_BYTES,'Query exceeds 8 KiB')
     def object_pairs(pairs):
         value={}
