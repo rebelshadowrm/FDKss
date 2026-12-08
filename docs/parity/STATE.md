@@ -165,6 +165,10 @@ empty controller slot. All sessions restored original saves and settings.
 
 The [verified RC7 archive](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.7) passed the three protected Sky 1 diagnostic routes and all eight protected field regressions. Separate passive trials recorded the stored TopMenu commands and a settled Continue selection.
 
-Verify Sky 1 menu command selection and the Continue transition on the protected desktop before exercising Actor destruction.
+Two protected Sky 1 Continue trials loaded the copied `save000` into `mp0000`.
+Each trial verified both Enter releases, the selected Continue confirmation,
+the expected player position and an empty battle roster. [Continue evidence](milestones/M04-ownership.md#protected-sky-1-continue)
+
+Prove natural Sky 1 Actor destruction and stale-reference refusal during the protected Return to Title route.
 
 Machine state and prior consumer checkpoints remain in ignored records.
