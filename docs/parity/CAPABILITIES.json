@@ -155,8 +155,9 @@
       "states": "Protected title and pinned copied-save Continue route through field readiness and runtime reload",
       "status": "established",
       "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.4",
+      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md", "RELEASES.md"],
       "limits": "Verified an unavailable-to-present change and a 530/530 HP field baseline in both generations. HP loss, recovery in combat and attribution remain separate."
     },
     {
@@ -166,8 +167,9 @@
       "states": "Pinned protected c0000 copied-save fields through Actor publication and runtime reload",
       "status": "established",
       "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.4",
+      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md", "RELEASES.md"],
       "limits": "Verified unavailable recovery, positive selected integer pairs, same-name nonselected slot refusal, and cancellation. Combat resource changes and attribution remain separate."
     }
   ]

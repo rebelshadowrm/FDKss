@@ -10,7 +10,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.3`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.4`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -105,5 +105,10 @@ Actor, and typed slot queries withheld resources from a same-name
 nonselected Actor. Closed journals replayed on both sides of reload.
 [Daybreak resource evidence](milestones/M03-typed-inspection-and-watches.md#daybreak-selected-resource-watches)
 
-Qualify the Kyoto and Daybreak resource-watch workflow on an exact-commit Windows release candidate.
+The [verified RC4 package](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.4) shipped the Kyoto HP journal and verified
+the Daybreak resource watches. The exact archive passed the three
+watch trials, Sky 2 journal regression, installed authoring, and all
+eight protected core lifecycles.
+
+Verify the installed Sky 1 selected HP, EP and CP watch against independent protected field reads before and after reload.
 Machine state and prior consumer checkpoints remain in ignored records.
