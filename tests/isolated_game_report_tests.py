@@ -14,12 +14,13 @@ import game_process_resources as resources
 from audio_session_observation import COUNTERS as AUDIO_COUNTERS, FORMAT as AUDIO_FORMAT, LIMITS as AUDIO_LIMITS
 from audio_session_observation import PROBE as AUDIO_PROBE, SCOPE as AUDIO_SCOPE
 from isolated_actor_methods import METHODS, SCALARS
+from isolated_core_lifecycle import TitleRunner, plan as plan_core, title_advanced
 import isolated_copy_search
 from isolated_copy_search import ACTOR_CLASS, MOD, PROBE_CODE, RESOURCE_SCOPE as NATIVE_SCOPE, stage_inputs
 from isolated_game_report import matrix, report, verify_success
 from run_isolated_game_test import CLOCK_RECHECK_LIMITS, FORMAT, PRESENT_LIMITS, RESOURCE_MS, plan, sample_display, stop_owned_game
 from run_sky2_integration import digest, tree_digest
-from run_game_tests import select_profile
+from run_game_tests import Runner as CoreRunner, select_profile
 
 
 def write(path, value):
@@ -500,7 +501,7 @@ class IsolatedGameReportTests(unittest.TestCase):
             self.assertEqual(plan('daybreak1',None)['window_class'],'Kuro')
             self.assertTrue(plan('daybreak1',None)['allow_missing_preferences'])
             self.assertFalse(by_game['kyoto']['separate_desktop_launch_profile'])
-            self.assertIn('display', by_game['kyoto']['next_dependency'])
+            self.assertIn('copied-save navigation', by_game['kyoto']['next_dependency'])
             with self.assertRaisesRegex(ValueError, 'Duplicate'):
                 matrix([passed, passed])
 
@@ -1089,6 +1090,38 @@ class IsolatedGameReportTests(unittest.TestCase):
             startup_hash=write(folder/'startup-audio.json',observer.packet)
             packet_hash=write(folder/'audio.json',delayed)
             self.assertEqual(audit(folder,packet_hash,identity,probe_sha,observed,startup_hash=startup_hash)['samples'],5)
+
+
+class IsolatedTitleCoreTests(unittest.TestCase):
+    def test_title_progress_requires_same_title_scene_and_advancing_phase(self):
+        config = plan_core('kyoto')
+        self.assertEqual(config['launch_arguments'], [])
+        first = dict(scene=dict(kind='path', value='scene/e9999.json', atomic=False),
+                     title=dict(stack_position=0, state_id=3, requested_state_id=3, frame_count=80))
+        last = deepcopy(first)
+        last['title']['frame_count'] += 1
+        self.assertTrue(title_advanced(first, last, config))
+        self.assertFalse(title_advanced(first, first, config))
+        last['title']['requested_state_id'] = 4
+        self.assertFalse(title_advanced(first, last, config))
+        last['title']['requested_state_id'] = 3
+        last['scene']['value'] = 'scene/d0052.json'
+        self.assertFalse(title_advanced(first, last, config))
+        with self.assertRaisesRegex(ValueError, 'No protected title-only'):
+            plan_core('horizon')
+
+    def test_uncertain_reload_prevents_next_mutation(self):
+        runner = TitleRunner.__new__(TitleRunner)
+        runner.injector = Path('fdkss_inject.exe')
+        runner.backend = Mock()
+        runner.pending = None
+        with patch.object(CoreRunner, 'run_command', side_effect=TimeoutError('reload timed out')) as send:
+            with self.assertRaises(TimeoutError):
+                runner.run_command([runner.injector, 10, 'fdkss.dll', '--reload'])
+            with self.assertRaisesRegex(RuntimeError, 'Previous --reload request is unresolved'):
+                runner.run_command([runner.injector, 10, 'fdkss.dll', '--detach'])
+        self.assertEqual(send.call_count, 1)
+        self.assertTrue(runner.backend.needs_restoration)
 
 
 if __name__ == '__main__':

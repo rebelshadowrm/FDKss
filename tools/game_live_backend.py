@@ -115,13 +115,16 @@ class Backend(SkyBackend):
         self.guard()
         return dict(root=hex(root),table=hex(table),owner_thread=owner,active=words[0],preference=words[3])
 
+    def verify_game_restoration(self):
+        self.guard()
+        from scene_loads import verify_original_loader
+        self.loader_restoration=verify_original_loader(self.child.pid,self.profile)
+        from title_phase import verify_original
+        self.title_restoration=verify_original(self.child.pid,self.profile)
+
     def close(self,timeout):
         if self.child is not None and self.child.poll() is None:
-            self.guard()
-            from scene_loads import verify_original_loader
-            self.loader_restoration=verify_original_loader(self.child.pid,self.profile)
-            from title_phase import verify_original
-            self.title_restoration=verify_original(self.child.pid,self.profile)
+            self.verify_game_restoration()
         result=super().close(timeout)
         if self.child is not None and self.child.returncode!=0:raise RuntimeError('Owned process exited with code '+str(self.child.returncode))
         return result

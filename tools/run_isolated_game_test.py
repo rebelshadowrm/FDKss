@@ -697,7 +697,9 @@ def recover(game, output):
     from save_isolation_recovery import record_recovery, restore, restore_pair
     from sky2_live_backend import running
 
-    config = plan(game, 'minimized')
+    from isolated_core_lifecycle import PROFILES as CORE_PROFILES, plan as core_plan
+
+    config = core_plan(game) if game in CORE_PROFILES else plan(game, 'minimized')
     profile = select_profile(game, 'core-lifecycle')
     output = output.absolute()
     root = saved_games()/'FALCOM'/config['data_directory']
@@ -747,6 +749,15 @@ def main():
             options.add_argument('--read-only-station', action='store_true', help='inherit only a read-only window station handle')
             options.add_argument('--clock-only', action='store_true', help='require clock movement and a valid Present observation')
     modes.add_parser('report').add_argument('receipt', type=Path)
+    modes.add_parser('plan-core').add_argument('--game', required=True)
+    core = modes.add_parser('run-core')
+    core.add_argument('--game', required=True)
+    core.add_argument('--executable', type=Path, required=True)
+    core.add_argument('--native-bin', type=Path, required=True)
+    core.add_argument('--native-sha256', required=True)
+    core.add_argument('--output', type=Path, required=True)
+    core.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
+    modes.add_parser('report-core').add_argument('receipt', type=Path)
     modes.add_parser('report-recovery').add_argument('receipt', type=Path)
     modes.add_parser('matrix').add_argument('receipts', type=Path, nargs='*')
     recovery = modes.add_parser('recover')
@@ -756,6 +767,19 @@ def main():
     try:
         if args.mode == 'plan':
             result = plan(args.game, args.window_state)
+        elif args.mode == 'plan-core':
+            from isolated_core_lifecycle import plan as core_plan
+            result = core_plan(args.game)
+        elif args.mode == 'run-core':
+            if sys.platform != 'win32':
+                raise ValueError('Live isolated tests require Windows')
+            from isolated_core_lifecycle import run as core_run
+            recorded = core_run(args.game, args.executable, args.native_bin, args.native_sha256, args.output, args.repo_root)
+            result = dict(status=recorded['status'], receipt=str(args.output/'result.json'),
+                          error=recorded.get('error'), cleanup_error=recorded['cleanup'].get('error'))
+        elif args.mode == 'report-core':
+            from isolated_core_lifecycle import report as core_report
+            result = core_report(args.receipt)
         elif args.mode == 'report':
             from isolated_game_report import report
             result = report(args.receipt)

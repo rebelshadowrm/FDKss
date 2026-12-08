@@ -11,5 +11,7 @@
   public operation guides and existing runners. Keep raw process, save and
   original-code evidence under the existing ignored local paths.
 - Use the protected separate Windows desktop for owned game launches. The
-  current field runner refused Kyoto and accepted Horizon. Add a bounded
-  title-only core route for Kyoto before requesting a wider owned lifecycle run.
+  field runner refused Kyoto and accepted Horizon. The Kyoto title-only core
+  runner passed with an advancing phase-3 controller and the independently
+  matched title scene. Initial phase-4-only controls timed out before attachment
+  and restored the profile. Phase 4 remains a separate navigation gate.

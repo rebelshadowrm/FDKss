@@ -76,6 +76,35 @@ python tools/run_isolated_game_test.py run --game sky2 --window-state minimized 
 python tools/run_isolated_game_test.py report captures/sky2-isolated-run/result.json
 ```
 
+## Verify Kyoto at the title
+
+The pinned Kyoto build has a protected core lifecycle route from the title.
+It launches on the same private Windows desktop with an unminimized window
+and a read-only station handle. The runner copies the entire Kyoto profile,
+including `savedata` and `state.json`, and starts with no resume flag or menu
+input. Independent reads match the stored title scene `scene/e9999.json` and
+an advancing title controller in phase 3 or 4.
+
+Use a source checkout for the shared lifecycle tools and a complete Windows
+install for the runtime, injector, and NativeClock example. Supply the DLL
+hash from the candidate under test.
+
+```powershell
+python tools/run_isolated_game_test.py plan-core --game kyoto
+python tools/run_isolated_game_test.py run-core --game kyoto `
+  --executable $gameExe --native-bin $candidateBin --native-sha256 $candidateDllSha `
+  --output captures/kyoto-isolated-core
+python tools/run_isolated_game_test.py report-core captures/kyoto-isolated-core/result.json
+```
+
+The core receipt checks both NativeClock generations against the independent
+Framework owner and records advancing state before and after reload. A pass
+requires the exact original Framework frame and scene-loader bodies after
+detach, normal process exit with an empty job, and matching original profile
+data. Use `recover --game kyoto` with the same private output if a controller
+exits before save restoration. Kyoto's copied-save field route remains a
+separate acceptance item.
+
 Keep the output directory private. It contains copied fixture bytes,
 configuration, generated saves, process and window identities, and the
 restoration journal. Keep the complete directory to replay the report.
@@ -395,11 +424,11 @@ core lifecycle scopes. [Passive tests](passive-game-tests.md) remain
 available for already-running sessions. Startup on the normal input desktop
 without any game activation remains unverified.
 
-Kyoto still has open unattended startup and
-teardown requirements. A synthetic window on an unswitched
-desktop received targeted key messages without switching the input desktop.
-The game executables also use Raw Input APIs. No title preparation route
-through those window messages has live acceptance.
+Kyoto has verified separate-desktop title startup and core teardown.
+Its copied-save field route still needs a separate-desktop navigation method.
+A synthetic window on an unswitched desktop received targeted key messages
+without switching the input desktop. The game executables also use Raw Input
+APIs. Live title preparation through those messages remains unverified.
 
 On Sky2, add `--with-resource-startup` to the unminimized native trial with
 the read-only station and startup audio enabled. The runner enables the shipped

@@ -3,6 +3,8 @@
 For a protected copied-save launch and cleanup without activating the game's
 desktop, use the [separate-desktop test](isolated-game-tests.md). Both pinned Sky
 builds support unminimized and minimized window conditions.
+Kyoto also supports a [separate-desktop title lifecycle](isolated-game-tests.md#verify-kyoto-at-the-title)
+with independent owner and restoration checks.
 
 For read-only tests on existing sessions without focus/input/launch, use
 [passive session tests](passive-game-tests.md). These preserve the game's lifecycle

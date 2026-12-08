@@ -30,9 +30,15 @@ The downloaded GitHub package passed Horizon Actor comparisons, observer
 cancellation and process, save and preference restoration on that desktop.
 The earlier Kyoto core trial used the main desktop and needed recovery after
 foreground activation failed during cleanup. Recovery verified restored hooks,
-owned exit and the original save identity and bytes. That trial remains failed.
+owned exit and the original save identity and bytes.
 
-Add an isolated-desktop core lifecycle route starting at the pinned Kyoto title.
+Kyoto now passed the [separate-desktop title lifecycle](../reference/isolated-game-tests.md#verify-kyoto-at-the-title)
+twice on the downloaded runtime, once through the installed runner. Both
+NativeClock generations matched the independent Framework owner. Original
+frame and scene-loader bodies, process exit, and full profile restoration
+verified on both runs. Five affected CTest groups passed.
+
+Run the shared NativeClock lifecycle inside the protected Horizon field workflow.
 The [active plan](milestones/M01-installed-author-platform.md) records the
-prerequisites and remaining native reload gate. No release version or tag is
+prerequisites and remaining seven profile gates. No release version or tag is
 reserved. Machine state and prior consumer checkpoints remain in ignored records.

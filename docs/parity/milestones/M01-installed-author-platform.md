@@ -14,9 +14,8 @@ documented limits. All eight pinned profiles are in scope for the shared core.
 - The `v0.7.0-rc.1` install includes the host, NativeClock source and compiled
   example, RuntimeDiagnostics, public headers and Lua declarations. The
   [release](../RELEASES.md) carried source archives.
-- CI runs the Release build, public CTest suite and installation. The workflow
-  finishes at installation, before demonstrating an installed-package author
-  workflow on a clean runner.
+- CI runs the Release build, public CTest suite, installation and source-free
+  Lua/native authoring. The downloaded archive passed the local author check.
 
 ## First slice
 
@@ -44,20 +43,19 @@ clean exits. It covers
 packaged attachment, owner updates, copied Actor discovery, cancellation and
 restoration. NativeClock reload remains an independent gate.
 
-The existing isolated field route requires an independently accepted copied
-save and supported startup argument. Kyoto refuses that route at preflight.
-An incremental core-lifecycle lane can instead start at the pinned title and
-wait for the verified Framework owner. Reuse the owned Win32 desktop/job,
-game lifecycle and exact restoration checks. Establish an isolated save and
-settings profile and positive update/reload evidence before promoting Kyoto.
-Keep its copied-save route separately open.
+The Kyoto title route passed twice from the downloaded native runtime.
+The source runner and installed runner each matched NativeClock and independent
+Framework owner evidence before and after reload. Both verified one stop per
+generation, exact frame and loader restoration, a normal close and matching
+full profile data. It used an unminimized private desktop and no menu input.
+Kyoto's copied-save route remains separately open.
 
-First validate a title-only plan with no save navigation and an unminimized
-window on the private desktop. Bind it to Kyoto's own full profile inventory
-and verify owner updates before any reload or cleanup request. Require one
-stop per generation, exact original frame and scene-loader bodies, an empty
-owned job and matching original saves and settings after exit. Preserve the
-failed foreground trial and recovery receipt as separate evidence.
+Run the shared NativeClock lifecycle inside the protected Horizon field workflow.
+Reuse the approved copied fixture and guarded desktop, plus the existing
+owner-update, reload, detach and evidence contracts. Verify normal exit and
+both save and preference inventories. Keep the Horizon field Actor observer
+and core lifecycle receipts independently scoped. Apply the resulting route
+to the six other accepted field fixtures before closing the eight-game gate.
 
 ## Publication
 

@@ -1,0 +1,373 @@
+"""Run the existing core lifecycle on a guarded desktop at a pinned title."""
+
+from pathlib import Path
+import shutil
+from threading import Event, Thread
+import time
+from types import SimpleNamespace
+
+import game_process_resources as resources
+from application_state import ObservationTransition
+from current_scene import capture as capture_scene
+from game_test_inputs import digest as digest_bytes, file_bytes, native_clock_files
+from game_test_report import audit
+from game_test_saves import SaveIsolation, directory_identity
+from live_actor_query_report import load, require
+from passive_game_report import equal, regular
+from prepare_passive_game_tests import output_preflight
+from run_game_tests import Runner, select_profile
+from run_sky2_integration import digest, inventory, tree_digest
+from save_isolation_recovery import OWNER_FORMAT
+from title_phase import capture_kyoto
+
+
+FORMAT = 'fdkss.isolated-core-lifecycle'
+PROFILES = {
+    'kyoto': dict(data_directory='KYOTO XANADU the Blooming Phantom',
+                  title_scene='scene/e9999.json', title_phases=(3, 4)),
+}
+TIMEOUT = 75
+
+
+def plan(game):
+    if game not in PROFILES:
+        raise ValueError('No protected title-only core route for this game')
+    profile = select_profile(game, 'core-lifecycle')
+    return dict(status='planned', game=game, executable=profile['executable'],
+                executable_sha256=profile['sha256'], launch_arguments=[],
+                window_state='unminimized', timeout_seconds=TIMEOUT, **PROFILES[game])
+
+
+def title_advanced(first, last, config):
+    scene = dict(kind='path', atomic=False, value=config['title_scene'])
+    if first is None or last is None or first['scene'] != scene or last['scene'] != scene:
+        return False
+    a, b = first['title'], last['title']
+    required = ('stack_position', 'state_id', 'requested_state_id', 'frame_count')
+    return (all(type(row[key]) is int for row in (a, b) for key in required) and
+            0 <= a['stack_position'] == b['stack_position'] < 16 and
+            a['state_id'] == a['requested_state_id'] == b['state_id'] == b['requested_state_id'] and
+            a['state_id'] in config['title_phases'] and 0 <= a['frame_count'] < b['frame_count'] <= 0x7ffffff8)
+
+
+class TitleRunner(Runner):
+    def __init__(self, args, backend, profile, evidence, expected):
+        super().__init__(args, backend, profile)
+        self.evidence = evidence
+        self.expected = expected
+        self.pending = None
+
+    def require_window(self):
+        self.backend.require_window()
+
+    def preflight(self):
+        super().preflight()
+        if self.result['stage']['dll_sha256'] != self.expected['dll'] or self.result['stage']['injector_sha256'] != self.expected['injector']:
+            raise ValueError('Staged native files changed after preflight')
+
+    def run_command(self, argv, limit=8):
+        if Path(argv[0]) == self.injector:
+            if self.pending:
+                raise RuntimeError(f'Previous {self.pending} request is unresolved')
+            self.pending = argv[3] if len(argv) > 3 else 'attach'
+            self.backend.needs_restoration = True
+        return super().run_command(argv, limit)
+
+    def observe_title(self, label):
+        from application_state import capture as capture_application
+
+        previous = None
+        config = PROFILES[self.profile['id']]
+        attempts = []
+
+        def advancing_pair():
+            nonlocal previous
+            self.backend.guard()
+            try:
+                pid = self.backend.child.pid
+                before = capture_scene(pid, self.profile)
+                title = capture_kyoto(pid, self.profile)
+                after = capture_scene(pid, self.profile)
+                if before != after:
+                    raise ObservationTransition('Kyoto stored scene changed around title observation')
+                current = dict(title=title, scene=after) if title is not None else None
+            except ObservationTransition as error:
+                current = None
+                attempts.append(dict(transition=str(error)))
+            else:
+                attempts.append(dict(title=title, scene=after))
+            pair = [previous, current] if title_advanced(previous, current, config) else None
+            previous = current
+            return pair
+
+        try:
+            pair = self.poll(advancing_pair, bool, 15)
+        except TimeoutError:
+            diagnostics = dict(label=label, attempts=attempts)
+            self.evidence['title_timeout'] = diagnostics
+            try:
+                diagnostics['application'] = capture_application(self.backend.child.pid, self.profile)
+            except (OSError, ValueError) as error:
+                diagnostics['application_error'] = str(error)[:256]
+            raise
+        self.evidence['title'].append(dict(label=label, samples=pair))
+
+    def capture_originals(self):
+        super().capture_originals()
+        self.observe_title('before-attach')
+
+    def ready_probe(self):
+        super().ready_probe()
+        self.pending = None
+        self.observe_title('after-attach' if len(self.generations) == 1 else 'after-reload')
+
+    def verify_restoration(self):
+        result = super().verify_restoration()
+        self.backend.needs_restoration = False
+        self.pending = None
+        return result
+
+
+def verify_success(value, folder):
+    from isolated_game_report import restored_journal
+    from verify_framework_restoration import PROFILES as frame_profiles
+
+    config = plan(value['game'])
+    require(value['launch_arguments'] == [], 'Title lifecycle used unexpected launch arguments')
+    owned = value['owned']
+    exit_receipt = value['cleanup']['process']
+    require(exit_receipt == dict(method='wm-close', exit_code=0, active_processes=0, error=None),
+            'The isolated game did not close normally with an empty job')
+    require(value['cleanup']['monitor_joined'] is True and not value['monitor_errors'] and
+            value['cleanup']['remaining_target_pids'] == [], 'Isolation monitor or exit verification failed')
+    require(equal(value['job_ui'], dict(before=0x50, after=0x50, owned_process_member=True)) and
+            equal(value['station'], dict(granted_access=0x203, child_handle_verified=True, desktop_name_only=True)),
+            'Owned desktop job or inherited station protection differs')
+    samples = value['foreground']
+    require(len(samples) >= 2 and all(sample['desktop'].casefold() != value['desktop'].casefold()
+                                    and sample['pid'] != owned['pid'] for sample in samples),
+            'Input desktop observations include the game or are missing')
+    require(samples[0]['began_ns'] <= value['launch_ns'] < value['exit_ns'] <= samples[-1]['ended_ns'],
+            'Input desktop observations do not bracket ownership')
+    require(all(a['ended_ns'] <= b['began_ns'] <= a['ended_ns'] + 500_000_000
+                for a, b in zip(samples, samples[1:])), 'Input desktop observation gap')
+    require(all(row['display_device'] == value['display_device'] and row['display_mode'] == value['display_before']
+                for row in samples) and value['display_before'] == value['cleanup']['display_after'],
+            'Primary display mode changed')
+    require(value['owned_window']['visible'] is True and value['owned_window']['minimized'] is False,
+            'Owned game window was not observed unminimized')
+    journal = restored_journal(folder/'storage/save-isolation.json', value['data_sha256_before'])
+    require(journal['fixture_inventory'] == journal['original_inventory'] and
+            value['cleanup']['data_sha256_after'] == value['data_sha256_before'] and
+            value['cleanup']['storage']['originals_restored'] is True and
+            value['cleanup']['storage']['activated'] is True, 'Protected Kyoto data was not restored')
+    require([row['label'] for row in value['title']] == ['before-attach', 'after-attach', 'after-reload'] and
+            all(len(row['samples']) == 2 and title_advanced(*row['samples'], config)
+                for row in value['title']), 'Title progress across lifecycle is missing')
+    core_path = folder/'lifecycle/result.json'
+    core, core_sha = load(regular(core_path), limit=1024*1024)
+    identity, _ = load(regular(core_path.parent/'identity.json'), limit=1024*1024)
+    require(all(identity[key] == owned[key] for key in ('pid', 'creation_filetime')) and
+            identity['sha256'] == config['executable_sha256'] and core['game'] == value['game'] and
+            core_sha == value['lifecycle_sha256'] and
+            core['stage']['dll_sha256'] == core['module']['sha256'] == value['native_sha256'] and
+            digest(regular(core_path.parent/'stage/bin/fdkss.dll')) == value['native_sha256'],
+            'Core receipt identity or module differs from the owned desktop run')
+    original, _ = load(regular(core_path.parent/'originals.json'))
+    restored, _ = load(regular(core_path.parent/'originals.json.verified.json'))
+    frame = frame_profiles[config['executable']]
+    for record in (original, restored):
+        require(all(record[key] == identity[key] for key in ('pid', 'creation_filetime', 'path', 'sha256', 'image_base')) and
+                (record['frame_rva'], record['body_bytes'], record['original_sha256']) ==
+                (frame['frame'], frame['body_bytes'], frame['body_hash']) and
+                digest_bytes(bytes.fromhex(record['original_hex'])) == frame['body_hash'] and
+                record['complete_original_matches'] is True, 'Complete original Framework frame evidence differs')
+    require(original['verified'] is False and restored['verified'] is True and
+            restored == core['cleanup']['hooks_restored'], 'Framework restoration receipt differs')
+    result = audit(core_path, require_traces=True)
+    require(result['status'] == 'passed' and result.get('native_clock', {}).get('samples') == 2 and
+            'scene_loader_restored' in result.get('additional_native_restoration', []),
+            'Core lifecycle evidence failed: ' + result.get('error', 'missing native or loader evidence'))
+    return result
+
+
+def report(path):
+    path = regular(Path(path))
+    value, sha = load(path, limit=1024*1024)
+    require(value['format'] == FORMAT and type(value['version']) is int and value['version'] == 1,
+            'Unsupported isolated core receipt')
+    result = dict(status=value['status'], game=value['game'], receipt=str(path), sha256=sha,
+                  cleanup=value['cleanup'], error=value.get('error'))
+    if value['status'] == 'passed':
+        result['lifecycle'] = verify_success(value, path.parent)
+    else:
+        require(value['status'] == 'failed', 'Unfinished isolated core receipt')
+    return result
+
+
+def run(game, executable, bin_dir, native_sha256, output, repo):
+    from ctypes import WinDLL
+    from game_live_backend import Backend
+    from game_test_desktop import DesktopJob, display_mode, foreground_sample, isolated_test_lease, primary_display, runner_identity, saved_games
+    from isolated_copy_search import checked_binary
+    from run_isolated_game_test import PINS, json_file
+    from sky2_live_backend import running
+
+    config = plan(game)
+    profile = select_profile(game, 'core-lifecycle')
+    executable = Path(executable).resolve(strict=True)
+    if WinDLL('shell32').IsUserAnAdmin() or executable.name.lower() != profile['executable'] or digest(executable) != profile['sha256']:
+        raise ValueError('Unelevated launch of the exact pinned executable is required')
+    repo, bin_dir = Path(repo).resolve(), Path(bin_dir).resolve(strict=True)
+    dll, injector = (checked_binary(bin_dir/name) for name in ('fdkss.dll', 'fdkss_inject.exe'))
+    require(digest(dll) == native_sha256, 'Candidate DLL hash differs')
+    expected = dict(dll=native_sha256, injector=digest(injector))
+    native_clock = checked_binary(bin_dir/'Mods/NativeClock/Native/main.dll')
+    clock_inputs = {name: digest_bytes(file_bytes(path)) for name, path in native_clock_files(repo, native_clock).items()}
+    base = saved_games()/'FALCOM'/config['data_directory']
+    output = output_preflight(output).resolve()
+    if any(output.is_relative_to(path) for path in (base.resolve(), executable.parent, bin_dir)):
+        raise ValueError('Output must be outside the protected data, game, and native input directories')
+
+    with isolated_test_lease():
+        if running(PINS) or any(base.parent.glob('.fdkss-*.original')):
+            raise ValueError('Preserve the existing game session or recover protected originals first')
+        for path in (base, *base.parents):
+            directory_identity(path)
+        before = inventory(base)
+        require('state.json' in before and (base/'savedata').is_dir(), 'Kyoto profile or savedata missing')
+        output.mkdir()
+        fixture, storage = output/'fixture', output/'storage'
+        shutil.copytree(base, fixture)
+        storage.mkdir()
+        isolation = SaveIsolation(base, storage, fixture)
+        require(isolation.before == isolation.fixture_before == before, 'Kyoto profile changed while copying')
+        json_file(output/'runner-owner.json', dict(format=OWNER_FORMAT, version=1, game=game,
+                                                   executable_sha256=profile['sha256'], controller=runner_identity()))
+        result = dict(format=FORMAT, version=1, status='failed', game=game, started_utc=resources.utc(),
+                      data_sha256_before=tree_digest(before), native_sha256=native_sha256, launch_arguments=[],
+                      foreground=[], monitor_errors=[], title=[], cleanup={})
+        cleanup = result['cleanup']
+        args = SimpleNamespace(executable=executable, save_root=base/'savedata', output=output/'lifecycle',
+                               bin_dir=bin_dir, repo_root=repo, timeout=TIMEOUT, scenario_name='core-lifecycle',
+                               scenario=repo/f'tests/live/{game}_core_lifecycle.json', with_state_trace=True,
+                               native_clock=native_clock, native_clock_inputs=clock_inputs)
+        stop = Event()
+        primary = primary_display()
+        result['display_device'] = primary
+        result['display_before'] = display_mode(primary)
+
+        def sample():
+            row = foreground_sample()
+            row['display_device'] = primary_display()
+            row['display_mode'] = display_mode(primary)
+            row['ended_ns'] = time.monotonic_ns()
+            result['foreground'].append(row)
+            if row['desktop'].casefold() == job.name.casefold() or (job.pid and row['pid'] == job.pid):
+                raise RuntimeError('Owned game reached the user input desktop')
+            if row['display_device'] != primary or row['display_mode'] != result['display_before']:
+                raise RuntimeError('Primary display changed during the protected run')
+
+        def monitor():
+            try:
+                while not stop.wait(.10):
+                    sample()
+            except (OSError, ValueError, RuntimeError) as error:
+                result['monitor_errors'].append(str(error)[:512])
+
+        def guard_desktop():
+            if result['monitor_errors'] or (output/'ABORT').exists():
+                raise RuntimeError('Desktop monitor failed or abort was requested')
+
+        class DesktopBackend(Backend):
+            needs_restoration = False
+
+            def launch(self):
+                guard_desktop()
+                if running(PINS) or digest(executable) != profile['sha256']:
+                    raise ValueError('Game sessions or executable changed before launch')
+                result['job_ui'] = dict(before=job.protected_ui_flags())
+                result['launch_ns'] = time.monotonic_ns()
+                try:
+                    job.launch(executable, [])
+                finally:
+                    if job.process is not None:
+                        self.child = job
+                        result['owned'] = dict(pid=job.pid, creation_filetime=job.creation_filetime)
+                job.check_process_membership()
+                result['job_ui'].update(after=job.protected_ui_flags(), owned_process_member=True)
+                result['station'] = job.station_evidence
+                return job.pid
+
+            def bind(self):
+                identity = super().bind()
+                require(identity['creation_filetime'] == job.creation_filetime, 'Owned process creation identity changed')
+                return identity
+
+            def guard(self):
+                guard_desktop()
+                return super().guard()
+
+            def require_window(self):
+                self.guard()
+                windows = [row for row in job.windows() if row['visible'] and not row['minimized']]
+                if len(windows) != 1:
+                    raise RuntimeError('Game window unavailable or ambiguous')
+                result['owned_window'] = windows[0]
+                return windows[0]
+
+            def close(self, timeout):
+                if job.poll() is None and not self.needs_restoration:
+                    self.verify_game_restoration()
+                    window = self.require_window()
+                else:
+                    window = None
+                cleanup['process'] = job.stop(window)
+                result['exit_ns'] = time.monotonic_ns()
+                if cleanup['process']['method'] != 'wm-close' or cleanup['process']['exit_code'] != 0:
+                    raise RuntimeError('Owned game did not close normally')
+                return True
+
+        try:
+            with DesktopJob(restrict_ui=True, read_only_station=True) as job:
+                result['desktop'] = job.name
+                sample()
+                thread = Thread(target=monitor, daemon=True)
+                thread.start()
+                try:
+                    guard_desktop()
+                    isolation.activate()
+                    core = TitleRunner(args, DesktopBackend(executable, profile, repo), profile, result, expected).run()
+                    result['lifecycle_sha256'] = digest(args.output/'result.json')
+                    if core['status'] != 'passed':
+                        raise RuntimeError(f"Core lifecycle failed: {core.get('error') or core['cleanup']['errors']}")
+                finally:
+                    try:
+                        if job.process is not None and job.exit is None:
+                            cleanup['process'] = job.stop()
+                            result['exit_ns'] = time.monotonic_ns()
+                    finally:
+                        stop.set()
+                        thread.join(1)
+                        cleanup['monitor_joined'] = not thread.is_alive()
+                        if cleanup['monitor_joined']:
+                            sample()
+            result['status'] = 'observed'
+        except (OSError, ValueError, RuntimeError, KeyboardInterrupt) as error:
+            result['error'] = dict(type=type(error).__name__, message=str(error)[:512])
+        finally:
+            try:
+                cleanup['remaining_target_pids'] = running((profile['executable'],))
+                require(not cleanup['remaining_target_pids'], 'Game still running; protected originals retained')
+                cleanup['storage'] = isolation.restore()
+                cleanup['data_sha256_after'] = tree_digest(inventory(base))
+                cleanup['display_after'] = display_mode(primary)
+                if result['status'] == 'observed':
+                    verify_success(result, output)
+                    result['status'] = 'passed'
+            except (OSError, ValueError, TypeError, KeyError) as error:
+                cleanup['error'] = str(error)[:512]
+                result['status'] = 'failed'
+            result['completed_utc'] = resources.utc()
+            json_file(output/'result.json', result)
+        return result

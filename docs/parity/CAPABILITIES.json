@@ -29,6 +29,17 @@
       "limits": "Example contract. Independent installed authoring and arbitrary plugin compatibility are separate."
     },
     {
+      "id": "P01.kyoto-isolated-native-reload",
+      "operation": "Reload NativeClock and Lua on the protected title desktop",
+      "profiles": ["kyoto"],
+      "states": "Pinned Kyoto title scene, unminimized private Windows desktop",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/isolated-game-tests.md", "milestones/M01-installed-author-platform.md"],
+      "limits": "Title lifecycle and restoration. Copied-save field navigation remains open."
+    },
+    {
       "id": "P01.installed-author-workflow",
       "operation": "Author and run a Lua consumer and a hybrid example against the installed SDK",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
@@ -37,7 +48,7 @@
       "validation": ["installed-verified"],
       "release": "unshipped",
       "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md"],
-      "limits": "Standalone installed authoring passed on the verified GitHub package. Fresh isolated native reload across the eight game profiles remains open."
+      "limits": "Standalone installed authoring and Kyoto isolated native reload passed. Fresh isolated native reload remains open for seven profiles."
     },
     {
       "id": "P02.copied-scene-actor-discovery",

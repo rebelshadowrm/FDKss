@@ -29,7 +29,7 @@ PENDING = {
     'daybreak1': 'Protected field launch is configured. Live acceptance requires a selected Montmart Bistro receipt.',
     'daybreak2': 'Protected external field launch is configured. Live acceptance requires a selected Montmart Bistro receipt.',
     'horizon': 'Protected external field launch is configured. Live acceptance requires a selected VAR-halla Sector receipt.',
-    'kyoto': 'Physical display safety remains unverified. The title route uses input and no built-in resume argument is supported.',
+    'kyoto': 'The title lifecycle has separate evidence. Protected copied-save navigation remains open.',
 }
 
 

@@ -286,7 +286,7 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
                 return False
             def focus_ready():
                 try:
-                    self.backend.focus()
+                    self.require_window()
                     window_wait.update(ready=True, elapsed_seconds=round(time.monotonic()-window_started, 4))
                     return True
                 except RuntimeError as error:
@@ -398,7 +398,7 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
             self.observe('engine-owner-update-ready', dict(api=state, independent=independent))
 
     def ready_probe(self):
-        self.backend.focus()
+        self.require_window()
         state = self.poll(self.state, lambda s: s['probe']['generation'] == self.generations[-1] and s['probe']['starts'] == 1 and s['probe']['timers'] == 1 and s['probe']['updates'] > 0, 10)
         independent = self.backend.framework()
         validate_core(state, independent, self.profile, self.generations[-1])
