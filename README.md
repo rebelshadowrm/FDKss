@@ -1,9 +1,10 @@
 # FDKss
 
-**Experimental source preview (0.7.0-rc.1).** This publication is for
-developers building from source, not a general-user binary release. Current work
-is eight-game engine coverage and repeatable autonomous integration testing;
-see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).
+**Experimental release candidate (0.8.0-rc.1).** The Windows x64 candidate
+package targets mod authors and includes the shared runtime, public SDK,
+standalone host, and examples. Current work includes eight-game engine coverage
+and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
+and [per-game support matrix](docs/reference/supports.md).
 
 FDKss is an experimental Lua and C++ modding runtime for Falcom's Development Kit.
 It aims for [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)-comparable modding utility:

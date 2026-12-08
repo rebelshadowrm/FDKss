@@ -38,7 +38,14 @@ NativeClock generations matched the independent Framework owner. Original
 frame and scene-loader bodies, process exit, and full profile restoration
 verified on both runs. Five affected CTest groups passed.
 
-Run the shared NativeClock lifecycle inside the protected Horizon field workflow.
+The same downloaded runtime passed NativeClock on all seven protected field
+profiles. Each run matched the field at four lifecycle checkpoints and
+verified both native generations, detach, normal exit, and original data.
+The installed host also preserved the working NativeClock generation and its
+Lua peer after an intentional replacement failure.
+
+Freeze the integrated v0.8.0-rc.1 commit and verify its actual Windows archive.
 The [active plan](milestones/M01-installed-author-platform.md) records the
-prerequisites and remaining seven profile gates. No release version or tag is
-reserved. Machine state and prior consumer checkpoints remain in ignored records.
+candidate scope and final package gates. The [release record](RELEASES.md)
+tracks the proposed version and exact new artifact once built. Machine state
+and prior consumer checkpoints remain in ignored records.

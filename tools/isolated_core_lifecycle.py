@@ -50,7 +50,7 @@ def title_advanced(first, last, config):
             a['state_id'] in config['title_phases'] and 0 <= a['frame_count'] < b['frame_count'] <= 0x7ffffff8)
 
 
-class TitleRunner(Runner):
+class DesktopRunner(Runner):
     def __init__(self, args, backend, profile, evidence, expected):
         super().__init__(args, backend, profile)
         self.evidence = evidence
@@ -73,7 +73,24 @@ class TitleRunner(Runner):
             self.backend.needs_restoration = True
         return super().run_command(argv, limit)
 
-    def observe_title(self, label):
+    def capture_originals(self):
+        super().capture_originals()
+        self.observe_context('before-attach')
+
+    def ready_probe(self):
+        super().ready_probe()
+        self.pending = None
+        self.observe_context('after-attach' if len(self.generations) == 1 else 'after-reload')
+
+    def verify_restoration(self):
+        result = super().verify_restoration()
+        self.backend.needs_restoration = False
+        self.pending = None
+        return result
+
+
+class TitleRunner(DesktopRunner):
+    def observe_context(self, label):
         from application_state import capture as capture_application
 
         previous = None
@@ -112,25 +129,8 @@ class TitleRunner(Runner):
             raise
         self.evidence['title'].append(dict(label=label, samples=pair))
 
-    def capture_originals(self):
-        super().capture_originals()
-        self.observe_title('before-attach')
-
-    def ready_probe(self):
-        super().ready_probe()
-        self.pending = None
-        self.observe_title('after-attach' if len(self.generations) == 1 else 'after-reload')
-
-    def verify_restoration(self):
-        result = super().verify_restoration()
-        self.backend.needs_restoration = False
-        self.pending = None
-        return result
-
-
 def verify_success(value, folder):
     from isolated_game_report import restored_journal
-    from verify_framework_restoration import PROFILES as frame_profiles
 
     config = plan(value['game'])
     require(value['launch_arguments'] == [], 'Title lifecycle used unexpected launch arguments')
@@ -164,31 +164,173 @@ def verify_success(value, folder):
     require([row['label'] for row in value['title']] == ['before-attach', 'after-attach', 'after-reload'] and
             all(len(row['samples']) == 2 and title_advanced(*row['samples'], config)
                 for row in value['title']), 'Title progress across lifecycle is missing')
-    core_path = folder/'lifecycle/result.json'
+    return audit_lifecycle(folder/'lifecycle', value['game'], owned, value['native_sha256'], value['lifecycle_sha256'])
+
+
+def audit_lifecycle(folder, game, owned, native_sha256, expected_sha):
+    from verify_framework_restoration import PROFILES as frame_profiles
+
+    profile = select_profile(game, 'core-lifecycle')
+    core_path = folder/'result.json'
     core, core_sha = load(regular(core_path), limit=1024*1024)
-    identity, _ = load(regular(core_path.parent/'identity.json'), limit=1024*1024)
+    identity, _ = load(regular(folder/'identity.json'), limit=1024*1024)
+    keys = ('pid', 'creation_filetime', 'path', 'sha256', 'image_base')
+    resources.check_selection(owned['pid'], owned['creation_filetime'])
     require(all(identity[key] == owned[key] for key in ('pid', 'creation_filetime')) and
-            identity['sha256'] == config['executable_sha256'] and core['game'] == value['game'] and
-            core_sha == value['lifecycle_sha256'] and
-            core['stage']['dll_sha256'] == core['module']['sha256'] == value['native_sha256'] and
-            digest(regular(core_path.parent/'stage/bin/fdkss.dll')) == value['native_sha256'],
+            all(identity[key] == owned[key] for key in keys[2:] if key in owned) and
+            identity['sha256'] == profile['sha256'] and core['game'] == game and core_sha == expected_sha and
+            core['stage']['dll_sha256'] == core['module']['sha256'] == native_sha256 and
+            digest(regular(folder/'stage/bin/fdkss.dll')) == native_sha256,
             'Core receipt identity or module differs from the owned desktop run')
-    original, _ = load(regular(core_path.parent/'originals.json'))
-    restored, _ = load(regular(core_path.parent/'originals.json.verified.json'))
-    frame = frame_profiles[config['executable']]
-    for record in (original, restored):
-        require(all(record[key] == identity[key] for key in ('pid', 'creation_filetime', 'path', 'sha256', 'image_base')) and
-                (record['frame_rva'], record['body_bytes'], record['original_sha256']) ==
-                (frame['frame'], frame['body_bytes'], frame['body_hash']) and
-                digest_bytes(bytes.fromhex(record['original_hex'])) == frame['body_hash'] and
-                record['complete_original_matches'] is True, 'Complete original Framework frame evidence differs')
-    require(original['verified'] is False and restored['verified'] is True and
-            restored == core['cleanup']['hooks_restored'], 'Framework restoration receipt differs')
+    if profile['family'] != 'sky':
+        original, _ = load(regular(folder/'originals.json'))
+        restored, _ = load(regular(folder/'originals.json.verified.json'))
+        frame = frame_profiles[profile['executable']]
+        for record in (original, restored):
+            require(all(record[key] == identity[key] for key in keys) and
+                    (record['frame_rva'], record['body_bytes'], record['original_sha256']) ==
+                    (frame['frame'], frame['body_bytes'], frame['body_hash']) and
+                    digest_bytes(bytes.fromhex(record['original_hex'])) == frame['body_hash'] and
+                    record['complete_original_matches'] is True, 'Complete original Framework frame evidence differs')
+        require(original['verified'] is False and restored['verified'] is True and
+                restored == core['cleanup']['hooks_restored'], 'Framework restoration receipt differs')
     result = audit(core_path, require_traces=True)
     require(result['status'] == 'passed' and result.get('native_clock', {}).get('samples') == 2 and
-            'scene_loader_restored' in result.get('additional_native_restoration', []),
+            (profile['family'] == 'sky' or 'scene_loader_restored' in result.get('additional_native_restoration', [])),
             'Core lifecycle evidence failed: ' + result.get('error', 'missing native or loader evidence'))
     return result
+
+
+def prepare_inputs(repo, bin_dir, native_sha256):
+    from isolated_copy_search import checked_binary
+
+    repo, bin_dir = Path(repo).resolve(strict=True), Path(bin_dir).resolve(strict=True)
+    dll, injector = (checked_binary(bin_dir/name) for name in ('fdkss.dll', 'fdkss_inject.exe'))
+    require(digest(dll) == native_sha256, 'Candidate DLL hash differs')
+    clock = checked_binary(bin_dir/'Mods/NativeClock/Native/main.dll')
+    clock_inputs = {name: digest_bytes(file_bytes(path)) for name, path in native_clock_files(repo, clock).items()}
+    return repo, bin_dir, clock, clock_inputs, dict(dll=native_sha256, injector=digest(injector))
+
+
+def runner_args(inputs, game, executable, save_root, output, timeout):
+    repo, bin_dir, clock, clock_inputs, _ = inputs
+    return SimpleNamespace(executable=executable, save_root=save_root, output=output, bin_dir=bin_dir,
+                           repo_root=repo, timeout=timeout, scenario_name='core-lifecycle',
+                           scenario=repo/f'tests/live/{game}_core_lifecycle.json', with_state_trace=True,
+                           native_clock=clock, native_clock_inputs=clock_inputs)
+
+
+def copied_save_evidence(isolation, save_root, before):
+    require(isolation.activated and directory_identity(isolation.original) == isolation.original_identity and
+            directory_identity(isolation.root) == isolation.copy_identity,
+            'Protected original or disposable profile identity changed')
+    original = inventory(isolation.original)
+    require(original == isolation.before, 'Protected original profile bytes changed')
+    after = inventory(save_root)
+    return dict(saves_unchanged=True, protected_profile_sha256=tree_digest(original),
+                copied_save_changes=sorted(name for name in before.keys() | after.keys()
+                                           if before.get(name) != after.get(name)))
+
+
+def run_field(job, profile, identity, contract, output, isolation, inputs, guard, receipt):
+    from game_live_backend import Backend, ProfileProcess
+    from isolated_scene_field import FIELDS, capture_from as capture_scene_field
+    from known_field import capture_from as capture_sky_field
+    from run_isolated_game_test import field_matches
+
+    capture_field = capture_scene_field if profile['id'] in FIELDS else capture_sky_field
+    window = receipt['window']
+
+    class FieldRunner(DesktopRunner):
+        def observe_context(self, label):
+            self.backend.require_window()
+            with ProfileProcess(job.pid, profile) as process:
+                value = capture_field(process, profile)
+            if not field_matches(value, contract):
+                raise RuntimeError(f'Owned field changed at {label}')
+            self.result.setdefault('field_context', []).append(dict(phase=label, field=value))
+
+        def verify_restoration(self):
+            result = super().verify_restoration()
+            self.observe_context('after-detach')
+            return result
+
+        def verify_save_preservation(self, _errors):
+            require(job.exit is not None and job.exit['active_processes'] == 0,
+                    'Verify owned process exit before auditing the copied and protected saves')
+            self.result['cleanup'].update(copied_save_evidence(isolation, self.save_root, self.before))
+
+    class FieldBackend(Backend):
+        needs_restoration = False
+
+        def launch(self):
+            guard()
+            job.check_process_membership()
+            self.child = job
+            return job.pid
+
+        def bind(self):
+            current = super().bind()
+            require(all(current[key] == identity[key] for key in ('pid', 'creation_filetime', 'image_base', 'path', 'sha256')),
+                    'Existing field process changed before the core lifecycle')
+            return current
+
+        def guard(self):
+            guard()
+            return super().guard()
+
+        def require_window(self):
+            self.guard()
+            require(window in job.windows(), 'Owned field window changed during the core lifecycle')
+
+        def close(self, timeout):
+            close_window = None
+            if job.poll() is None and not self.needs_restoration:
+                self.verify_game_restoration()
+                self.require_window()
+                close_window = window
+            receipt['native_ns'][1] = time.monotonic_ns()
+            cleanup = receipt['cleanup']
+            cleanup['process'] = job.stop(close_window)
+            cleanup['exit_ns'] = time.monotonic_ns()
+            if cleanup['process']['method'] != 'wm-close' or cleanup['process']['exit_code'] != 0:
+                raise RuntimeError('Owned game did not close normally')
+            return True
+
+    executable = Path(identity['path'])
+    save_root = isolation.root if profile['id'] in FIELDS else isolation.root/'savedata'
+    args = runner_args(inputs, profile['id'], executable, save_root, output, timeout=20)
+    runner = FieldRunner(args, FieldBackend(executable, profile, inputs[0]), profile, receipt, inputs[-1])
+    result = runner.run()
+    if result['status'] != 'passed':
+        raise RuntimeError(f"Core lifecycle failed: {result.get('error') or result['cleanup']['errors']}")
+
+
+def audit_field(folder, expected_sha, profile, identity, native_sha256, contract, original_data_sha256):
+    from isolated_scene_field import FIELDS, validate_copy as validate_scene_field
+    from known_field import validate_copy as validate_sky_field
+    from run_isolated_game_test import field_matches
+
+    result = audit_lifecycle(folder, profile['id'], identity, native_sha256, expected_sha)
+    core, _ = load(regular(folder/'result.json'), limit=1024*1024)
+    cleanup = core['cleanup']
+    changes = cleanup['copied_save_changes']
+    require(cleanup['protected_profile_sha256'] == original_data_sha256 and isinstance(changes, list) and
+            all(isinstance(name, str) and name for name in changes) and changes == sorted(set(changes)),
+            'Field lifecycle save evidence differs from the protected profile')
+    phases = core['field_context']
+    require([row['phase'] for row in phases] == ['before-attach', 'after-attach', 'after-reload', 'after-detach'],
+            'Expected owned field checks across the core lifecycle')
+    for row in phases:
+        value = row['field']
+        if profile['id'] in FIELDS:
+            validate_scene_field(value, profile)
+        else:
+            validate_sky_field(value)
+        require(field_matches(value, contract), 'Archived field differs from the protected contract')
+    return dict(native_clock=result['native_clock'], state_traces=result['state_traces'],
+                field_checks=len(phases), cleanup_verified=result['cleanup_verified_in_receipt'],
+                copied_save_changes=changes)
 
 
 def report(path):
@@ -209,7 +351,6 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
     from ctypes import WinDLL
     from game_live_backend import Backend
     from game_test_desktop import DesktopJob, display_mode, foreground_sample, isolated_test_lease, primary_display, runner_identity, saved_games
-    from isolated_copy_search import checked_binary
     from run_isolated_game_test import PINS, json_file
     from sky2_live_backend import running
 
@@ -218,12 +359,8 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
     executable = Path(executable).resolve(strict=True)
     if WinDLL('shell32').IsUserAnAdmin() or executable.name.lower() != profile['executable'] or digest(executable) != profile['sha256']:
         raise ValueError('Unelevated launch of the exact pinned executable is required')
-    repo, bin_dir = Path(repo).resolve(), Path(bin_dir).resolve(strict=True)
-    dll, injector = (checked_binary(bin_dir/name) for name in ('fdkss.dll', 'fdkss_inject.exe'))
-    require(digest(dll) == native_sha256, 'Candidate DLL hash differs')
-    expected = dict(dll=native_sha256, injector=digest(injector))
-    native_clock = checked_binary(bin_dir/'Mods/NativeClock/Native/main.dll')
-    clock_inputs = {name: digest_bytes(file_bytes(path)) for name, path in native_clock_files(repo, native_clock).items()}
+    inputs = prepare_inputs(repo, bin_dir, native_sha256)
+    repo, bin_dir, _, _, expected = inputs
     base = saved_games()/'FALCOM'/config['data_directory']
     output = output_preflight(output).resolve()
     if any(output.is_relative_to(path) for path in (base.resolve(), executable.parent, bin_dir)):
@@ -248,10 +385,7 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
                       data_sha256_before=tree_digest(before), native_sha256=native_sha256, launch_arguments=[],
                       foreground=[], monitor_errors=[], title=[], cleanup={})
         cleanup = result['cleanup']
-        args = SimpleNamespace(executable=executable, save_root=base/'savedata', output=output/'lifecycle',
-                               bin_dir=bin_dir, repo_root=repo, timeout=TIMEOUT, scenario_name='core-lifecycle',
-                               scenario=repo/f'tests/live/{game}_core_lifecycle.json', with_state_trace=True,
-                               native_clock=native_clock, native_clock_inputs=clock_inputs)
+        args = runner_args(inputs, game, executable, base/'savedata', output/'lifecycle', TIMEOUT)
         stop = Event()
         primary = primary_display()
         result['display_device'] = primary

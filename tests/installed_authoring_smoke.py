@@ -46,6 +46,43 @@ exec AuthorProbe assert(fdk.read_data("author-probe.txt") == "owned"); assert(no
 """
 
 
+FAILED_RELOAD_COMMANDS = """\
+exec ClockSettings assert(set_clock_sample_frames(1))
+tick 0.25
+exec AuthorProbe saved_instance = verify_clock(1)
+exec NativeClock assert(fdk.save_new_data("reject-reload.txt", "yes"))
+reload NativeClock
+tick 0.25
+exec AuthorProbe assert(verify_clock(2) == saved_instance); return "working NativeClock instance retained"
+exec RuntimeDiagnostics local row = fdk.decode_json(diagnostics_snapshot()); assert(row.updates == 2 and row.samples == 2); return "other mod still ticking"
+quit
+"""
+
+
+def check_failed_reload(host, mods, output):
+    failure_mods = output / "failed-reload-mods"
+    shutil.copytree(mods, failure_mods)
+    script = failure_mods / "NativeClock" / "Scripts" / "main.lua"
+    original = script.read_text(encoding="utf-8")
+    script.write_text(
+        'if fdk.read_data("reject-reload.txt") then error("controlled installed reload failure") end\n' + original,
+        encoding="utf-8",
+    )
+    run = subprocess.run([str(host), str(failure_mods)], cwd=output, input=FAILED_RELOAD_COMMANDS,
+                         capture_output=True, encoding="utf-8", timeout=30, check=True)
+    (output / "failed-reload.stdout.log").write_text(run.stdout, encoding="utf-8")
+    (output / "failed-reload.stderr.log").write_text(run.stderr, encoding="utf-8")
+    lines = run.stdout.splitlines()
+    errors = [line for line in run.stderr.splitlines() if line.startswith("Status ")]
+    diagnostic = any(line.startswith("[NativeClock] ") and line.endswith("controlled installed reload failure")
+                     for line in lines)
+    if (len(errors) != 1 or "previous mod retained" not in errors[0] or not diagnostic or
+            "working NativeClock instance retained" not in lines or "other mod still ticking" not in lines or
+            lines.count("[NativeClock] NativeClock started") != 2 or
+            lines.count("[NativeClock] NativeClock stopped") != 2):
+        raise RuntimeError(f"Failed replacement did not preserve both installed mods: {run.stderr.strip()}")
+
+
 def check_authoring(stage, output, cmake):
     if output.is_relative_to(stage):
         raise ValueError("Smoke output must be outside the installed package")
@@ -79,9 +116,10 @@ def check_authoring(stage, output, cmake):
     commands = output / "commands.txt"
     commands.write_text(COMMANDS, encoding="utf-8")
     scenario = output / "scenario"
+    host = stage / "bin" / "fdkss_host.exe"
     subprocess.run(
         [sys.executable, "-B", str(stage / "tools" / "run_lua_scenario.py"), "run",
-         "--host", str(stage / "bin" / "fdkss_host.exe"), "--mods", str(mods),
+         "--host", str(host), "--mods", str(mods),
          "--commands", str(commands), "--output", str(scenario)],
         cwd=output, check=True, timeout=60,
     )
@@ -94,6 +132,7 @@ def check_authoring(stage, output, cmake):
     ):
         if log.count(line) != expected:
             raise RuntimeError(f"Expected {expected} occurrences of {line!r} in the host log")
+    check_failed_reload(host, mods, output)
 
 
 def main():

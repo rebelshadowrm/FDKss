@@ -1,9 +1,8 @@
 # Feature-based release definition
 
-FDKSS remains an experimental source preview. A usable cross-game toolkit does
-not require every UE4SS counterpart simultaneously, but support must be explicit
-per operation, build and natural game state. Milestone acceptance alone does not
-complete development or authorize a binary release.
+FDKss remains experimental. Each supported operation needs evidence for its
+exact build and game state. Binary candidates require the package and
+redistribution gates in the [parity charter](../parity/GOAL.md#104-source-previews-versus-binaries).
 
 ## Core platform gate
 

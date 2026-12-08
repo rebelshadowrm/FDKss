@@ -268,6 +268,24 @@ class Runner:
         self.run_command(self.restoration_command(verify=True), limit=4)
         return json.loads(Path(str(self.originals)+'.verified.json').read_text())
 
+    def verify_save_preservation(self, errors):
+        self.restore_save_isolation()
+        after = inventory(self.save_root)
+        cleanup = self.result['cleanup']
+        cleanup['saves_unchanged'] = after == self.before
+        cleanup['changed_saves'] = sorted(k for k in set(after)|set(self.before) if after.get(k) != self.before.get(k))
+        if after != self.before:
+            errors.append('Save bytes changed; preserved backup, no automatic repair or overwrite')
+        # Restore only game-written configuration bytes after our process exited.
+        if self.backend.child is not None and cleanup.get('owned_process_exited') and self.settings:
+            restored = []
+            for name, data in self.settings.items():
+                path = self.save_root.parent/name
+                if path.read_bytes() != data:
+                    path.write_bytes(data)
+                    restored.append(name)
+            cleanup['configuration_restored'] = restored
+
     def cleanup(self):
         # Separate bounded cleanup budget; never send detach twice after a timeout.
         self.deadline = time.monotonic()+30
@@ -294,19 +312,7 @@ class Runner:
             errors.append('Owned process close: '+str(error))
         if self.before is not None:
             try:
-                self.restore_save_isolation()
-                after = inventory(self.save_root)
-                self.result['cleanup']['saves_unchanged'] = after == self.before
-                self.result['cleanup']['changed_saves'] = sorted(k for k in set(after)|set(self.before) if after.get(k) != self.before.get(k))
-                if after != self.before: errors.append('Save bytes changed; preserved backup, no automatic repair or overwrite')
-                # Restore only game-written configuration bytes after our process exited.
-                if self.backend.child is not None and self.result['cleanup'].get('owned_process_exited') and self.settings:
-                    restored = []
-                    for name, data in self.settings.items():
-                        path = self.save_root.parent/name
-                        if path.read_bytes() != data:
-                            path.write_bytes(data); restored.append(name)
-                    self.result['cleanup']['configuration_restored'] = restored
+                self.verify_save_preservation(errors)
             except Exception as error: errors.append('Preservation verification: '+str(error))
         self.result['cleanup']['errors'] = errors
         return not errors

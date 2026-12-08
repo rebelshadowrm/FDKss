@@ -18,5 +18,11 @@ Local source-free native and Lua authoring passed from the extracted bytes.
 The same packaged runtime passed the protected separate-desktop Horizon Actor
 observer checks and restoration. Eight-game installed native reload remains open.
 
-The rehearsal has no release tag or reserved version. Record the release
-scope and the final integrated candidate when the corresponding gates pass.
+## Planned v0.8.0-rc.1
+
+Windows x64 SDK and core lifecycle prerelease. The rehearsed archive passed
+standalone source-free authoring and failed-replacement retention, Kyoto's
+title lifecycle, and the seven protected field lifecycles. The final
+integrated commit and its downloadable archive remain to be verified.
+Wider dependency and persistence workflows, gameplay features, and full
+parity remain outside this candidate's promoted scope.

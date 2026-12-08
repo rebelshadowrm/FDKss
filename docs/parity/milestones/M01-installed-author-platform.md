@@ -50,18 +50,23 @@ generation, exact frame and loader restoration, a normal close and matching
 full profile data. It used an unminimized private desktop and no menu input.
 Kyoto's copied-save route remains separately open.
 
-Run the shared NativeClock lifecycle inside the protected Horizon field workflow.
-Reuse the approved copied fixture and guarded desktop, plus the existing
-owner-update, reload, detach and evidence contracts. Verify normal exit and
-both save and preference inventories. Keep the Horizon field Actor observer
-and core lifecycle receipts independently scoped. Apply the resulting route
-to the six other accepted field fixtures before closing the eight-game gate.
+The shared NativeClock lifecycle passed at protected fields in both Skies,
+both Nordics builds, both Daybreak builds, and Horizon. Each field matched
+four independent lifecycle checks, and both native generations agreed with
+the owner-thread evidence. All seven exited normally with the original saves
+and applicable preferences restored. The first Horizon control exposed writes
+to the disposable save copy on exit. The corrected test verifies the
+protected original separately and records those writes.
+
+The Windows host refused an intentional NativeClock replacement failure
+with a mod-specific diagnostic. The previous generation and the Lua peer
+continued updating, and the host cleaned up both native instances.
 
 ## Publication
 
-Rehearse validation and packaging without creating a tag. Reuse the existing
-Windows workflow and public fixture policy. The final integrated commit must
-bind the gate evidence and exact package bytes through the release record and
-the charter. Select a version after scope and evidence are known. If a runtime
-gate is unavailable, retain its return condition and continue package checks
-or scoped copied discovery work without upgrading runtime status.
+Prepare v0.8.0-rc.1 for the installed Windows x64 SDK and core lifecycle slice.
+Rerun installed authoring, replacement refusal and the protected eight-profile
+lifecycle against the actual Windows archive from the integrated commit.
+Confirm package contents, dependency notices and manifest hashes before
+tagging. Keep the broader P01 dependency, persistence and authoring
+establishment gates open.
