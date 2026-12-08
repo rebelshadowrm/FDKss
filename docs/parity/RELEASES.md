@@ -106,3 +106,32 @@ files and 3,188,886 bytes. Its SHA-256 is
 `f6eafd38f949afc4a31f38630a703b9caeb5707d8ee259792ca014caeb9ee499`. The protected field receipt SHA-256 is
 `49e64a52415cca3699078018737f38afd20facf540e233d5ff2b7584c555f90d`. The Kyoto transition receipt SHA-256 is
 `3d657d59d266c82da298cbfaa5457cbf9e3aea8b58cea84eb6c449f4222366cb`.
+
+## Published v0.8.0-rc.4
+
+The [Windows x64 resource-watch prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.4) was published
+on 2026-12-08 as GitHub release `473581434`. The immutable tag
+resolves to `e5cb6451dfb24e9eb73c849abe1ca1c218f7ae8e`. The [trusted build](https://github.com/rebelshadowrm/FDKss/actions/runs/48039997721) passed
+207 public CTest groups, archive verification and installed Lua and
+NativeClock authoring. Local authoring also verified that rejecting a
+replacement preserved the working mods. Six original-code tests and all
+144 pinned private fixture identities passed.
+
+The downloaded package passed all eight protected core lifecycles. Kyoto
+recovered from unavailable HP at the title and reported 530/530 in the
+field across reload. Both Daybreak builds recovered from an unavailable
+Actor, matched the independent HP, EP and CP pairs, and withheld the six
+read-only integers from a same-name nonselected Actor. The closed journal
+generations replayed independently. A Sky 2 startup regression matched
+all three resource pairs through the shared journal. All owned runs
+verified ordinary exits and original data restoration.
+
+The prerelease status, tag, notes, and fresh asset downloads matched.
+`FDKss-windows-x64-e5cb6451dfb24e9e.zip` contains 960 files and
+3,192,598 bytes. Its SHA-256 is
+`1b00fd5e472e233ccd083e53347b8d50281146ddc9086c94d8b112b59eb6db76`. The package receipt SHA-256 is
+`f7cd963d8a5854ab22c73270d2c0e1c0a522be98582f52b41cbb31e4cecbda36`. The protected core receipt SHA-256 is
+`053830b9a601ec13afe9c895e655c40a3796a04f18be8d1d116e9459d65ab5ba`. The resource-watch receipt digests are
+`076aa4c2af3fde55cbaa23427f2fa55ab687902b237f7a92d757f0dd0abaeea5` for Kyoto,
+`6772d033d9e19ccb653efcd160ecec720914c6353d0a01ccf890b1371bd2ae80` for both Daybreak builds, and
+`fde7b0db2ab02feb853775155f94fe852f661e63a664ac3c0435f0db28c55e7b` for the Sky 2 regression.

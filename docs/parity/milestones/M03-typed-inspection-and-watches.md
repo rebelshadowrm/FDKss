@@ -41,4 +41,6 @@ process exited normally and restored its original profile and preferences.
 Field resource changes during combat remain open.
 [Resource watch interface](../../reference/combat-observations.md#sample-the-selected-players-resources)
 
-Qualify the Kyoto and Daybreak resource-watch workflow on an exact-commit Windows release candidate.
+The Kyoto and Daybreak read/watch slice shipped in [v0.8.0-rc.4](../RELEASES.md#published-v080-rc4).
+
+Verify the installed Sky 1 selected HP, EP and CP watch against independent protected field reads before and after reload.
