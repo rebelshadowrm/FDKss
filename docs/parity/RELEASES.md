@@ -135,3 +135,27 @@ The prerelease status, tag, notes, and fresh asset downloads matched.
 `076aa4c2af3fde55cbaa23427f2fa55ab687902b237f7a92d757f0dd0abaeea5` for Kyoto,
 `6772d033d9e19ccb653efcd160ecec720914c6353d0a01ccf890b1371bd2ae80` for both Daybreak builds, and
 `fde7b0db2ab02feb853775155f94fe852f661e63a664ac3c0435f0db28c55e7b` for the Sky 2 regression.
+
+## Published v0.8.0-rc.5
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.5) was published on
+2026-12-08 as release `473658351` from commit `94cfca896adf055b40e48b58f5d5836c90a7772d`. The
+[trusted Windows run](https://github.com/rebelshadowrm/FDKss/actions/runs/48051797406) passed 207 public CTest groups and installed Lua and
+NativeClock authoring. Rejected replacement preserved the live
+NativeClock instance and its Lua peer. The native runtime sources and
+144 original fixture identities match the previous release.
+
+The downloaded archive passed protected field inspection on all eight
+pinned builds across reload. Six builds saved a loader completion
+sequence. Both Nordics startup trials refused a control with an
+earlier observed sequence while accepting the current and legacy
+locators. The Sky 1 startup journal recorded unavailable resources
+before independent field readiness. The existing Sky 2 startup
+regression passed, and both journals replayed after stop. A real
+same-path reload and retained Actor lifetime remain open.
+
+`FDKss-windows-x64-94cfca896adf055b.zip` contains 960 files and
+3,198,345 bytes. Its SHA-256 is `7135f68f5fdc6276721ad16d6030160221b3a23c85a0257c06c79863f809df87`.
+The protected package audit SHA-256 is `416e4f7ad0922e8f6eb555b045d98606c05ae40db16129c7314c78d786585b0f`.
+The published tag, prerelease status, notes, and freshly downloaded
+assets matched the verified source and package.
