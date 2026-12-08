@@ -158,6 +158,17 @@
       "release": "unshipped",
       "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md"],
       "limits": "Verified an unavailable-to-present change and a 530/530 HP field baseline in both generations. HP loss, recovery in combat and attribution remain separate."
+    },
+    {
+      "id": "P04.daybreak-selected-resource-watches",
+      "operation": "Watch and replay copied selected HP, EP and CP and inspect their read-only integer slot schema",
+      "profiles": ["daybreak1", "daybreak2"],
+      "states": "Pinned protected c0000 copied-save fields through Actor publication and runtime reload",
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md"],
+      "limits": "Verified unavailable recovery, positive selected integer pairs, same-name nonselected slot refusal, and cancellation. Combat resource changes and attribution remain separate."
     }
   ]
 }

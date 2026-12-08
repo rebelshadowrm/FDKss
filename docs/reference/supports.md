@@ -124,9 +124,15 @@ Daybreak II has an independent integer health adapter for a selected Actor with 
 
 Daybreak I uses its own verified savedata row layout and selected Actor key. It also checks the save lock. Original-code and generated fixtures cover exact first-match behavior, integer precision and lock refusal. The SDK and selected-health recorder declare Daybreak I. Its protected trial stopped on the startup audio guard before the health comparison.
 
-Daybreak I's original status-plate replay confirmed the stored HP, EP and CP pairs, including a stored CP maximum other than 200. The copied resource API and PlayerResourceJournal support this exact build at the offline and SDK level. Live acceptance is pending.
+Daybreak I's original status-plate replay confirmed the stored HP, EP and CP pairs, including a stored CP maximum other than 200. Protected field tests matched 756/756 HP, 210/210 EP and 200/200 CP with the selected original status row before and after reload.
 
-Daybreak II's original status plate uses a separately pinned row resolver and reads the three pairs after its derived-stat refresh. The copied API and PlayerResourceJournal report the observed stored values from a direct key match. Original HUD replay used synthetic post-refresh words to verify the inputs to the named gauges. Live acceptance is pending.
+Daybreak II's original status plate uses a separately pinned row resolver and reads the three pairs after its derived-stat refresh. Protected field tests matched 1,797/1,797 HP, 320/320 EP and 200/200 CP with the selected original status row before and after reload.
+
+In both protected Daybreak fields, the resource watch reported unavailable
+before the selected Actor appeared. The six read-only integer properties
+were available on the guarded selected slot and absent from a same-name
+nonselected slot. Both journal generations sealed and replayed.
+[Player resource watches](combat-observations.md#sample-the-selected-players-resources)
 
 Kyoto's protected Continue route verified unavailable HP at the title and
 530/530 HP in the copied-save field before and after runtime reload. The

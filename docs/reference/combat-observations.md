@@ -590,8 +590,10 @@ comparable observations. They provide no attacker, ability or encounter credit.
 
 Enable the PlayerResourceJournal example to record the initial HP, EP and CP
 values, their maxima, changes and interruptions on the two Sky adapters
-and Horizon. Both Daybreak builds have original-code and fixture coverage for
-the same resource copy and journal format. Kyoto records its integer HP and
+and Horizon. Both Daybreak builds also passed protected field checks for
+the three integer resource pairs. Their startup watches observed unavailable
+before the selected Actor appeared, and both journal generations replayed.
+Kyoto records its integer HP and
 maximum HP pair. `player_resource_report()` in CurrentSceneObserver displays
 the pair when the selected field player is available.
 The example uses `fdk.observe_player_resources(seconds, callback)`. The
