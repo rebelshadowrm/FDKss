@@ -72,8 +72,9 @@ starts a new scope. Reuse of a selection entirely between samples can go unseen.
 Kyoto copies the current and maximum HP from the field player's selected
 Actor. `fdk.player_resources()` returns `hp` and `max_hp` on that profile.
 Its observer starts a new scope on a detected selection or Scene-load change.
-The original read and selection paths and installed generated recordings have
-been checked. A protected live Kyoto baseline remains open.
+The HP-only source matched independent original-word reads across the
+protected Kyoto Continue route and runtime reload through
+`fdk.observe_player_resources()` and the installed PlayerResourceJournal.
 
 `party_id` identifies the observed subject on Nordics. The API leaves action,
 source, recipient, damage, healing and encounter attribution unknown. Activity
@@ -589,8 +590,10 @@ comparable observations. They provide no attacker, ability or encounter credit.
 
 Enable the PlayerResourceJournal example to record the initial HP, EP and CP
 values, their maxima, changes and interruptions on the two Sky adapters
-and Horizon. Both Daybreak builds have original-code and fixture coverage for the
-same resource copy and journal format.
+and Horizon. Both Daybreak builds have original-code and fixture coverage for
+the same resource copy and journal format. Kyoto records its integer HP and
+maximum HP pair. `player_resource_report()` in CurrentSceneObserver displays
+the pair when the selected field player is available.
 The example uses `fdk.observe_player_resources(seconds, callback)`. The
 callback receives the current copy, its previous delivered copy, and a
 boolean for the first delivery. Cancel with `fdk.cancel_timer(token)`.
@@ -602,6 +605,10 @@ save lock when reading its first matching status row. The scope resets when
 the sampled selection changes.
 Scope numbers describe continuity between observed samples. Changes that
 occur and revert between samples can be missed.
+
+The journal writes its header with the first delivered sample. If it stops
+before any sample, it writes a header and an empty stop receipt. This keeps
+both recordings independently replayable across a runtime reload.
 
 ```sh
 python tools/combat_observations.py record FDKss.log player.jsonl --session field-test --player-samples 1

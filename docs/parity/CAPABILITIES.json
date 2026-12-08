@@ -147,6 +147,17 @@
       "present_in": "v0.8.0-rc.3",
       "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
       "limits": "Reads copied class and position fields. Scene identifier checks cannot distinguish separate visits to the same stored Scene or same-class and same-name replacement within it. Natural Scene-change refusal was verified on Kyoto."
+    },
+    {
+      "id": "P04.kyoto-hp-scene-watch",
+      "operation": "Observe the selected integer HP pair and stored Scene, display the pair, and replay the stopped journal",
+      "profiles": ["kyoto"],
+      "states": "Protected title and pinned copied-save Continue route through field readiness and runtime reload",
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md"],
+      "limits": "Verified an unavailable-to-present change and a 530/530 HP field baseline in both generations. HP loss, recovery in combat and attribution remain separate."
     }
   ]
 }

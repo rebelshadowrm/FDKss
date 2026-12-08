@@ -11,6 +11,48 @@ from combat_observations import NORDICS_JOURNAL, YSX, YSXPN, nordics_sample_rows
 
 
 class RecordingTests(unittest.TestCase):
+    def test_kyoto_player_journal_keeps_only_the_supported_integer_pair(self):
+        from combat_observations import KYOTO
+
+        def sample(sequence, **values):
+            return dict(kind="sample", sequence=sequence, at_unix=42, **values)
+
+        rows = [dict(kind="start", format=PLAYER_JOURNAL, version=1, build_sha256=KYOTO),
+                sample(1, state="unavailable"),
+                sample(2, state="present", scope=1, hp=84, max_hp=120),
+                sample(3, state="present", scope=1, hp=80, max_hp=120),
+                sample(4, state="transition"),
+                sample(5, state="present", scope=2, hp=90, max_hp=120),
+                dict(kind="stop", sequence=5)]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            log = root/"field.log"
+
+            def write(records):
+                log.write_bytes(b"".join(b"[PlayerResourceJournal] " + encode(row) for row in records))
+
+            write(rows)
+            record_trace(log, root/"capture", "kyoto-field", player_samples=1)
+            replay_trace(root/"capture", root/"replay")
+            self.assertEqual((root/"replay").read_bytes(), b"".join(map(encode, rows)))
+            export_timeline(root/"capture", root/"timeline")
+            timeline = [json.loads(line) for line in (root/"timeline").read_bytes().splitlines()]
+            self.assertEqual(timeline[0]["game"], "kyoto")
+            self.assertEqual([row["values"] for row in timeline if row.get("kind")=="player_resource_sample"],
+                             [None, dict(hp=84, max_hp=120), dict(hp=80, max_hp=120), None, dict(hp=90, max_hp=120)])
+            export_resource_summary(root/"capture", root/"summary")
+            report = json.loads((root/"summary").read_bytes())
+            self.assertEqual(report["interrupted_samples"], 2)
+            self.assertEqual([(row["resource"], row["subject"], row["comparisons"], row["decreased"])
+                              for row in report["totals"]], [("hp", 1, 1, 4), ("hp", 2, 0, None)])
+            for bad in (dict(rows[2], ep=0, max_ep=0), dict(rows[2], hp=84.0), dict(rows[2], max_hp=80)):
+                write([*rows[:2], bad, *rows[3:]])
+                with self.assertRaisesRegex(ValueError,"Invalid player resource"):
+                    record_trace(log, root/"invalid", "kyoto-field", player_samples=1)
+            write([dict(rows[0], build_sha256=SKY2), *rows[1:]])
+            with self.assertRaisesRegex(ValueError,"Invalid player resource"):
+                record_trace(log, root/"invalid", "sky-field", player_samples=1)
+
     def test_turn_battle_journal_keeps_separate_baselines_and_health_in_log_order(self):
         from combat_observations import HORIZON, SELECTED_HEALTH_JOURNAL, TURN_BATTLE_JOURNAL, export_session_timeline
 

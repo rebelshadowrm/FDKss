@@ -128,6 +128,12 @@ Daybreak I's original status-plate replay confirmed the stored HP, EP and CP pai
 
 Daybreak II's original status plate uses a separately pinned row resolver and reads the three pairs after its derived-stat refresh. The copied API and PlayerResourceJournal report the observed stored values from a direct key match. Original HUD replay used synthetic post-refresh words to verify the inputs to the named gauges. Live acceptance is pending.
 
+Kyoto's protected Continue route verified unavailable HP at the title and
+530/530 HP in the copied-save field before and after runtime reload. The
+installed journal and report preserved the integer HP pair. Both closed
+journals replayed independently, and cancellation was checked while
+Framework updates advanced. [Player resource watch](combat-observations.md#sample-the-selected-players-resources)
+
 Both Daybreak status readers supply `hp` and `max_hp` to the exact selected Scene slot alongside its copied pose. Generated fixtures cover first-match priority, integer precision, an unrelated same-class slot, invalid status sources and safe absence. A protected Horizon regression matched 967/967 with the shared reader. The Daybreak slot projections have offline and SDK coverage. [Inspect an Actor by its direct Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 These owned path/result observations retain no Scene/Actor reference and do not
 approve arbitrary native loading or generic gameplay readiness.

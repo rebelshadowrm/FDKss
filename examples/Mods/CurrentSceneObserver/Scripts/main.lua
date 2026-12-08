@@ -133,9 +133,11 @@ function current_scene_observer_status()
 end
 
 function player_resource_report()
-    if fdk.binding_kind("engine.player_resources") ~= "typed" then return nil end
+    local full = fdk.binding_kind("engine.player_resources") == "typed"
+    if not full and fdk.binding_kind("engine.player_health_sample") ~= "typed" then return nil end
     local values = fdk.player_resources()
     if not values then return "Selected character resources unavailable" end
+    if not full then return string.format("HP %d/%d", values.hp, values.max_hp) end
     return string.format("HP %d/%d  EP %d/%d  CP %d/%d",
         values.hp, values.max_hp, values.ep, values.max_ep, values.cp, values.max_cp)
 end
