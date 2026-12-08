@@ -101,3 +101,25 @@ and retained ownership beyond the selected scope remain open.
 Both runs verified key releases, restoration of the original input handler and
 background preference, normal game exit, and restoration of the original saves
 and settings.
+
+## Kyoto title Actor retirement
+
+Protected Continue runs used the published RC7 runtime and a staged test
+helper. The selected `chara` Actor was in the fourth direct slot of
+`scene/e9999.json`. The original Continue route loaded the copied save into
+`scene/d0052.json`. Independent reads found 404 Actors across the field Scene
+tree and found no slot containing the old Actor address. The root Scene
+address stayed the same.
+
+The pinned original retirement branch removes the Actor from the Scene list
+before calling its deleting destructor. The helper observed one entry and one
+return with deleting flag `1`, on a different thread from the Framework
+owner. Two independent call stacks matched the original worker callback
+chain up to its thread entry. Original code supplies that entry to
+`CreateThread`.
+
+Each accepted run restored the original destructor slot and exited normally.
+The protected runner verified save restoration and an unchanged foreground
+desktop. The evidence covers the selected title Actor on the pinned Continue
+route. A synchronization contract for retained Kyoto references and safe
+reacquisition after same-address Actor reuse remain open.

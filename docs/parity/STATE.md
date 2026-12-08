@@ -175,6 +175,12 @@ expired, and a property read refused. Reloading the same copied field acquired
 a current Actor at a different address while the old reference stayed expired.
 [Actor lifetime evidence](milestones/M04-ownership.md#protected-sky-1-actor-destruction)
 
-Trace Kyoto's Scene Actor removal and replacement path using the protected copied-save route.
+Protected Kyoto Continue trials observed the selected title Actor's removal
+and destruction on a game worker thread. The copied field used the same root
+Scene address. Independent reads found no field Actor slot with the retired
+Actor's address.
+[Kyoto retirement evidence](milestones/M04-ownership.md#kyoto-title-actor-retirement)
+
+Trace Kyoto's owner-thread handoff and completion boundary for the protected Continue worker.
 
 Machine state and prior consumer checkpoints remain in ignored records.
