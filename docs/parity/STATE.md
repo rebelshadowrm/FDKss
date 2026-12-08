@@ -2,7 +2,9 @@
 
 December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
 
-- Active work is [M03 typed inspection and watches](milestones/M03-typed-inspection-and-watches.md).
+- Active work is [M04 native lifetime and general-object prerequisites](milestones/M04-ownership.md).
+  Scoped [M03 typed inspection and watch evidence](milestones/M03-typed-inspection-and-watches.md)
+  remains in the operation ledger.
   [M01](milestones/M01-installed-author-platform.md) shipped the installed SDK
   and core lifecycle slice. Broader author-platform work remains open.
   M00 completed its exact-commit publication rehearsal.
@@ -145,6 +147,11 @@ Actor inspection and Sky 1 startup evidence. The exact archive passed
 all eight protected field checks, both Nordics loader controls, and
 both Sky startup journal checks.
 
-Verify guarded Sky 1 Actor references through an installed consumer across reload, including stale-reference refusal.
+Two protected Sky 1 runs from RC5 matched the held Actor with independent
+slot, class, name, entity ID and position reads. The installed
+ObjectProbe reopened the same Actor after reload. An altered Scene
+epoch refused inspection. [Ownership evidence](milestones/M04-ownership.md)
+
+Verify Sky 1 Actor destruction and address reuse against the pinned destructor callers before widening retained ownership.
 
 Machine state and prior consumer checkpoints remain in ignored records.

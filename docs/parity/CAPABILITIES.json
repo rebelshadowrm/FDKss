@@ -291,6 +291,28 @@
       ],
       "limits": "A same-path sequence change passed the Lua host regression. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Real same-path repeat coverage and Actor lifetime remain open.",
       "present_in": "v0.8.0-rc.5"
+    },
+    {
+      "id": "P03.sky1-guarded-selected-actor-reference",
+      "operation": "Inspect an observed Sky 1 Actor reference and refuse an incompatible Scene epoch",
+      "profiles": [
+        "sky1"
+      ],
+      "states": "Pinned protected mp0000 field and fresh consumer generations around reload",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "live-verified",
+        "installed-verified"
+      ],
+      "release": "published",
+      "present_in": "v0.8.0-rc.5",
+      "evidence": [
+        "../reference/engine-api.md",
+        "milestones/M04-ownership.md",
+        "RELEASES.md"
+      ],
+      "limits": "Two stable installed trials and a deliberately altered epoch control passed. Natural removal, address reuse and other retained roles remain open."
     }
   ]
 }
