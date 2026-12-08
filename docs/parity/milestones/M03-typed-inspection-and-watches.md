@@ -94,6 +94,21 @@ separately. All four runs exited normally and restored
 the original saves and preferences. Control changes and natural
 availability transitions remain open for this route.
 
+### Protected startup recovery
+
+Each Nordics build also completed a protected startup trial for selected
+health and a separate trial for both party IDs. The installed journals
+recorded absence before independent field readiness. At `scene/mp_s0001.json`
+they matched 157/157 HP for ADOL and 73/73 for KARGIA. The stopped
+recordings replayed, the native hooks restored, and every owned game
+exited normally with its original saves and preferences restored.
+
+A separate protected Proud Nordics trial posted the documented default
+switch key to its owned window. The selected ID stayed on ADOL across
+44 independent samples while Framework updates advanced.
+The control-switch test remains open pending a working protected input
+route. [Proud Nordics controls](https://defkey.com/ys-x-proud-nordics-shortcuts)
+
 ## Sky 1 startup resource recovery
 
 Two protected Sky 1 resumes recorded an unavailable player sample
@@ -108,4 +123,4 @@ the quiet-startup audio gate and measured an unmuted peak. The
 Sky 2 regression still passed its existing startup audio gate and
 matched the `mp2000` resource baseline.
 
-Verify a natural Nordics party-control change on the protected desktop against independent selected and party HP reads.
+Verify same-path Scene invalidation for saved Actor inspection on pinned profiles with an independently checked loader sequence.

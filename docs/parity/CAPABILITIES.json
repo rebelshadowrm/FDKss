@@ -225,7 +225,7 @@
         "ysx",
         "ysxpn"
       ],
-      "states": "Protected pinned scene/mp_s0001.json copied-save fields before and after runtime reload",
+      "states": "Protected startup and pinned scene/mp_s0001.json copied-save fields before and after runtime reload",
       "status": "partial",
       "validation": [
         "synthetic-verified",
@@ -240,7 +240,7 @@
         "milestones/M03-typed-inspection-and-watches.md",
         "RELEASES.md"
       ],
-      "limits": "Two stable baselines per build matched both materialized IDs, selected HP, event delivery, stop, and replay. Natural control changes and unavailable recovery remain open."
+      "limits": "Two stable baselines per build matched both materialized IDs, selected HP, event delivery, stop, and replay. Protected startup recovered selected and both party HP streams. Natural player-controlled switching remains open."
     },
     {
       "id": "P04.sky1-resource-startup-evidence",
