@@ -1,6 +1,6 @@
 # Contributing
 
-FDKss is an experimental source preview. Finish bounded usable workflows while
+FDKss is an experimental toolkit. Finish bounded usable workflows while
 keeping unsupported builds and operations refused. Start with the [roadmap](ROADMAP.md),
 [support matrix](docs/reference/supports.md) and [feature limits](docs/reference/features.md).
 

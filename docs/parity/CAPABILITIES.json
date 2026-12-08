@@ -35,8 +35,9 @@
       "states": "Pinned Kyoto title scene, unminimized private Windows desktop",
       "status": "established",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/isolated-game-tests.md", "milestones/M01-installed-author-platform.md"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.1",
+      "evidence": ["../reference/isolated-game-tests.md", "RELEASES.md"],
       "limits": "Title lifecycle and restoration. Copied-save field navigation remains open."
     },
     {
@@ -45,10 +46,11 @@
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "horizon"],
       "states": "Documented pinned field fixtures, unminimized private Windows desktop",
       "status": "established",
-      "validation": ["synthetic-verified", "live-verified"],
-      "release": "unshipped",
-      "evidence": ["../reference/isolated-game-tests.md", "milestones/M01-installed-author-platform.md"],
-      "limits": "Example native/hybrid reload and teardown on the rehearsed archive. Other field or plugin contracts need their own evidence."
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.1",
+      "evidence": ["../reference/isolated-game-tests.md", "RELEASES.md"],
+      "limits": "Example native/hybrid reload and teardown on the published Windows archive. Other field or plugin contracts need their own evidence."
     },
     {
       "id": "P01.installed-author-workflow",
@@ -57,9 +59,10 @@
       "states": "Windows x64 standalone author check and applicable game core lifecycle",
       "status": "partial",
       "validation": ["installed-verified"],
-      "release": "unshipped",
+      "release": "published",
+      "present_in": "v0.8.0-rc.1",
       "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md"],
-      "limits": "Standalone installed authoring and replacement refusal passed, alongside all eight basic runtime reloads on the rehearsed archive. The versioned package needs exact-commit validation. Wider dependency, persistence, and authoring scenarios remain open."
+      "limits": "The published installed SDK passed standalone authoring and replacement refusal alongside all eight basic runtime reloads. Wider dependency, persistence, and authoring scenarios remain open."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
@@ -70,7 +73,7 @@
       "validation": ["synthetic-verified", "original-code-verified", "live-verified"],
       "release": "published",
       "present_in": "v0.7.0-rc.1",
-      "evidence": ["../reference/supports.md", "../reference/scene-actor-spatial.md", "../reference/copied-api-sdk.md"],
+      "evidence": ["../reference/supports.md", "../reference/scene-actor-spatial.md", "../reference/copied-api-sdk.md", "milestones/M02-copied-discovery.md"],
       "limits": "Validation scope varies by operation and profile. General portable discovery and retained ownership are open."
     }
   ]

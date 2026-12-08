@@ -64,9 +64,11 @@ continued updating, and the host cleaned up both native instances.
 
 ## Publication
 
-Prepare v0.8.0-rc.1 for the installed Windows x64 SDK and core lifecycle slice.
-Rerun installed authoring, replacement refusal and the protected eight-profile
-lifecycle against the actual Windows archive from the integrated commit.
-Confirm package contents, dependency notices and manifest hashes before
-tagging. Keep the broader P01 dependency, persistence and authoring
-establishment gates open.
+The installed Windows x64 SDK and core lifecycle slice shipped in
+[v0.8.0-rc.1](../RELEASES.md#published-v080-rc1). The integrated Windows
+archive passed installed authoring, replacement refusal, and the protected
+eight-profile lifecycle. Package contents, dependency notices and archive
+hashes verified before tagging and again after publication.
+
+Keep the broader P01 dependency, persistence, coexistence and installer
+establishment gates open. Portable copied discovery proceeds independently.
