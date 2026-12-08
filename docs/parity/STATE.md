@@ -50,15 +50,23 @@ The published `v0.8.0-rc.1` archive passed the exact-commit build, local
 installed authoring and all eight protected lifecycles. The
 [release record](RELEASES.md) ties those results to the tag and downloaded bytes.
 
-The installed protected runner now links Actor queries before and after reload
-to the owned lifecycle receipt. Both Nordics records routes, Daybreak II
-metadata, and Horizon spatial and metadata passed. Daybreak I spatial had a
-pass and a refusal. Daybreak I metadata and Daybreak II spatial refused, with
-verified cleanup after all three refusals. An independent Daybreak I probe
-observed inventory changes during both complete metadata and spatial copies.
+[PR #6](https://github.com/rebelshadowrm/FDKss/pull/6) integrated protected
+Actor queries before and after reload. The installed runner passed both
+Nordics records routes, Daybreak II metadata, and Horizon spatial and
+metadata. Daybreak I spatial had a pass and a refusal. Daybreak I metadata
+and Daybreak II spatial initially refused and verified cleanup.
 
-Kyoto reached enabled Continue with the pinned copied fixture. Logical Accept
-includes Enter, and the title menu has yet to consume the verified test press.
+With the optional inventory readiness check, installed Daybreak I metadata
+and spatial and Daybreak II spatial passed on fresh repeats. They matched
+1,970 references in Daybreak I and 2,730 in Daybreak II before and after
+reload. A wrong expected count timed out before any query and verified process
+and data restoration.
 
-Trace Kyoto's Accept delivery and prove when both Daybreak fixtures reach a stable inventory for Actor queries.
+Kyoto reached enabled Continue with the pinned copied fixture. The physical
+Enter query returned press and release bits on the Framework owner thread,
+and the menu stayed at Continue. The optional menu input precheck was absent
+in the sampled receiver. The original menu code includes several earlier
+input tests before checking logical Accept.
+
+Trace Kyoto's owner-thread menu path from the update receiver to the logical Accept test with a pinned private-desktop probe.
 Machine state and prior consumer checkpoints remain in ignored records.

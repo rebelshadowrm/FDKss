@@ -39,13 +39,21 @@ refused in the protected field. Daybreak II spatial made one positive comparison
 before transitions and a native refusal. All three refused trials verified cleanup.
 A Daybreak I follow-up observed the scene inventory changing during complete
 independent metadata and spatial copies. The native metadata reader later
-returned 1,970 references after reload. Prove when the fixture reaches a stable
-inventory before promoting those query states.
+returned 1,970 references after reload.
+
+The optional inventory readiness count verified Daybreak I metadata and
+spatial and Daybreak II spatial in multiple fresh private-desktop processes
+using a local install. Both phases matched the known complete inventory, at
+1,970 references for Daybreak I and 2,730 for Daybreak II. A wrong-count
+control reached the readiness deadline without running the query and verified
+owned exit and data restoration.
 
 Kyoto's pinned copied-save fixture reached an advancing enabled Continue
 command on the private desktop. Its window and Framework owner shared one
-thread. A private probe verified raw and processed Enter press and release.
-A read-only follow-up confirmed that the logical Accept action includes Enter
-in this fixture. The confirmation dialog remained unopened. Trace the menu's
-consumption of the verified input at that action. The probes closed their
-owned processes and restored original data.
+thread. A private probe verified raw and processed Enter press and release,
+and the physical query returned corresponding press and release bits. A
+read-only follow-up confirmed that the logical Accept action includes Enter
+in this fixture. The confirmation dialog remained unopened. The sampled menu
+receiver had no optional input precheck. Trace the original menu update and
+the earlier input branches that can exit before the logical Accept test.
+The probes closed their owned processes and restored original data.
