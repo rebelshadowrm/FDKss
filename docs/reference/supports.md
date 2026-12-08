@@ -156,7 +156,7 @@ diagnostics do not add a public title-phase capability.
 | Capability | Build-specific evidence |
 | --- | --- |
 | Indexed Actor details | Horizon field, three independent comparisons. The six non-Sky adapters select the copied layout. Both Sky games use their own Scene search. |
-| Property copies from discovered Actor references | Sky2 field, independently matched class, name and entity ID. Sky1 has the selected reference adapter and awaits the same live check. |
+| Property copies from discovered Actor references | Sky2 field, independently matched class, name and entity ID. Sky 1 also matched class, name, entity ID, position and the direct slot in two protected RC5 runs. |
 | Actor selection by entity ID | Sky2 independently matched unique, ambiguous and missing selections in a field with 4,133 supported Actors. Sky1 exposes the same guarded reference workflow with offline SDK coverage. |
 | Sampled player resources | The installed Sky2 journal recorded CP 200, 199 and 200 during a protected edit and restoration. Independent reads matched both changes. Sky 1 matched 1,220/1,220 HP, 650/650 EP and 192/200 CP in two protected RC4 trials and replayed both reload generations. No combat action was involved. |
 | ResourceJournal | Sky2 field lifecycle and empty recording replay. Both Sky adapters passed native fixtures with setter observations, overflow, post-copy failure and reload. |
@@ -663,7 +663,7 @@ Both Sky adapters and their generated SDKs expose guarded Actor reference
 status. Sky2 independently matched the held player on two protected field
 samples. Its fixture also covers removal and return to the collection, changed
 vtable, unavailable reads, epoch expiry and refusal on the wrong thread.
-Sky1 has build and SDK coverage for this operation.
+Protected Sky 1 matched the held player before and after reload. A deliberately altered Scene epoch was refused.
 
 A protected Sky2 reload replaced a native-only NativeClock provider. An independent Lua consumer read its versioned update counts before and after replacement. The provider instance changed and the reported callback thread matched the independently read Framework owner in both samples. Other games have shared runtime fixture coverage for this extension.
 

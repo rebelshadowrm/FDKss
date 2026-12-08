@@ -123,4 +123,4 @@ the quiet-startup audio gate and measured an unmuted peak. The
 Sky 2 regression still passed its existing startup audio gate and
 matched the `mp2000` resource baseline.
 
-Verify guarded Sky 1 Actor references through an installed consumer across reload, including stale-reference refusal.
+The [ownership milestone](M04-ownership.md) tracks guarded references and invalidation.
