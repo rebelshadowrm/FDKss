@@ -43,4 +43,22 @@ Field resource changes during combat remain open.
 
 The Kyoto and Daybreak read/watch slice shipped in [v0.8.0-rc.4](../RELEASES.md#published-v080-rc4).
 
-Verify the installed Sky 1 selected HP, EP and CP watch against independent protected field reads before and after reload.
+## Sky 1 selected resource watches
+
+Two fresh protected `mp0000` runs from the published RC4 installation
+matched 1,220/1,220 HP, 650/650 EP and 192/200 CP before and after
+reload. An independent read checked the complete pinned original
+getter and its dispatch tables, the selected Actor, and the six
+indirect status words. The direct watch, guarded exact-slot copy,
+and installed PlayerResourceJournal agreed.
+
+The exact slot declared six integer fields. Its schema exposed
+conditional edits for the current values, while the maxima were
+read-only. The wrong stored name returned a missing slot. Each
+generation published its own baseline and replayed after stop.
+Cancellation held through at least 20 further Framework updates.
+Both runs closed normally and restored the original profile and
+settings. Natural resource changes, unavailable/recovery, and writes
+remain open for this check. [Resource watch interface](../../reference/combat-observations.md#sample-the-selected-players-resources)
+
+Verify the installed Horizon selected HP, EP and CP watch and journal against independent protected field reads across runtime reload.

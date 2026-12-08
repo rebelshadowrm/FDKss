@@ -171,6 +171,29 @@
       "present_in": "v0.8.0-rc.4",
       "evidence": ["../reference/combat-observations.md", "milestones/M03-typed-inspection-and-watches.md", "RELEASES.md"],
       "limits": "Verified unavailable recovery, positive selected integer pairs, same-name nonselected slot refusal, and cancellation. Combat resource changes and attribution remain separate."
+    },
+    {
+      "id": "P04.sky1-selected-resource-watches",
+      "operation": "Watch and replay the selected HP, EP and CP pairs and inspect their exact-slot integer schema",
+      "profiles": [
+        "sky1"
+      ],
+      "states": "Protected pinned mp0000 copied-save field before and after runtime reload",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "original-code-verified",
+        "live-verified",
+        "installed-verified"
+      ],
+      "release": "published",
+      "present_in": "v0.8.0-rc.4",
+      "evidence": [
+        "../reference/combat-observations.md",
+        "milestones/M03-typed-inspection-and-watches.md",
+        "RELEASES.md"
+      ],
+      "limits": "Two installed stable field baselines, wrong-name refusal and observer cancellation passed. Natural resource changes, unavailable recovery and writes remain open for this check."
     }
   ]
 }

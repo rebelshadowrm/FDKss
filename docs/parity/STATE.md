@@ -110,5 +110,11 @@ the Daybreak resource watches. The exact archive passed the three
 watch trials, Sky 2 journal regression, installed authoring, and all
 eight protected core lifecycles.
 
-Verify the installed Sky 1 selected HP, EP and CP watch against independent protected field reads before and after reload.
+Two protected Sky 1 trials from the RC4 archive matched independent
+HP, EP and CP reads and the selected integer slot schema on both
+sides of reload. The installed journal replayed each generation.
+[Sky 1 watch evidence](milestones/M03-typed-inspection-and-watches.md#sky-1-selected-resource-watches)
+
+Verify the installed Horizon selected HP, EP and CP watch and journal against independent protected field reads across runtime reload.
+
 Machine state and prior consumer checkpoints remain in ignored records.
