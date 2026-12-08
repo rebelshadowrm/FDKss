@@ -62,3 +62,5 @@ protected title route recorded three advancing samples and replayed both the
 foreground and save-restoration checks. The original title cleanup disposes
 the controller before clearing the manager slot, so the operation publishes
 only copied values. [Sky 1 title diagnostic](../../reference/title-phase.md#sky-1-title-diagnostic)
+
+The RC7 archive repeated the maintained title route and both independent diagnostic comparisons. A separate protected observation matched five menu records with stored command IDs 0 through 4. The original constructor associates command zero with Continue. The settled title sampled that selection in state 5 without input. Live navigation remains open.
