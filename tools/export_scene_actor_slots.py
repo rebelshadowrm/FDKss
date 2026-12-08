@@ -18,6 +18,15 @@ MAX_SCENE_SLOTS = 4096
 MAX_TOTAL_SLOTS = 16384
 PAGE_SIZE = 64
 MAX_REPLY_BYTES = 60 * 1024
+SCENE_KINDS = {game: 'map_id' for game in SKY_PROFILES}
+SCENE_KINDS.update({game: 'path' if game in ('ysx', 'ysxpn', 'kyoto') else 'name' for game in COPIED_PROFILES})
+
+SCENE_IDENTITY = '''
+local scene=fdk.scene_identity()
+if scene==nil then return 'null' end
+assert(scene.atomic==false,'Invalid copied Scene identity')
+return string.format('{"kind":%q,"value":%q,"atomic":false}',scene.kind,scene.value)
+'''
 
 TREE = '''
 local tree=fdk.scene_paths_snapshot()
@@ -59,6 +68,17 @@ def integer(value, minimum, maximum):
 
 def valid_class(value):
     return isinstance(value, str) and 0 < len(value) < 128 and all(' ' <= char <= '~' for char in value)
+
+
+def validate_scene_identity(value, game):
+    if value is not None:
+        kind = SCENE_KINDS[game]
+        limit = 255 if kind == 'path' else 31
+        require(isinstance(value, dict) and set(value) == {'kind', 'value', 'atomic'} and
+                value['kind'] == kind and value['atomic'] is False and isinstance(value['value'], str) and
+                0 < len(value['value']) <= limit and all(' ' <= char <= '~' for char in value['value']),
+                'Invalid stored Scene identity for this exact build')
+    return value
 
 
 def validate_path(path):
@@ -200,10 +220,16 @@ def capture(query, profile, *, timeout=20):
             raise TimeoutError('Direct-slot export deadline expired')
         return json.loads(result)
 
+    def scene_identity():
+        return validate_scene_identity(call(SCENE_IDENTITY), profile['id'])
+
+    identity = scene_identity()
     first = validate(sweep(call), profile)
+    require(scene_identity() == identity, 'Stored Scene identity changed during direct-slot export')
     second = validate(sweep(call), profile)
+    require(scene_identity() == identity, 'Stored Scene identity changed during direct-slot export')
     require(first == second, 'Scene tree or direct-slot contents changed between traversal passes')
-    return dict(format=FORMAT,version=1,game=profile['id'],build_sha256=profile['sha256'],snapshot=second,
+    return dict(format=FORMAT,version=2,game=profile['id'],build_sha256=profile['sha256'],snapshot=second,scene_identity=identity,
                 transfer=dict(mode='direct-slot-pages',page_size=PAGE_SIZE,sweeps=2,pages=2*page_count(second)),scope=SCOPE)
 
 

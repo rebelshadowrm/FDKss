@@ -689,6 +689,15 @@ FieldBookmarks used the public placement API to return to a saved point in a pro
 
 The named query's matching locators independently found both Horizon terrain references and both selected Nordics objects. Scoping each match to its own path produced one locator and the guarded slot query reopened it. Tests reject malformed slots and keep the previous detail and page result shapes. The locator declarations are in all six copied-value SDKs.
 
+The Windows install exports direct-slot locators, filters them by class, exact
+Scene path, and first stored-name bytes, and inspects individual saved
+locators on all eight pinned builds. Protected field tests matched copied
+positions with independent reads before and after reload. The Kyoto
+Continue route also verified refusal of a title locator in the field when
+its path, slot, class, and name still matched. The inspection checks the
+stored Scene identifier, which can repeat across visits.
+[Direct-slot export and inspection](actor-export-query.md#export-and-filter-direct-actor-slots)
+
 The Actor radius query found two Horizon terrain locators at radius zero and one when scoped to the child Scene. A 25-unit Nordics query matched four map objects in independent distance order. Fixtures cover the inclusive boundary, derived classes, stale paths and stable ordering at equal distance. Six non-Sky SDKs declare the query.
 
 The full and OfflinePeerTools packages produced the same Sky2 encounter placement report from copied `mp2000` resources. It links 221 monster settings against 124 authored areas. Three selected positions matched exact float32 words through the current Sky2 Actor API and independent reads. The live roster remained empty throughout the comparison.

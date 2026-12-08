@@ -32,7 +32,7 @@ def capture(query,profile,*,timeout=20):
 
 
 def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format_prefix='fdkss.scene-actors-export',
-         require_module=False):
+         require_module=False,expected_identity=None):
     """Fresh identity checks bracket every bounded query on an existing mod."""
     import ctypes as C
     from console import execute
@@ -55,6 +55,8 @@ def live(pid,mod,profile,*,timeout=20,cleanup_receipt=None,operation=None,format
                 result['module']=modules[0]
             return result
     identity=identity_from_process()
+    if expected_identity is not None and identity != expected_identity:
+        raise ValueError('Saved locator belongs to a different process or module')
     if cleanup_receipt is not None and (cleanup_receipt.get('identity')!=identity or
             cleanup_receipt.get('game')!=profile['id'] or cleanup_receipt.get('mod')!=mod):
         raise ValueError('Cleanup receipt process/build/mod identity differs; no query sent')

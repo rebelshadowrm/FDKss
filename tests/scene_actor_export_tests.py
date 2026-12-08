@@ -30,6 +30,7 @@ class ExportTests(unittest.TestCase):
         self.query('''
             local a={{class_name='Root',ordinal=1}}
             local b={a[1],{class_name='Child',ordinal=1}}
+            fdk.scene_identity=function() return {kind='path',value='scene/first.json',atomic=false} end
             slot_calls=0
             fdk.scene_paths_snapshot=function()
                 return {scene_count=2,atomic=false,scenes={{path=a,slot_count=65},{path=b,parent_index=1,slot_count=1}}}
@@ -59,10 +60,14 @@ class ExportTests(unittest.TestCase):
         self.assertEqual((summary['stored_references'],summary['direct_slots'],summary['skipped_slots']),(2,66,64))
         spec=dict(format='fdkss.actor-export-query',version=1,where={'stored_string':{'slot':1,'hex_equals':'81ff'}})
         result=query(exported,spec,all_records=True)
+        self.assertEqual(result['scene_identity'],dict(kind='path',value='scene/first.json',atomic=False))
         self.assertEqual([(r['value']['scene_index'],r['value']['direct_slot']) for r in result['records']],[(1,65),(2,1)])
         self.assertEqual(result['omitted_records'],0)
         spec['where']['scene_path']=exported['snapshot']['scenes'][1]['path']
         self.assertEqual(query(exported,spec,all_records=True)['matched_references'],1)
+        unscoped = dict(exported,version=1)
+        del unscoped['scene_identity']
+        self.assertNotIn('scene_identity',query(unscoped,spec,all_records=True))
         spec['where']['stored_string']={'slot':1,'hash_equals':1}
         with self.assertRaises(ValueError):query(exported,spec)
 
@@ -71,6 +76,7 @@ class ExportTests(unittest.TestCase):
 
         self.query('''
             local path={{class_name='Root',ordinal=1}}
+            fdk.scene_identity=function() return {kind='path',value='scene/first.json',atomic=false} end
             calls=0
             fdk.scene_paths_snapshot=function()
                 return {scene_count=1,atomic=false,scenes={{path=path,slot_count=1}}}
@@ -97,6 +103,7 @@ class ExportTests(unittest.TestCase):
 
         self.query('''
             local path={{class_name='Root',ordinal=1}}
+            fdk.scene_identity=function() return {kind='path',value='scene/first.json',atomic=false} end
             fdk.scene_paths_snapshot=function()
                 return {scene_count=1,atomic=false,scenes={{path=path,slot_count=4097}}}
             end
@@ -116,6 +123,46 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(result['snapshot']['scenes'][0]['slot_count'],4097)
         self.assertEqual(result['snapshot']['scenes'][0]['skipped_slots'],4095)
         self.assertEqual(result['snapshot']['actors'][0]['direct_slot'],4096)
+
+    def test_scene_changes_refuse_equal_slot_trees_and_guarded_inspection(self):
+        from export_scene_actor_slots import capture as export_slots
+        from inspect_exported_actor_slot import inspect
+
+        path = [dict(class_name='Root',ordinal=1)]
+        locator = dict(direct_slot=1,class_name='Actor',name_hex='81ff')
+        scene = dict(kind='path',value='scene/first.json',atomic=False)
+        self.query('''
+            current='scene/first.json'
+            fdk.scene_identity=function() return current and {kind='path',value=current,atomic=false} end
+            fdk.scene_paths_snapshot=function()
+                current='scene/second.json'
+                return {scene_count=1,atomic=false,scenes={{path={{class_name='Root',ordinal=1}},slot_count=0}}}
+            end
+            fdk.scene_actor_slots_by_path=function()
+                return {first_slot=1,slot_count=0,examined_slots=0,skipped_slots=0,slots={},truncated=false,atomic=false}
+            end
+            reads=0
+            fdk.scene_actor_slot_query=function(path,slot,class,name)
+                assert(path[1].class_name=='Root' and slot==1 and class=='Actor' and name==string.char(129,255))
+                return {copy_properties=function()
+                    reads=reads+1
+                    if change_after_read then current='scene/second.json' end
+                    return {state='unique',count=1,atomic=false,values={class='Actor',scene_class='Root',position={1,2,3}}}
+                end}
+            end
+        ''')
+        with self.assertRaisesRegex(ValueError,'Stored Scene identity changed'):
+            export_slots(self.query,self.profile)
+        def run():
+            return inspect(self.query,self.profile,timeout=1,scene=scene,path=path,locator=locator)
+        self.assertEqual(run(),dict(status='scene-changed',values=None,atomic=False))
+        self.assertEqual(self.query('return tostring(reads)'), '0')
+        self.query("current='scene/first.json'")
+        self.assertEqual(run()['values'],dict(class_name='Actor',scene_class='Root',position=[1,2,3]))
+        self.query('change_after_read=true')
+        self.assertEqual(run(),dict(status='scene-changed',values=None,atomic=False))
+        self.query('current=nil')
+        self.assertEqual(run(),dict(status='scene-unavailable',values=None,atomic=False))
 
     def query_with_flush(self,source):
         if sys.platform!='win32':

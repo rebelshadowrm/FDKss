@@ -230,6 +230,8 @@ A match gives `unique`. A replacement with the same class and name can
 satisfy the selection. Check `engine.scene_actor_page_by_path` with
 `fdk.binding_kind` before creating a query. CurrentSceneObserver also
 provides `inspect_actor_slot(path, slot, class_name, expected_name)`.
+For saved locators, the [installed inspection client](actor-export-query.md#export-and-filter-direct-actor-slots)
+also brackets the slot read with the stored Scene identifier.
 
 On Horizon and both pinned Daybreak builds, the selected field Actor can
 declare six read-only integer properties: `hp`, `max_hp`, `ep`, `max_ep`,

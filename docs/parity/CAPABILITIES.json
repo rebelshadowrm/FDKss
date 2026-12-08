@@ -134,6 +134,17 @@
       "release": "unshipped",
       "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md"],
       "limits": "Two matching non-atomic traversals retain physical slot order and duplicate names. Exports are bounded per Scene and hierarchy. Exact locators are scoped to the captured Scene state."
+    },
+    {
+      "id": "P02.scene-scoped-slot-inspection",
+      "operation": "Inspect a saved direct-slot Actor locator after checking the captured process, module, and stored Scene identifier",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected pinned copied-save fields before and after runtime reload. Kyoto also exercised the pinned Continue route from the live title Scene.",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md"],
+      "limits": "Reads copied class and position fields. Scene identifier checks cannot distinguish separate visits to the same stored Scene or same-class and same-name replacement within it. Natural Scene-change refusal was verified on Kyoto."
     }
   ]
 }

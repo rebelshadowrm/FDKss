@@ -78,7 +78,8 @@ The Windows install includes `export_scene_actor_slots.py` for all eight
 pinned builds. Use an existing attachment with a loaded mod. The exporter
 reads the Scene hierarchy and follows `next_slot` through pages of 64 direct
 slots, including pages with zero locators. Two traversals must agree before
-the export succeeds. Each traversal examines up to 4,096 slots per Scene
+the export succeeds. The stored Scene identifier is checked before, between,
+and after the traversals. Each traversal examines up to 4,096 slots per Scene
 within a total physical bound of 16,384 slots. `slot_count` records the true
 per-Scene size and `skipped_slots` counts examined slots without a locator.
 The result preserves Scene order, direct slot order, and duplicate names.
@@ -87,6 +88,7 @@ The result preserves Scene order, direct slot order, and duplicate names.
 python tools/export_scene_actor_slots.py --game kyoto --pid 1234 --mod HelloFDK --timeout 45 --output captures/slots.json
 python tools/actor_export_summary.py captures/slots.json
 python tools/actor_export_query.py captures/slots.json --query slot-filter.json --all-records --output captures/matching-slots.json
+python tools/inspect_exported_actor_slot.py captures/slots.json --record 42
 ```
 
 Direct-slot filters accept `class_name`, stored slot 1 with `hex_equals` or
@@ -97,9 +99,17 @@ copied lowercase hex bytes. Hash, flag, and pose predicates require their
 respective export formats.
 
 Each matching row carries its one-based `scene_index` and `direct_slot`.
-Use the indexed scene's `path`, class, and decoded name with the
-[guarded slot query](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot).
+`--record` uses the export's one-based ordinal. From a filtered result, pass
+the selected row's `source_ordinal` with the original export. The inspection
+checks the saved process and module, then checks the stored Scene identifier
+before and after resolving the path, slot, exact class, and stored name.
+`unique` returns the copied class, Scene class and XYZ. A changed Scene
+returns `scene-changed` with no values. An unavailable identifier returns
+`scene-unavailable` with no values. A missing or empty slot gives the
+[guarded query's missing or absent result](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot).
+
 `--all-records` writes every match and prints only a summary. Keep the saved
-files private. The export records the attached process and module identity
-and contains copied locators from the two non-atomic traversals. A locator
-should be resolved again before inspection.
+files private. Version 2 direct-slot exports include the stored Scene identity.
+Version 1 artifacts remain readable for summaries and offline filtering.
+Live inspection requires a present identifier. Two visits to the same Scene
+can share an identifier, and a replacement Actor can reuse a matching slot.
