@@ -152,6 +152,11 @@ slot, class, name, entity ID and position reads. The installed
 ObjectProbe reopened the same Actor after reload. An altered Scene
 epoch refused inspection. [Ownership evidence](milestones/M04-ownership.md)
 
-Verify Sky 1 Actor destruction and address reuse against the pinned destructor callers before widening retained ownership.
+The locally installed inventory export passed on both Sky builds. Independent
+reads matched all 5,000 item IDs and the selected acquisition marks in two
+runtime generations per title. The exact GitHub package remains pending.
+[Copied Sky inventory](milestones/M04-ownership.md#copied-sky-inventory)
+
+Qualify the exact integrated RC6 archive with installed authoring, both Sky inventory exports and all eight protected field checks.
 
 Machine state and prior consumer checkpoints remain in ignored records.

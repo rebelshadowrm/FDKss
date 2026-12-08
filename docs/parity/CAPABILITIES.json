@@ -313,6 +313,17 @@
         "RELEASES.md"
       ],
       "limits": "Two stable installed trials and a deliberately altered epoch control passed. Natural removal, address reuse and other retained roles remain open."
+    },
+    {
+      "id": "P02.sky-inventory-export",
+      "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
+      "profiles": ["sky1", "sky2"],
+      "states": "Pinned copied-save fields before and after runtime reload",
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
+      "release": "candidate",
+      "evidence": ["../reference/engine-api.md#export-copied-inventory", "milestones/M04-ownership.md#copied-sky-inventory"],
+      "limits": "Local install matched independent counts and selected marks. Exact GitHub package qualification remains pending. Other inventory layouts and retained manager ownership remain open."
     }
   ]
 }
