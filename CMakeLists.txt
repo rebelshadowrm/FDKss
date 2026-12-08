@@ -697,7 +697,7 @@ install(FILES tools/inspect_renderer_accounting.py tools/renderer_accounting_pro
     tools/renderer_accounting_triplet_profiles.json DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/inspect_renderer_present.py tools/renderer_present_profiles.json
     DESTINATION tools COMPONENT LiveIntegrationTools)
-install(FILES tools/game_test_desktop.py tools/run_isolated_game_test.py tools/run_isolated_acceptance.py
+install(FILES tools/game_test_desktop.py tools/run_isolated_game_test.py tools/run_isolated_acceptance.py tools/isolated_core_lifecycle.py
     tools/isolated_game_report.py tools/isolated_acceptance_report.py tools/save_isolation_recovery.py
     tools/isolated_yaml_preferences.py tools/isolated_scene_field.py
     tools/isolated_copy_search.py tools/isolated_actor_methods.py tools/isolated_actor_details.py tools/audio_session_observation.py

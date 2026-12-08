@@ -2,9 +2,10 @@
 
 December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
 
-- Active work is [M01 installed author platform](milestones/M01-installed-author-platform.md),
-  with M00 publication rehearsal as its enabling work. The branch
-  `parity/installed-author-platform` starts at `fae18e611b1517ea421a7a15564c4c727d33cff5`.
+- Active work is [M01 installed author platform](milestones/M01-installed-author-platform.md).
+  M00 completed its exact-commit publication rehearsal.
+  [PR #1](https://github.com/rebelshadowrm/FDKss/pull/1) merged the charter and
+  Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
 - The [latest verified public release](RELEASES.md) is `v0.7.0-rc.1`. All eight
@@ -14,8 +15,30 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   scoped historical live acceptance from installed-package and fresh evidence.
   The [crosswalk](CROSSWALK.md) and [decisions](DECISIONS.md) retain later dependencies.
 
-Next, exercise the source-free native and Lua authoring workflow from the
-published install to reproduce any gaps, then automate the bounded check in
-the existing Windows build and install workflow. No candidate version, tag,
-release or game mutation is pending. Detailed machine state and legacy
-consumer checkpoints remain in the developer checkout's ignored records.
+The clean Windows run passed 207 public CTest groups. NativeClock rebuilt
+against the installed SDK in the published baseline and the extracted local
+ZIP. The standalone host verified copied publications, native and Lua
+reload, create-only data persistence, and shutdown. Wrong-commit and
+changed-archive controls were refused.
+
+The [exact-commit candidate workflow](https://github.com/rebelshadowrm/FDKss/actions/runs/48001121079)
+passed. The downloaded ZIP matched its receipt and passed local installed
+authoring. Verified package identity is recorded in [releases](RELEASES.md).
+
+Owned game launches use the [separate Windows desktop](../reference/isolated-game-tests.md).
+The downloaded GitHub package passed Horizon Actor comparisons, observer
+cancellation and process, save and preference restoration on that desktop.
+The earlier Kyoto core trial used the main desktop and needed recovery after
+foreground activation failed during cleanup. Recovery verified restored hooks,
+owned exit and the original save identity and bytes.
+
+Kyoto now passed the [separate-desktop title lifecycle](../reference/isolated-game-tests.md#verify-kyoto-at-the-title)
+twice on the downloaded runtime, once through the installed runner. Both
+NativeClock generations matched the independent Framework owner. Original
+frame and scene-loader bodies, process exit, and full profile restoration
+verified on both runs. Five affected CTest groups passed.
+
+Run the shared NativeClock lifecycle inside the protected Horizon field workflow.
+The [active plan](milestones/M01-installed-author-platform.md) records the
+prerequisites and remaining seven profile gates. No release version or tag is
+reserved. Machine state and prior consumer checkpoints remain in ignored records.

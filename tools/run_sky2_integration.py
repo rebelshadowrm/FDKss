@@ -198,6 +198,9 @@ class Runner:
     def restoration_pending(self, error):
         return 'Restoration incomplete:' in str(error)
 
+    def require_window(self):
+        self.backend.focus()
+
     def attach(self):
         self.originals = self.output/'originals.json'
         identity_file = self.output/'identity.json'
@@ -207,7 +210,7 @@ class Runner:
         self.run_command([self.injector, self.backend.child.pid, self.dll], limit=35)
         self.result['module'] = self.backend.module(self.dll)
         def initial_read_only_state():
-            self.backend.focus()
+            self.require_window()
             try:return self.state()
             except RuntimeError as error:
                 # Initial Lua/pipe readiness can lag the first Framework frame.
@@ -273,7 +276,7 @@ class Runner:
             errors.append('Process exited before hook restoration could be independently verified')
         if self.attached and self.backend.child is not None and self.backend.child.poll() is None:
             try:
-                self.backend.focus()
+                self.require_window()
                 self.run_command([self.injector, self.backend.child.pid, self.dll, '--detach'], limit=18)
                 until = min(self.deadline, time.monotonic()+8)
                 while True:
