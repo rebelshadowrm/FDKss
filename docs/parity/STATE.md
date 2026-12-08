@@ -12,7 +12,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.5`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.6`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -154,9 +154,10 @@ epoch refused inspection. [Ownership evidence](milestones/M04-ownership.md)
 
 The locally installed inventory export passed on both Sky builds. Independent
 reads matched all 5,000 item IDs and the selected acquisition marks in two
-runtime generations per title. The exact GitHub package remains pending.
-[Copied Sky inventory](milestones/M04-ownership.md#copied-sky-inventory)
+runtime generations per title. The same checks passed from the [verified RC6 package](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.6).
 
-Qualify the exact integrated RC6 archive with installed authoring, both Sky inventory exports and all eight protected field checks.
+The protected Sky 1 ordinary launch observed the pinned title controller and TopMenu. Its copied-save resume left the controller slot empty. [Title evidence](milestones/M04-ownership.md#sky-1-title-controller)
+
+Verify the copied Sky 1 title state and its cleanup on the protected normal-title and copied-save routes.
 
 Machine state and prior consumer checkpoints remain in ignored records.
