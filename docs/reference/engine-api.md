@@ -594,6 +594,29 @@ In the QuartzNotebook console, `token = watch_quartz_stock({3701, 4100})`
 prints each selected stock count on the first sample and changes thereafter.
 Use `fdk.cancel_timer(token)` to stop watching.
 
+### Export copied inventory
+
+Enable the installed `InventoryExport` example on either pinned Sky build.
+Run these commands in its mod console.
+
+```lua
+return export_inventory_stock('spare-stock.json')
+return export_inventory_records('selected-items.json', {319, 310, 3700})
+```
+
+Each command writes a new JSON file in `Mods/InventoryExport/Data` and
+returns `true` if it created the file. An existing filename returns
+`false` and preserves the existing contents. Use a new filename for
+another capture.
+
+The `fdkss.sky-inventory` version 1 document includes the executable hash,
+the capture kind, `atomic: false`, and a dense `items` array. Stock rows
+contain `[item_id, count]` for positive counts in ascending ID order.
+Selected record rows preserve the requested order and append a Boolean
+acquisition mark when the game stores one. For example, `[319, 0, false]`
+has a clear mark and `[310, 12]` has an unavailable mark. The export
+contains copied values and can be read after the live session exits.
+
 ### Follow field inventory changes
 
 Call `fdk.observe_inventory_changes(seconds, callback, on_interruption)` to

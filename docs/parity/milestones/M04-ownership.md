@@ -29,3 +29,17 @@ Use an ordinary transition on the protected desktop and compare the held
 reference, destruction event, independent Scene membership and subsequent
 observations at the same address. Record a Scene epoch change separately from
 a destructor event.
+
+## Copied Sky inventory
+
+The locally installed InventoryExport example copied sparse stock and
+selected acquisition marks before and after reload. Sky 1 matched 202 held
+entries in `mp0000` and Sky 2 matched 906 in `mp2000`. Each run compared
+all 5,000 candidate IDs across ordinary and wide storage and 15 selected
+records. The original manager and getter bodies matched their pins.
+
+Both trials refused duplicate or out-of-range requests, preserved an existing
+filename, and verified the prior JSON bytes across reload. Each game
+closed normally and restored its original saves and settings. The runtime
+regression covers an empty export and the maximum 5,000-row export.
+[Export copied inventory](../../reference/engine-api.md#export-copied-inventory)

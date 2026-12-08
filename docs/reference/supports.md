@@ -163,7 +163,7 @@ diagnostics do not add a public title-phase capability.
 | Details combat replay | Pinned Sky2 archival observations reproduce the saved partial encounter through the Details projection. |
 | Exact named Actor position | Horizon unique selection and Sky2 ambiguous/missing selections passed protected comparisons. Other profiles have no new live acceptance for this API. |
 | Quartz inspection | Sky2 field export and comparison of seven stored item and level pairs, with pinned English item names. Sky1 has offline original six-slot membership and level checks. Equipment legality, application and restoration remain open. |
-| Script-visible inventory counts | Sky2 matched 19 selected IDs across both original storage widths on two protected owner updates. Sky1 has original command replay and generated Lua/native coverage. |
+| Script-visible inventory counts | Both Sky profiles matched all 5,000 IDs across both original storage widths before and after reload. The local InventoryExport copies stock and selected marks to create-only JSON. |
 | Stored characters and QuartzNotebook | Sky2 mod listed 39 direct IDs and matched seven stored slots and counts in Krone Trail. The installed preview compared a real and a hypothetical preset. Sky1 has generated SDK and original six-slot lookup coverage. |
 | Compiled script parameters | Both Sky adapters expose declared argument words and trailing defaults. Sky2 matched the copied original declarations of two equipment functions twice in Krone Trail. The six non-Sky adapters have no parameter reader. |
 | Quartz slot level requirement | Sky2 preview checks the current slot level against the desired item's pinned table entry. Original code replay covers the unsigned comparison. Other legality checks and the Sky1 level rule are open. |
@@ -722,7 +722,7 @@ Protected Sky2 compared two logical keys across eight pairs of original stream r
 
 On Sky2, two fresh inventory subscriptions each matched all 906 nonzero entries from an independent 5,000-ID read on mp2000. Fixtures exercised positive and negative deltas, disappearance, invalid reads and changed-Scene baselines. Sky1 has SDK and offline coverage for the subscription.
 
-Protected Sky2 matched 13 inventory records across two samples, including all seven QuartzNotebook slots, a marked item at zero stock and a clear mark at zero stock. Special inventory IDs retained their counts. Both original item-list gates agreed with generated mark and count cases, and both Sky SDKs declare the copy. Sky1 acceptance used original-code replay and SDK generation.
+Protected Sky2 matched 13 inventory records across two samples, including all seven QuartzNotebook slots, a marked item at zero stock and a clear mark at zero stock. Both original item-list gates agreed with generated mark and count cases. The local InventoryExport matched 15 separately selected records on each profile, including ordinary and special IDs, and preserved prior JSON through reload. [Inventory export](engine-api.md#export-copied-inventory)
 
 Nordics and Proud Nordics each delivered four ordered health messages from NordicsParty across two journal runs. PartyHealthView reported both party members and unsubscribed while recording continued. Both builds matched independent stored names, control state, HP and maximum HP. Queue saturation and publisher replacement have runtime fixture coverage.
 

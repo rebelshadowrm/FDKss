@@ -299,6 +299,56 @@ void test_mod_events() {
     tick();
     require(run("View","return #received")=="4","removed subscriber called");
 }
+void test_inventory_export() {
+    Fixture f;
+    fs::create_directories(f.root);
+    fs::copy(FDKSS_INVENTORY_EXPORT, f.root/"InventoryExport", fs::copy_options::recursive);
+    std::ofstream(f.root/"InventoryExport"/"enabled.txt") << "1";
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK, "inventory export startup");
+    char output[512]{};
+    auto run = [&](const char *source) {
+        require(fdkss_execute(f.runtime, "InventoryExport", source, output, sizeof(output)) == FDKSS_OK,
+                "inventory export Lua workflow");
+    };
+    run(R"lua(
+        assert(not pcall(export_inventory_stock, 'unsupported.json'))
+        assert(fdk.read_data('unsupported.json') == nil)
+        build = string.rep('a', 64)
+        fdk.call = function(name)
+            assert(name == 'game.build_sha256')
+            return build
+        end
+        fdk.inventory_items = function() return {items = {}} end
+        assert(export_inventory_stock('empty.json'))
+        assert(fdk.read_data('empty.json'):find('"items":[]', 1, true))
+        fdk.inventory_items = function()
+            local items = {}
+            for id = 0, 4999 do
+                items[id + 1] = {item_id = id, count = id >= 310 and id <= 317 and 0x1fffffff or 0xffff}
+            end
+            return {items = items}
+        end
+        assert(export_inventory_stock('full.json'))
+        local saved = fdk.read_data('full.json')
+        local stock = fdk.decode_json(saved)
+        assert(#stock.items == 5000 and stock.items[1][1] == 0 and stock.items[5000][1] == 4999)
+        assert(stock.items[311][2] == 0x1fffffff and stock.items[319][2] == 0xffff)
+        assert(stock.format == 'fdkss.sky-inventory' and stock.version == 1)
+        assert(stock.kind == 'stock' and stock.build_sha256 == build and stock.atomic == false)
+        fdk.inventory_records = function(ids)
+            assert(ids[1] == 319 and ids[2] == 310)
+            return {items = {[319] = {count = 0, acquisition_mark = false}, [310] = {count = 12}}}
+        end
+        assert(export_inventory_records('records.json', {319, 310}))
+        local records = fdk.decode_json(fdk.read_data('records.json'))
+        assert(records.kind == 'records' and #records.items == 2)
+        assert(records.items[1][1] == 319 and #records.items[1] == 3 and records.items[1][3] == false)
+        assert(records.items[2][1] == 310 and #records.items[2] == 2)
+        assert(not export_inventory_records('full.json', {319, 310}))
+        assert(fdk.read_data('full.json') == saved)
+    )lua");
+}
 void test_field_bookmarks() {
     Fixture f;
     fs::create_directories(f.root);
@@ -6144,6 +6194,7 @@ int main() {
         test_mod_events();
         test_compiled_declarations();
         test_selected_command_observation();
+        test_inventory_export();
         test_field_bookmarks();
         test_player_resource_observation();
         test_battle_activity();

@@ -296,6 +296,7 @@ if(BUILD_TESTING)
         FDKSS_PLAYER_JOURNAL="${CMAKE_SOURCE_DIR}/examples/Mods/PlayerResourceJournal/Scripts/main.lua"
         FDKSS_COMBAT_OBSERVATION="${CMAKE_SOURCE_DIR}/examples/Mods/CombatObservation/Scripts/main.lua")
     target_compile_definitions(fdkss_tests PRIVATE FDKSS_FIELD_BOOKMARKS="${CMAKE_SOURCE_DIR}/examples/Mods/FieldBookmarks")
+    target_compile_definitions(fdkss_tests PRIVATE FDKSS_INVENTORY_EXPORT="${CMAKE_SOURCE_DIR}/examples/Mods/InventoryExport")
     target_link_libraries(fdkss_tests PRIVATE fdkss)
     add_test(NAME runtime COMMAND fdkss_tests)
     if(WIN32)
