@@ -59,12 +59,18 @@ def load(path):
 
 def check(value):
     """Strict saved CLI envelope and copied schema; this does not authenticate it."""
-    _require(isinstance(value, dict) and set(value) == {
+    _require(isinstance(value, dict), 'Expected complete successful CLI export')
+    fields = {
         'format', 'version', 'game', 'build_sha256', 'snapshot', 'transfer',
-        'scope', 'identity', 'mod'}, 'Expected complete successful CLI export')
-    kind = FORMATS.get(value['format']) if isinstance(value['format'], str) else None
-    _require(kind is not None and type(value['version']) is int and value['version'] == 1,
+        'scope', 'identity', 'mod'}
+    name, version = value.get('format'), value.get('version')
+    kind = FORMATS.get(name) if isinstance(name, str) else None
+    scoped = kind == 'slots' and version == 2
+    _require(kind is not None and type(version) is int and (version == 1 or scoped),
              'Unsupported Actor export format/version')
+    if scoped:
+        fields.add('scene_identity')
+    _require(set(value) == fields, 'Expected complete successful CLI export')
     if kind == 'records':
         from scene_actors import PROFILES, validate
     elif kind == 'spatial':
@@ -111,7 +117,12 @@ def check(value):
         raise ArtifactError('Invalid copied Actor schema or profile layout') from error
     transfer = value['transfer']
     if kind == 'slots':
-        from export_scene_actor_slots import PAGE_SIZE, page_count
+        from export_scene_actor_slots import PAGE_SIZE, page_count, validate_scene_identity
+        if scoped:
+            try:
+                validate_scene_identity(value['scene_identity'], game)
+            except ValueError as error:
+                raise ArtifactError('Invalid stored Scene identity in locator export') from error
         _require(isinstance(transfer, dict) and set(transfer) == {'mode','page_size','sweeps','pages'} and
                  transfer['mode'] == 'direct-slot-pages' and
                  all(type(transfer[key]) is int for key in ('page_size','sweeps','pages')) and
@@ -166,6 +177,8 @@ def summarize(value, *, max_rows=16):
                   transfer_pages=value['transfer']['pages'], available=snapshot is not None)
     if kind == 'slots':
         result.update(traversal_passes=value['transfer']['sweeps'], cache_created=False)
+        if value['version'] == 2:
+            result['has_scene_identity'] = value['scene_identity'] is not None
     else:
         result.update(transfer_bytes=value['transfer']['bytes'], cleanup_confirmed=True)
     if snapshot is None:

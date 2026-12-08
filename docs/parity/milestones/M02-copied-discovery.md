@@ -103,4 +103,25 @@ verified continuation through an empty page, the physical-slot cap, copied
 name bytes, and refusal when a traversal changes. This capability awaits
 packaging in an exact-commit release.
 
-Verify guarded Actor locator inspection across a natural Scene change, including stale Scene paths.
+## Inspect an exported locator in its Scene
+
+The protected Kyoto Continue route exercised a real change from
+`scene/e9999.json` to `scene/d0052.json`. The title export matched seven
+independent locators. Two sampled title slots became missing in the field.
+A third slot had the same path, slot number, class and stored name in both
+Scenes. The raw slot API selected the field occupant.
+
+The [installed inspection command](../../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+refused the title artifact with `scene-changed` before and after runtime
+reload. Fresh field locators returned class and copied position matching
+independent field reads in both generations. A changed process creation
+time refused before inspection. The owned game exited normally and the
+original profile was restored.
+
+The installed command also matched the copied XYZ values in each of the
+eight pinned fields before and after reload. A synthetic Scene change
+during a copy refused even though the slot shape stayed the same. The
+stored Scene identifier does not distinguish separate visits to the same
+Scene or replacements within a matching slot.
+
+Qualify the Scene-scoped discovery workflow on an exact-commit Windows release candidate.

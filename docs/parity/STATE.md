@@ -80,5 +80,12 @@ runtime reload. The saved query preserved every class match in order, including
 2,711 of Sky2's 4,133 locators, and verified Scene-path and stored-name byte
 filters. See the [protected export results](milestones/M02-copied-discovery.md#installed-direct-slot-export).
 
-Verify guarded Actor locator inspection across a natural Scene change, including stale Scene paths.
+The protected Kyoto Continue transition exposed a raw locator match between
+the title and field Scenes. The installed inspection command now checks the
+stored Scene identity, process, and module. It refused the stale title
+locator and matched fresh field positions before and after reload. Installed
+inspection matched independent positions on all eight pinned fields.
+See the [Scene transition evidence](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene).
+
+Qualify the Scene-scoped discovery workflow on an exact-commit Windows release candidate.
 Machine state and prior consumer checkpoints remain in ignored records.
