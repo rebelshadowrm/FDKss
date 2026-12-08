@@ -10,8 +10,9 @@ Compare the installed query's copied results with independent observations.
 Use the established discovery surfaces to close per-build gaps in filtering,
 duplicate disambiguation, pagination, selection, inspection and export. Repeat
 across a relevant transition or reload on each promoted build. Record
-unsupported operations explicitly in the capability ledger. Verify paginated
-browsing and exact-slot inspection in the protected Kyoto and Sky fields next.
+unsupported operations explicitly in the capability ledger. Extend the
+installed Actor-query workflow to filter and export paginated direct-slot
+results through the existing Lua APIs.
 
 ## Protected field evidence
 
@@ -64,3 +65,17 @@ verified the same three actions through the existing title gates. A fresh
 spatial run and a fresh metadata run each matched 404 references and two
 rows in both runtime generations. The core report binds the staged driver
 and copied route to the independently verified field and clean game exit.
+
+## Paginated browsing in the RC2 install
+
+The exact Windows package passed two advancing samples before reload and two
+after reload on all eight pinned builds. Each matched an independent Scene
+hierarchy and two consecutive eight-slot pages, checked the terminal cursor,
+and matched guarded class and position reads. Wrong class and name returned
+missing. A valid absent path returned no page and a malformed path refused.
+
+Exact locators distinguished equal-name slots on all eight builds. The six
+copied Scene adapters also returned all matching locators for a sampled
+ambiguous name. The trials checked one Scene's pages per field. The broader
+filtering, pagination ranges, export consumer, and changing-Scene cases
+remain open. [Verified RC2 package](../RELEASES.md#published-v080-rc2)

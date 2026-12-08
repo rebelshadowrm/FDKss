@@ -10,7 +10,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.1`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.2`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -69,5 +69,10 @@ verified the three menu actions, the expected field through detach, normal
 exit, and the original profile. The earlier private diagnostic established
 the same field using the pinned menu methods on the Framework owner thread.
 
-Verify paginated Actor browsing and exact-slot inspection in the protected Kyoto and Sky fields.
+The published RC2 package verified the full protected lifecycle and sampled
+Scene paths, two consecutive Actor pages, terminal cursors, and guarded exact
+slots on each pinned build. The bounded comparison verified selected property
+copies and distinguished duplicate stored names before and after reload.
+
+Extend the installed Actor-query workflow to filter and export paginated direct-slot results through the existing Lua APIs.
 Machine state and prior consumer checkpoints remain in ignored records.
