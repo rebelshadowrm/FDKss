@@ -6,11 +6,10 @@ Reuse the current Scene-path and Actor copy APIs, schema declarations,
 Start with the [per-build support matrix](../../reference/supports.md) and
 preserve existing profile and operation boundaries.
 
-First verify the existing [pinned Kyoto copied-save route](../../reference/game-tests.md)
-through the [protected desktop runner](../../reference/isolated-game-tests.md).
-The source route checks the exact copied fixture and independently gates
-Continue and confirmation. Its existing input path needs acceptance on the
-owned desktop. Require the expected field path and advancing application
+Integrate the verified [pinned Kyoto copied-save route](../../reference/game-tests.md)
+into the [protected desktop runner](../../reference/isolated-game-tests.md).
+Keep the exact copied fixture and independent gates for Continue and
+confirmation. Require the expected field path and advancing application
 observations before running the installed query. Restore the original profile
 and close the owned process, including on a failed route.
 
@@ -53,7 +52,16 @@ command on the private desktop. Its window and Framework owner shared one
 thread. A private probe verified raw and processed Enter press and release,
 and the physical query returned corresponding press and release bits. A
 read-only follow-up confirmed that the logical Accept action includes Enter
-in this fixture. The confirmation dialog remained unopened. The sampled menu
-receiver had no optional input precheck. Trace the original menu update and
-the earlier input branches that can exit before the logical Accept test.
-The probes closed their owned processes and restored original data.
+in this fixture. The confirmation dialog remained unopened with the physical
+input alone. The sampled menu receiver had no optional input precheck.
+
+A private diagnostic passed the exact title Continue and confirmation
+selections through the pinned menu methods on the Framework owner thread.
+It checked the enabled selection before each input and verified key release.
+Two fresh processes reached `scene/d0052.json`. The stored scene and application
+state were observed independently, and the native scene-load receipt matched
+the Lua journal. The installed metadata and spatial queries each verified 404
+references and two selected rows before and after runtime reload. Both trials
+verified Framework and scene-loader restoration, normal process exit, and the
+original profile. The copied-field route still needs a maintained runner
+entry point.

@@ -56,17 +56,18 @@ Nordics records routes, Daybreak II metadata, and Horizon spatial and
 metadata. Daybreak I spatial had a pass and a refusal. Daybreak I metadata
 and Daybreak II spatial initially refused and verified cleanup.
 
-With the optional inventory readiness check, installed Daybreak I metadata
-and spatial and Daybreak II spatial passed on fresh repeats. They matched
-1,970 references in Daybreak I and 2,730 in Daybreak II before and after
-reload. A wrong expected count timed out before any query and verified process
-and data restoration.
+The optional inventory readiness check from [PR #7](https://github.com/rebelshadowrm/FDKss/pull/7)
+verified Daybreak I metadata and spatial and Daybreak II spatial on fresh
+repeats. They matched 1,970 references in Daybreak I and 2,730 in Daybreak II
+before and after reload. A wrong expected count timed out before any query
+and verified process and data restoration.
 
-Kyoto reached enabled Continue with the pinned copied fixture. The physical
-Enter query returned press and release bits on the Framework owner thread,
-and the menu stayed at Continue. The optional menu input precheck was absent
-in the sampled receiver. The original menu code includes several earlier
-input tests before checking logical Accept.
+A private Kyoto diagnostic ran the original title and confirmation menu
+methods on the Framework owner thread. Two fresh processes reached
+`scene/d0052.json` on the protected desktop. The installed spatial and
+metadata Actor queries each matched 404 references before and after reload.
+Both runs verified hook restoration, normal exit, and the original profile.
+The maintained protected runner still needs the copied-save route.
 
-Trace Kyoto's owner-thread menu path from the update receiver to the logical Accept test with a pinned private-desktop probe.
+Integrate the verified Kyoto copied-save route as an opt-in mode in the installed protected runner.
 Machine state and prior consumer checkpoints remain in ignored records.
