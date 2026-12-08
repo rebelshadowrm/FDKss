@@ -89,11 +89,13 @@ def prepare_native(runner,sleep):
     runner.result['optimizations']['save_loading_safe']=dict(verified=True,scope=receipt['scope'],method=receipt['kind'])
 
 
-def prepare_kyoto(runner):
+def prepare_kyoto(runner, *, dispatch=None):
     """Exact copied autosave route; title and selected confirmation are separate."""
     receipt=dict(kind='native-title-memory',version=5,menu_predicate_verified=True,
         title_api_supported=False,scope='Pinned Kyoto copied autosave179 Continue route only',inputs=[],gates=[])
     runner.result['scene_preparation']=receipt
+    if dispatch is not None:
+        receipt['input_method'] = 'protected-kyoto-dispatch'
     for phase,selection,vk,label in ((4,None,13,'continue-known-copied-save'),
             (8,1,87,'select-confirmation-yes'),(8,0,13,'confirm-known-copied-save')):
         accepted=[];started=time.monotonic()
@@ -116,8 +118,11 @@ def prepare_kyoto(runner):
             wait_seconds=round(time.monotonic()-started,4),observations=observations))
         # A timed-out input is never replayed. The next selection gate or final
         # independent scene/path journal determines whether the action completed.
-        runner.backend.key(vk,80)
-        receipt['inputs'].append(dict(label=label,vk=vk,held_ms=80))
+        if dispatch is None:
+            runner.backend.key(vk,80)
+            receipt['inputs'].append(dict(label=label,vk=vk,held_ms=80))
+        else:
+            receipt['inputs'].append(dict(label=label,vk=vk,**dispatch(label)))
     runner.result['optimizations']['save_loading_safe']=dict(verified=True,scope=receipt['scope'],method=receipt['kind'])
 
 

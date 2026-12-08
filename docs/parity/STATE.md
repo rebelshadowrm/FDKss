@@ -62,12 +62,12 @@ repeats. They matched 1,970 references in Daybreak I and 2,730 in Daybreak II
 before and after reload. A wrong expected count timed out before any query
 and verified process and data restoration.
 
-A private Kyoto diagnostic ran the original title and confirmation menu
-methods on the Framework owner thread. Two fresh processes reached
-`scene/d0052.json` on the protected desktop. The installed spatial and
-metadata Actor queries each matched 404 references before and after reload.
-Both runs verified hook restoration, normal exit, and the original profile.
-The maintained protected runner still needs the copied-save route.
+The installed protected runner now opts into the pinned Kyoto copied-save
+route. Fresh metadata and spatial trials each reached `scene/d0052.json`
+and matched 404 Actor references before and after reload. Both receipts
+verified the three menu actions, the expected field through detach, normal
+exit, and the original profile. The earlier private diagnostic established
+the same field using the pinned menu methods on the Framework owner thread.
 
-Integrate the verified Kyoto copied-save route as an opt-in mode in the installed protected runner.
+Verify paginated Actor browsing and exact-slot inspection in the protected Kyoto and Sky fields.
 Machine state and prior consumer checkpoints remain in ignored records.

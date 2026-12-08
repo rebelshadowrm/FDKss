@@ -6,18 +6,12 @@ Reuse the current Scene-path and Actor copy APIs, schema declarations,
 Start with the [per-build support matrix](../../reference/supports.md) and
 preserve existing profile and operation boundaries.
 
-Integrate the verified [pinned Kyoto copied-save route](../../reference/game-tests.md)
-into the [protected desktop runner](../../reference/isolated-game-tests.md).
-Keep the exact copied fixture and independent gates for Continue and
-confirmation. Require the expected field path and advancing application
-observations before running the installed query. Restore the original profile
-and close the owned process, including on a failed route.
-
 Compare the installed query's copied results with independent observations.
 Use the established discovery surfaces to close per-build gaps in filtering,
 duplicate disambiguation, pagination, selection, inspection and export. Repeat
 across a relevant transition or reload on each promoted build. Record
-unsupported operations explicitly in the capability ledger.
+unsupported operations explicitly in the capability ledger. Verify paginated
+browsing and exact-slot inspection in the protected Kyoto and Sky fields next.
 
 ## Protected field evidence
 
@@ -63,5 +57,10 @@ state were observed independently, and the native scene-load receipt matched
 the Lua journal. The installed metadata and spatial queries each verified 404
 references and two selected rows before and after runtime reload. Both trials
 verified Framework and scene-loader restoration, normal process exit, and the
-original profile. The copied-field route still needs a maintained runner
-entry point.
+original profile.
+
+The [installed Kyoto copied-save route](../../reference/isolated-game-tests.md#verify-kyoto-in-the-copied-save-field)
+verified the same three actions through the existing title gates. A fresh
+spatial run and a fresh metadata run each matched 404 references and two
+rows in both runtime generations. The core report binds the staged driver
+and copied route to the independently verified field and clean game exit.

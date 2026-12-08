@@ -102,8 +102,32 @@ Framework owner and records advancing state before and after reload. A pass
 requires the exact original Framework frame and scene-loader bodies after
 detach, normal process exit with an empty job, and matching original profile
 data. Use `recover --game kyoto` with the same private output if a controller
-exits before save restoration. Kyoto's copied-save field route remains a
-separate acceptance item.
+exits before save restoration.
+
+### Verify Kyoto in the copied-save field
+
+Run `run-core` from the complete Windows install with
+`--kyoto-copied-route $copiedSave $calibration`. The copied directory must
+contain the pinned `save179` and `sdmem000` data from the
+[version 5 Kyoto calibration](game-tests.md). The install includes the
+route driver. It sends the three gated menu selections to the owned game
+window's Framework thread. The test runs on the private desktop and
+checks `scene/d0052.json`, the scene-loader journal, and the application
+state through reload and restoration.
+
+Add `--core-actor-query metadata $queryFile` or
+`--core-actor-query spatial $queryFile` to compare an
+[Actor projection](live-actor-query.md) in both generations. The query
+receipt records two advancing independent comparisons per generation.
+Keep the copied fixture and all run receipts private.
+
+```powershell
+python tools/run_isolated_game_test.py run-core --game kyoto `
+  --executable $gameExe --native-bin $candidateBin --native-sha256 $candidateDllSha `
+  --kyoto-copied-route $copiedSave $calibration --core-actor-query spatial $queryFile `
+  --output captures/kyoto-isolated-field
+python tools/run_isolated_game_test.py report-core captures/kyoto-isolated-field/result.json
+```
 
 ## Verify NativeClock in a protected field
 

@@ -1103,13 +1103,16 @@ class IsolatedFieldActorQueryTests(unittest.TestCase):
             data, evidence = prepare_field_actor_query(select_profile('horizon', 'core-lifecycle'), 'spatial', path)
             self.assertEqual(data, path.read_bytes())
             self.assertEqual(evidence, dict(kind='spatial', sha256=sha))
+            for kind in ('spatial', 'metadata'):
+                _, kyoto = prepare_field_actor_query(select_profile('kyoto', 'core-lifecycle'), kind, path)
+                self.assertEqual(kyoto, dict(kind=kind, sha256=sha))
             _, with_count = prepare_field_actor_query(select_profile('daybreak1', 'core-lifecycle'), 'metadata', path,
                                                        ready_actor_count=1970)
             self.assertEqual(with_count['ready_actor_count'], 1970)
             with self.assertRaisesRegex(ValueError, 'supported inventory size'):
                 prepare_field_actor_query(select_profile('daybreak1', 'core-lifecycle'), 'metadata', path,
                                           ready_actor_count=-1)
-            for game, kind in (('sky2', 'spatial'), ('horizon', 'records')):
+            for game, kind in (('sky2', 'spatial'), ('horizon', 'records'), ('kyoto', 'records')):
                 with self.subTest(game=game, kind=kind), self.assertRaises(ValueError):
                     prepare_field_actor_query(select_profile(game, 'core-lifecycle'), kind, path)
 
