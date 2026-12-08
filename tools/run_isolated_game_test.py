@@ -169,7 +169,7 @@ def observe(job, profile, renderer, contract, window_class, write, report, guard
             if window is not None:
                 if journal_log is not None:
                     from isolated_resource_startup import started_prefix
-                    prefix = started_prefix(journal_log, profile['sha256'])
+                    prefix = started_prefix(journal_log, profile['sha256'], require_unavailable=profile['id']=='sky1')
                     if prefix is not None:
                         journal_log = None
                 if check_settings and 'loaded_settings' not in report:
@@ -529,10 +529,10 @@ def run_owned(game, window_state, executable, source, contract_path, output, *, 
                  native_resource_edit,resource_startup))):
         raise ValueError('Field core lifecycle requires the unminimized read-only desktop and a dedicated native stage')
     if type(resource_startup) is not bool or (resource_startup and
-            (game != 'sky2' or window_state != 'unminimized' or native_bin is None or audio_input is None or
-             not (read_only_station and startup_audio) or any((native_actor_methods,native_authored_script,
+            (game not in ('sky1','sky2') or window_state != 'unminimized' or native_bin is None or audio_input is None or
+             not read_only_station or (game == 'sky2' and not startup_audio) or any((native_actor_methods,native_authored_script,
                  native_time_scale,native_placement,native_resource_edit,native_scene_history,clock_only)))):
-        raise ValueError('Startup journals require a protected unminimized Sky2 read-only trial with startup audio')
+        raise ValueError('Startup journals require a protected unminimized Sky trial with audio sampling and Sky2 startup audio')
     if type(native_actor_methods) is not bool or (native_actor_methods and native_bin is None):
         raise ValueError('The Actor method check requires a pinned native stage')
     if type(native_authored_script) is not bool or (native_authored_script and native_bin is None):
@@ -792,7 +792,7 @@ def main():
             options.add_argument('--with-native-time-scale',action='store_true',help='verify a conditional Sky time-scale edit and detach restoration')
             options.add_argument('--with-native-placement',action='store_true',help='verify a protected Sky2 X adjustment and restoration')
             options.add_argument('--with-native-resource-edit',action='store_true',help='verify a guarded Sky2 CP edit and restoration')
-            options.add_argument('--with-resource-startup',action='store_true',help='record Sky2 resource and roster journals during protected resume')
+            options.add_argument('--with-resource-startup',action='store_true',help='record Sky resource and roster journals during protected resume')
             options.add_argument('--with-gpu-observation',action='store_true',help='sample the owned Windows GPU Engine Running Time counters')
             options.add_argument('--read-only-station', action='store_true', help='inherit only a read-only window station handle')
             options.add_argument('--clock-only', action='store_true', help='require clock movement and a valid Present observation')

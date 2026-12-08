@@ -267,10 +267,15 @@ return matches,#found.records,found.truncated,probe_updates
         copied['memory_after'] = independent_player(job, profile, before, contract)
         check_comparison(copied)
         if startup_field is not None:
-            from isolated_player_resource import original_bytes, read_member
-            original,_ = load(regular(originals),limit=1024*1024)
-            copied['resource_startup']['member'] = read_member(job.pid,profile,dict(before,modules=[copied['stage_module']]),
-                contract,before_copy['address'],original_bytes(original))
+            identity_with_stage = dict(before,modules=[copied['stage_module']])
+            if profile['id'] == 'sky1':
+                from isolated_resource_startup import read_sky1_member
+                member = read_sky1_member(job.pid,profile,identity_with_stage,contract,before_copy['address'])
+            else:
+                from isolated_player_resource import original_bytes, read_member
+                original,_ = load(regular(originals),limit=1024*1024)
+                member = read_member(job.pid,profile,identity_with_stage,contract,before_copy['address'],original_bytes(original))
+            copied['resource_startup']['member'] = member
         if actor_methods:
             from isolated_actor_methods import probe as probe_methods
 

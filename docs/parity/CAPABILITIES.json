@@ -241,6 +241,26 @@
         "RELEASES.md"
       ],
       "limits": "Two stable baselines per build matched both materialized IDs, selected HP, event delivery, stop, and replay. Natural control changes and unavailable recovery remain open."
+    },
+    {
+      "id": "P04.sky1-resource-startup-evidence",
+      "operation": "Record unavailable selected resources during protected startup and verify the recovered field baseline",
+      "profiles": [
+        "sky1"
+      ],
+      "states": "Unminimized protected copied-save resume to mp0000",
+      "status": "established",
+      "validation": [
+        "synthetic-verified",
+        "original-code-verified",
+        "live-verified"
+      ],
+      "release": "unshipped",
+      "evidence": [
+        "../reference/isolated-game-tests.md",
+        "milestones/M03-typed-inspection-and-watches.md"
+      ],
+      "limits": "RC4 runtime and journals verified with updated local protected tooling. Combat changes and setter attribution remain open."
     }
   ]
 }

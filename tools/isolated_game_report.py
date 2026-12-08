@@ -369,8 +369,9 @@ def verify_success(value, folder):
         require(native and value['game'] in GAMES and value['native_scene_history'] is True and
                 not (class_observer or character_pose or character_health),
                 'Protected Scene history selection differs')
-    require(not resource_startup or (value['resource_startup'] is True and native and startup_audio and station and
-            value['game']=='sky2' and cfg['window_state']=='unminimized' and not any((methods,authored,time_scale,
+    require(not resource_startup or (value['resource_startup'] is True and native and audio and station and
+            (value['game']=='sky1' or (value['game']=='sky2' and startup_audio)) and
+            cfg['window_state']=='unminimized' and not any((methods,authored,time_scale,
                 placement,resource_edit,scene_history,clock_only))), 'Invalid protected resource startup selection')
     if core_lifecycle:
         native_artifact = 'native-core-lifecycle'

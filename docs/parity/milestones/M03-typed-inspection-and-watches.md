@@ -94,4 +94,18 @@ separately. All four runs exited normally and restored
 the original saves and preferences. Control changes and natural
 availability transitions remain open for this route.
 
-Verify Sky 1 resource startup from unavailable through the protected copied-save Continue route to the original field baseline.
+## Sky 1 startup resource recovery
+
+Two protected Sky 1 resumes recorded an unavailable player sample
+before the independent reader reached `mp0000`. The installed RC4
+journals then reported an empty roster and the same 1,220/1,220 HP,
+650/650 EP and 192/200 CP as the pinned getter and indirect status
+read. Both player recordings sealed and replayed. The protected runner
+verified native restoration, ordinary exit, and save restoration.
+
+Sky 1 used the read-only field audio probe. The first attempt used
+the quiet-startup audio gate and measured an unmuted peak. The
+Sky 2 regression still passed its existing startup audio gate and
+matched the `mp2000` resource baseline.
+
+Verify a natural Nordics party-control change on the protected desktop against independent selected and party HP reads.
