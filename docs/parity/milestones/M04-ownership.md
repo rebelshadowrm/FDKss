@@ -32,7 +32,7 @@ a destructor event.
 
 ## Copied Sky inventory
 
-The locally installed InventoryExport example copied sparse stock and
+The published RC6 InventoryExport example copied sparse stock and
 selected acquisition marks before and after reload. Sky 1 matched 202 held
 entries in `mp0000` and Sky 2 matched 906 in `mp2000`. Each run compared
 all 5,000 candidate IDs across ordinary and wide storage and 15 selected
@@ -43,3 +43,9 @@ filename, and verified the prior JSON bytes across reload. Each game
 closed normally and restored its original saves and settings. The runtime
 regression covers an empty export and the maximum 5,000-row export.
 [Export copied inventory](../../reference/engine-api.md#export-copied-inventory)
+
+## Sky 1 title controller
+
+The pinned field-manager publisher allocates the controller, fills its callback slots, and stores the pointer. The original TopMenu creation callback publishes the constructed menu inside that controller. A later indirect dispatch remains unresolved. The ordinary launch on the separate desktop sampled the original controller and matched the TopMenu class and phase zero three consecutive times. The copied-save resume observed an empty controller slot after manager creation. Both sessions closed normally and restored storage.
+
+Verify the copied Sky 1 title state and its cleanup on the protected normal-title and copied-save routes.

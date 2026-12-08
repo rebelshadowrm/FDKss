@@ -321,9 +321,10 @@
       "states": "Pinned copied-save fields before and after runtime reload",
       "status": "established",
       "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
-      "release": "candidate",
-      "evidence": ["../reference/engine-api.md#export-copied-inventory", "milestones/M04-ownership.md#copied-sky-inventory"],
-      "limits": "Local install matched independent counts and selected marks. Exact GitHub package qualification remains pending. Other inventory layouts and retained manager ownership remain open."
+      "release": "published",
+      "present_in": "v0.8.0-rc.6",
+      "evidence": ["../reference/engine-api.md#export-copied-inventory", "milestones/M04-ownership.md#copied-sky-inventory", "RELEASES.md"],
+      "limits": "The published package matched independent stored counts and selected marks. Other inventory layouts and retained manager ownership remain open."
     }
   ]
 }

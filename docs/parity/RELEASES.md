@@ -159,3 +159,11 @@ same-path reload and retained Actor lifetime remain open.
 The protected package audit SHA-256 is `416e4f7ad0922e8f6eb555b045d98606c05ae40db16129c7314c78d786585b0f`.
 The published tag, prerelease status, notes, and freshly downloaded
 assets matched the verified source and package.
+
+## Published v0.8.0-rc.6
+
+The [verified Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.6) tags `090fab69eb94f36934de6687c0ebcd99037c4bf6` as GitHub release `473701287`. The [trusted Windows run](https://github.com/rebelshadowrm/FDKss/actions/runs/48058304355) passed all 207 public CTest groups and installed Lua and NativeClock authoring.
+
+The extracted archive passed both Sky inventory exports and all eight protected field regressions. Each Sky export matched 5,000 stored IDs and 15 selected records across reload. Existing exports retained their bytes, and original game saves and preferences were restored.
+
+The `FDKss-windows-x64-090fab69eb94f369.zip` archive contains 962 files and 3,201,091 bytes. SHA-256 is `477b7d92153c52ec7238e6cc7f762c21e17816f7a37c564f28166dad06f1a809`. The protected package audit SHA-256 is `c099faed1e6dd5a754ecb41ac896d5558ba72c7fc680146ca4d856c6af412ced`. Both uploaded assets matched fresh GitHub downloads.
