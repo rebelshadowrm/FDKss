@@ -105,6 +105,30 @@ data. Use `recover --game kyoto` with the same private output if a controller
 exits before save restoration. Kyoto's copied-save field route remains a
 separate acceptance item.
 
+## Verify NativeClock in a protected field
+
+Add `--core-lifecycle-repo` to an unminimized copied-save trial to run
+NativeClock on the already verified field process. Supply the source checkout,
+the complete Windows install's `bin` directory, and the expected runtime DLL
+hash. The install supplies the NativeClock DLL. Use the read-only station and
+the audio probe required by the protected field profile.
+
+```powershell
+python tools/run_isolated_game_test.py run --game horizon --window-state unminimized `
+  --executable $gameExe --fixture $copiedSave --field-contract $fieldContract `
+  --read-only-station --audio-probe $audioProbe --native-bin $candidateBin `
+  --native-sha256 $candidateDllSha --core-lifecycle-repo $sourceCheckout `
+  --output captures/horizon-isolated-core
+python tools/run_isolated_game_test.py report captures/horizon-isolated-core/result.json
+```
+
+The field must match before attachment, after initial startup, after reload,
+and after detach. The nested receipt checks both NativeClock generations
+against independently sampled Framework state. The outer receipt verifies
+detachment, an empty job, and restoration of the protected saves and
+preferences. It records autosaves and other changes in the disposable copy
+alongside the unchanged original inventory.
+
 Keep the output directory private. It contains copied fixture bytes,
 configuration, generated saves, process and window identities, and the
 restoration journal. Keep the complete directory to replay the report.

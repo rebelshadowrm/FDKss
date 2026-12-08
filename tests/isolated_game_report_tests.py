@@ -14,7 +14,8 @@ import game_process_resources as resources
 from audio_session_observation import COUNTERS as AUDIO_COUNTERS, FORMAT as AUDIO_FORMAT, LIMITS as AUDIO_LIMITS
 from audio_session_observation import PROBE as AUDIO_PROBE, SCOPE as AUDIO_SCOPE
 from isolated_actor_methods import METHODS, SCALARS
-from isolated_core_lifecycle import TitleRunner, plan as plan_core, title_advanced
+from game_test_saves import SaveIsolation
+from isolated_core_lifecycle import TitleRunner, copied_save_evidence, plan as plan_core, title_advanced
 import isolated_copy_search
 from isolated_copy_search import ACTOR_CLASS, MOD, PROBE_CODE, RESOURCE_SCOPE as NATIVE_SCOPE, stage_inputs
 from isolated_game_report import matrix, report, verify_success
@@ -1093,6 +1094,29 @@ class IsolatedGameReportTests(unittest.TestCase):
 
 
 class IsolatedTitleCoreTests(unittest.TestCase):
+    def test_field_cleanup_allows_copied_progress_and_requires_unchanged_originals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root, storage, fixture = (base/name for name in ('original', 'storage', 'fixture'))
+            for path in (root, storage, fixture):
+                path.mkdir()
+            (root/'profile.dat').write_bytes(b'original')
+            (fixture/'profile.dat').write_bytes(b'copied')
+            isolation = SaveIsolation(root, storage, fixture)
+            isolation.activate()
+
+            (root/'profile.dat').write_bytes(b'updated copy')
+            evidence = copied_save_evidence(isolation, root, isolation.fixture_before)
+            self.assertEqual(evidence['copied_save_changes'], ['profile.dat'])
+            self.assertEqual(evidence['protected_profile_sha256'], tree_digest(isolation.before))
+
+            (isolation.original/'profile.dat').write_bytes(b'unexpected change')
+            with self.assertRaisesRegex(ValueError, 'Protected original profile bytes changed'):
+                copied_save_evidence(isolation, root, isolation.fixture_before)
+            (isolation.original/'profile.dat').write_bytes(b'original')
+            self.assertTrue(isolation.restore()['originals_restored'])
+            self.assertEqual((root/'profile.dat').read_bytes(), b'original')
+
     def test_title_progress_requires_same_title_scene_and_advancing_phase(self):
         config = plan_core('kyoto')
         self.assertEqual(config['launch_arguments'], [])

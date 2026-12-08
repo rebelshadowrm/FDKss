@@ -318,6 +318,7 @@ def verify_success(value, folder):
     artifacts = value['artifacts']
     recheck = 'clock-recheck' in artifacts
     native = 'native_stage_sha256' in value
+    core_lifecycle = 'native_core_lifecycle' in value
     methods = 'native_actor_methods' in value
     audio = 'audio_probe_sha256' in value
     authored = 'native_authored_script' in value
@@ -332,7 +333,11 @@ def verify_success(value, folder):
     resource_edit = 'native_resource_edit' in value
     gpu = 'gpu_observation' in value
     require(not paired or (station and audio), 'Protected preferences trial requires verified station and audio')
-    require(not cfg.get('external_only') or not native or class_observer or character_pose or character_health,
+    require(not core_lifecycle or (native and station and value['native_core_lifecycle'] is True and
+            value['window_state']=='unminimized' and not any((methods,authored,class_observer,
+                character_pose,character_health,scene_history,resource_startup,time_scale,placement,resource_edit))),
+            'Invalid protected field core lifecycle selection')
+    require(not cfg.get('external_only') or not native or core_lifecycle or class_observer or character_pose or character_health,
             'Protected field native receipt requires an explicit class observer or controlled-health selection')
     require(not paired or (not methods and not authored and (not native or value['window_state']=='unminimized')),
             'Protected scene trial requires a supported native selection')
@@ -365,7 +370,10 @@ def verify_success(value, folder):
     require(not resource_startup or (value['resource_startup'] is True and native and startup_audio and station and
             value['game']=='sky2' and cfg['window_state']=='unminimized' and not any((methods,authored,time_scale,
                 placement,resource_edit,scene_history,clock_only))), 'Invalid protected resource startup selection')
-    native_artifact = 'native-scene-history' if scene_history else 'native-actor-details' if paired else 'native-copy-search'
+    if core_lifecycle:
+        native_artifact = 'native-core-lifecycle'
+    else:
+        native_artifact = 'native-scene-history' if scene_history else 'native-actor-details' if paired else 'native-copy-search'
     fields(artifacts, 'field-contract present resources' + (' clock-recheck' if recheck else '') +
            (' '+native_artifact if native else '') + (' audio' if audio else '') +
            (' startup-audio' if startup_audio else '') + (' gpu-engine' if gpu else ''))
@@ -451,6 +459,11 @@ def verify_success(value, folder):
         summary['native_scene_history'] = history_summary
     elif resource_startup:
         summary.update(native_copy_search=copy_summary,resource_startup=journal_summary)
+    elif core_lifecycle:
+        from isolated_core_lifecycle import audit_field
+
+        summary['native_core_lifecycle'] = audit_field(folder/'native',artifacts[native_artifact],profile,identity,
+                                                       value['native_stage_sha256'],contract,value['data_sha256_before'])
     elif native and paired:
         from isolated_actor_details import audit
 

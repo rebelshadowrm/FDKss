@@ -1,5 +1,14 @@
 # Installation and supported builds
 
+## Windows x64 candidate package
+
+Extract the Windows x64 candidate ZIP to a new writable directory outside all
+game installations. Keep its `bin`, SDK headers, examples and tools together.
+Use the package hash from the release record to verify the archive before
+using it. The package contains the standalone host and NativeClock example
+for exercising the mod APIs. Attaching to a game requires an exact supported
+build, as listed below.
+
 ## Build from source
 
 Use Windows x64, Visual Studio 2022 Build Tools with C++ support, and CMake 3.24
@@ -13,8 +22,8 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --prefix dist
 ```
 
-This is a source preview, not a general-user binary release. CMake must select
-the Python interpreter containing the pinned dependencies. The public suite
+CMake must select the Python interpreter containing the pinned dependencies.
+The public suite
 explicitly skips local original-byte research checks; see the
 [fixture policy](../../tests/fixtures/README.md) and [contribution guide](../../CONTRIBUTING.md).
 Public tests do not provide fresh live game acceptance.

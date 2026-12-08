@@ -1,4 +1,14 @@
-# Source preview changelog
+# FDKss changelog
+
+## 0.8.0-rc.1 · Windows SDK and core lifecycle
+
+- Windows x64 package for mod authors with the runtime, standalone host,
+  public SDK and examples.
+- Installed authoring checks compile NativeClock from the packaged headers
+  and exercise Lua/native coexistence, reload, persistence and failed replacement.
+- Protected NativeClock lifecycle checks cover the eight pinned builds on a
+  separate Windows desktop. Kyoto uses its title scene and the other profiles
+  use their individually verified copied-save fields.
 
 ## 0.7.0-rc.1 · Shared toolkit and evidence contracts
 

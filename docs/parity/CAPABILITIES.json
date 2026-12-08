@@ -40,6 +40,17 @@
       "limits": "Title lifecycle and restoration. Copied-save field navigation remains open."
     },
     {
+      "id": "P01.field-isolated-native-reload",
+      "operation": "Reload NativeClock and Lua on protected copied-save fields",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "horizon"],
+      "states": "Documented pinned field fixtures, unminimized private Windows desktop",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/isolated-game-tests.md", "milestones/M01-installed-author-platform.md"],
+      "limits": "Example native/hybrid reload and teardown on the rehearsed archive. Other field or plugin contracts need their own evidence."
+    },
+    {
       "id": "P01.installed-author-workflow",
       "operation": "Author and run a Lua consumer and a hybrid example against the installed SDK",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
@@ -48,7 +59,7 @@
       "validation": ["installed-verified"],
       "release": "unshipped",
       "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md"],
-      "limits": "Standalone installed authoring and Kyoto isolated native reload passed. Fresh isolated native reload remains open for seven profiles."
+      "limits": "Standalone installed authoring and replacement refusal passed, alongside all eight basic runtime reloads on the rehearsed archive. The versioned package needs exact-commit validation. Wider dependency, persistence, and authoring scenarios remain open."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
