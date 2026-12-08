@@ -50,10 +50,15 @@ The published `v0.8.0-rc.1` archive passed the exact-commit build, local
 installed authoring and all eight protected lifecycles. The
 [release record](RELEASES.md) ties those results to the tag and downloaded bytes.
 
-Horizon passed two fresh installed spatial projection trials on protected
-fields. Kyoto reached the enabled Continue command with the pinned copied
-fixture. Raw and processed Enter transitions verified, and the logical
-confirmation remains unresolved.
+The installed protected runner now links Actor queries before and after reload
+to the owned lifecycle receipt. Both Nordics records routes, Daybreak II
+metadata, and Horizon spatial and metadata passed. Daybreak I spatial had a
+pass and a refusal. Daybreak I metadata and Daybreak II spatial refused, with
+verified cleanup after all three refusals. An independent Daybreak I probe
+observed inventory changes during both complete metadata and spatial copies.
 
-Integrate the installed Actor query into the protected field runner and resolve Kyoto's logical Continue action.
+Kyoto reached enabled Continue with the pinned copied fixture. Logical Accept
+includes Enter, and the title menu has yet to consume the verified test press.
+
+Trace Kyoto's Accept delivery and prove when both Daybreak fixtures reach a stable inventory for Actor queries.
 Machine state and prior consumer checkpoints remain in ignored records.

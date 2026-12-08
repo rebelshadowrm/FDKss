@@ -15,7 +15,8 @@ from audio_session_observation import COUNTERS as AUDIO_COUNTERS, FORMAT as AUDI
 from audio_session_observation import PROBE as AUDIO_PROBE, SCOPE as AUDIO_SCOPE
 from isolated_actor_methods import METHODS, SCALARS
 from game_test_saves import SaveIsolation
-from isolated_core_lifecycle import TitleRunner, copied_save_evidence, plan as plan_core, title_advanced
+from isolated_core_lifecycle import (TitleRunner, audit_field_actor_queries, copied_save_evidence,
+                                     plan as plan_core, prepare_field_actor_query, title_advanced)
 import isolated_copy_search
 from isolated_copy_search import ACTOR_CLASS, MOD, PROBE_CODE, RESOURCE_SCOPE as NATIVE_SCOPE, stage_inputs
 from isolated_game_report import matrix, report, verify_success
@@ -1091,6 +1092,63 @@ class IsolatedGameReportTests(unittest.TestCase):
             startup_hash=write(folder/'startup-audio.json',observer.packet)
             packet_hash=write(folder/'audio.json',delayed)
             self.assertEqual(audit(folder,packet_hash,identity,probe_sha,observed,startup_hash=startup_hash)['samples'],5)
+
+
+class IsolatedFieldActorQueryTests(unittest.TestCase):
+    def test_preflight_freezes_exact_query_bytes_and_refuses_unsupported_projections(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary)/'query.json'
+            spec = dict(format='fdkss.actor-export-query', version=1, where={}, expect_count={'min': 1})
+            sha = write(path, spec)
+            data, evidence = prepare_field_actor_query(select_profile('horizon', 'core-lifecycle'), 'spatial', path)
+            self.assertEqual(data, path.read_bytes())
+            self.assertEqual(evidence, dict(kind='spatial', sha256=sha))
+            for game, kind in (('sky2', 'spatial'), ('horizon', 'records')):
+                with self.subTest(game=game, kind=kind), self.assertRaises(ValueError):
+                    prepare_field_actor_query(select_profile(game, 'core-lifecycle'), kind, path)
+
+    def test_query_receipts_must_match_both_generations_and_their_phase(self):
+        def stamp(second):
+            return f'2026-12-08T12:00:{second:02}+00:00'
+
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            declaration = dict(kind='spatial', sha256=write(folder/'actor-query-input.json', {}))
+            field = dict(scene_name='d6010', state_id=4, atomic=False)
+            core = dict(native_clock_samples=[dict(generation=11), dict(generation=12)],
+                        field_context=[dict(field=field)] * 4, phases=[], live_actor_query_trials=[])
+            for index, (label, phase) in enumerate((('before-reload', 'capture-originals-and-attach'),
+                                                       ('after-reload', 'execute-scenario-and-assert'))):
+                start = index * 5
+                artifact = f'actor-query-{label}.json'
+                value = dict(query_sha256=declaration['sha256'], max_records=2, status='condition-met',
+                             started_utc=stamp(start + 1), completed_utc=stamp(start + 2))
+                sha = write(folder/artifact, value)
+                core['phases'].append(dict(name=phase, started_utc=stamp(start), completed_utc=stamp(start + 4),
+                                           status='passed'))
+                core['live_actor_query_trials'].append(dict(label=label, kind='spatial', artifact=artifact,
+                                                           sha256=sha, generation=11 + index, field_after=field))
+
+            def checked(path, **kwargs):
+                self.assertTrue(kwargs['require_clean_parent'])
+                self.assertEqual(kwargs['parent_path'], folder/'result.json')
+                return dict(status='passed', sha256=digest(path))
+
+            with patch('live_actor_query_report.audit', side_effect=checked) as audit:
+                self.assertEqual(len(audit_field_actor_queries(folder, core, declaration)), 2)
+                self.assertEqual(audit.call_count, 2)
+                second = core['live_actor_query_trials'][1]
+                second['generation'] = 11
+                with self.assertRaisesRegex(ValueError, 'generation differs'):
+                    audit_field_actor_queries(folder, core, declaration)
+                second['generation'] = 12
+                second['field_after'] = dict(field, state_id=3)
+                with self.assertRaisesRegex(ValueError, 'query field changed'):
+                    audit_field_actor_queries(folder, core, declaration)
+                second['field_after'] = field
+                second['sha256'] = write(folder/second['artifact'], dict(value, started_utc=stamp(1)))
+                with self.assertRaisesRegex(ValueError, 'timing or receipt differs'):
+                    audit_field_actor_queries(folder, core, declaration)
 
 
 class IsolatedTitleCoreTests(unittest.TestCase):

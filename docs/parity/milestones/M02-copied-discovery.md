@@ -29,9 +29,23 @@ reload. They verified query-to-process linkage, hook restoration, and original
 profile and preference data. Reuse this runner and query pairing for the
 remaining supported fields.
 
+The maintained [protected Actor query option](../../reference/isolated-game-tests.md#verify-nativeclock-in-a-protected-field)
+verified records on both Nordics builds, metadata on Daybreak II, and spatial
+and metadata rows on Horizon. Daybreak I spatial passed an installed trial
+and refused on a fresh repeat using the same fixture.
+The Daybreak II metadata reference count changed between the two lifecycle
+phases. Each phase verified its own two advancing samples. Daybreak I metadata
+refused in the protected field. Daybreak II spatial made one positive comparison
+before transitions and a native refusal. All three refused trials verified cleanup.
+A Daybreak I follow-up observed the scene inventory changing during complete
+independent metadata and spatial copies. The native metadata reader later
+returned 1,970 references after reload. Prove when the fixture reaches a stable
+inventory before promoting those query states.
+
 Kyoto's pinned copied-save fixture reached an advancing enabled Continue
 command on the private desktop. Its window and Framework owner shared one
 thread. A private probe verified raw and processed Enter press and release.
-The confirmation dialog remained unopened. The remaining dependency is the
-title menu's logical Accept mapping and consumption with the current profile.
-The probes closed their owned processes and restored original data.
+A read-only follow-up confirmed that the logical Accept action includes Enter
+in this fixture. The confirmation dialog remained unopened. Trace the menu's
+consumption of the verified input at that action. The probes closed their
+owned processes and restored original data.

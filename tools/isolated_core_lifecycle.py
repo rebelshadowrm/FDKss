@@ -1,7 +1,9 @@
 """Run the existing core lifecycle on a guarded desktop at a pinned title."""
 
+from datetime import datetime
 from pathlib import Path
 import shutil
+import sys
 from threading import Event, Thread
 import time
 from types import SimpleNamespace
@@ -27,6 +29,10 @@ PROFILES = {
                   title_scene='scene/e9999.json', title_phases=(3, 4)),
 }
 TIMEOUT = 75
+ACTOR_QUERY_RECORDS = 2
+ACTOR_QUERY_COMMAND_SECONDS = 7
+ACTOR_QUERY_LABELS = ('before-reload', 'after-reload')
+ACTOR_QUERY_BUDGET_SECONDS = len(ACTOR_QUERY_LABELS) * ACTOR_QUERY_COMMAND_SECONDS
 
 
 def plan(game):
@@ -232,7 +238,21 @@ def copied_save_evidence(isolation, save_root, before):
                                            if before.get(name) != after.get(name)))
 
 
-def run_field(job, profile, identity, contract, output, isolation, inputs, guard, receipt):
+def prepare_field_actor_query(profile, kind, path):
+    from actor_export_query import MAX_QUERY_BYTES, parse_query
+    from isolated_scene_field import FIELDS
+    from live_actor_query import project
+
+    if profile['id'] not in FIELDS:
+        raise ValueError('The protected Actor projection requires a supported non-Sky field route')
+    with regular(path).open('rb') as stream:
+        data = stream.read(MAX_QUERY_BYTES + 1)
+    spec, sha256 = parse_query(data)
+    project(None, profile, kind, spec, ACTOR_QUERY_RECORDS)
+    return data, dict(kind=kind, sha256=sha256)
+
+
+def run_field(job, profile, identity, contract, output, isolation, inputs, guard, receipt, *, actor_query=None):
     from game_live_backend import Backend, ProfileProcess
     from isolated_scene_field import FIELDS, capture_from as capture_scene_field
     from known_field import capture_from as capture_sky_field
@@ -242,13 +262,44 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
     window = receipt['window']
 
     class FieldRunner(DesktopRunner):
-        def observe_context(self, label):
+        def preflight(self):
+            super().preflight()
+            if actor_query is not None:
+                with (self.output/'actor-query-input.json').open('xb') as stream:
+                    stream.write(actor_query[0])
+
+        def ready_probe(self):
+            super().ready_probe()
+            if actor_query is None:
+                return
+            label = ACTOR_QUERY_LABELS[len(self.generations) - 1]
+            kind = actor_query[1]['kind']
+            destination = self.output/f'actor-query-{label}.json'
+            tool = Path(__file__).with_name('live_actor_query.py').resolve()
+            self.run_command([sys.executable, '-B', tool, '--game', profile['id'], '--pid', job.pid,
+                              '--creation-filetime', job.creation_filetime, '--mod', 'IntegrationProbe',
+                              '--kind', kind, '--query', self.output/'actor-query-input.json',
+                              '--max-records', ACTOR_QUERY_RECORDS, '--samples', 2, '--timeout', 5,
+                              '--output', destination], limit=ACTOR_QUERY_COMMAND_SECONDS)
+            value, sha256 = load(regular(destination))
+            require(value['status'] in ('observed', 'condition-met') and value['kind'] == kind and
+                    value['query_sha256'] == actor_query[1]['sha256'], 'Owned Actor query did not match the requested projection')
+            field = self.check_field(label)
+            require(equal(field, self.result['field_context'][-1]['field']), 'Owned field changed across the Actor query')
+            self.result.setdefault('live_actor_query_trials', []).append(dict(
+                label=label, kind=kind, artifact=destination.name, summary=value['summary'],
+                sha256=sha256, generation=self.generations[-1], field_after=field))
+
+        def check_field(self, label):
             self.backend.require_window()
             with ProfileProcess(job.pid, profile) as process:
                 value = capture_field(process, profile)
             if not field_matches(value, contract):
                 raise RuntimeError(f'Owned field changed at {label}')
-            self.result.setdefault('field_context', []).append(dict(phase=label, field=value))
+            return value
+
+        def observe_context(self, label):
+            self.result.setdefault('field_context', []).append(dict(phase=label, field=self.check_field(label)))
 
         def verify_restoration(self):
             result = super().verify_restoration()
@@ -299,14 +350,49 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
 
     executable = Path(identity['path'])
     save_root = isolation.root if profile['id'] in FIELDS else isolation.root/'savedata'
-    args = runner_args(inputs, profile['id'], executable, save_root, output, timeout=20)
+    timeout = 20 + (ACTOR_QUERY_BUDGET_SECONDS if actor_query is not None else 0)
+    args = runner_args(inputs, profile['id'], executable, save_root, output, timeout=timeout)
     runner = FieldRunner(args, FieldBackend(executable, profile, inputs[0]), profile, receipt, inputs[-1])
     result = runner.run()
     if result['status'] != 'passed':
         raise RuntimeError(f"Core lifecycle failed: {result.get('error') or result['cleanup']['errors']}")
 
 
-def audit_field(folder, expected_sha, profile, identity, native_sha256, contract, original_data_sha256):
+def audit_field_actor_queries(folder, core, declaration):
+    from live_actor_query_report import audit as audit_query, digest as is_digest, fields
+
+    fields(declaration, 'kind sha256')
+    require(is_digest(declaration['sha256']), 'Invalid protected Actor query digest')
+    query = regular(folder/'actor-query-input.json')
+    trials = core['live_actor_query_trials']
+    require(isinstance(trials, list) and len(trials) == len(ACTOR_QUERY_LABELS),
+            'The protected Actor query must pass before and after reload')
+    phase_names = ('capture-originals-and-attach', 'execute-scenario-and-assert')
+    phases = {phase['name']: phase for phase in core['phases']}
+    summaries = []
+    for index, (label, phase_name, trial) in enumerate(zip(ACTOR_QUERY_LABELS, phase_names, trials)):
+        artifact = f'actor-query-{label}.json'
+        require(trial['label'] == label and trial['kind'] == declaration['kind'] and trial['artifact'] == artifact and
+                trial['generation'] == core['native_clock_samples'][index]['generation'],
+                'Protected Actor query role or NativeClock generation differs')
+        require(equal(trial['field_after'], core['field_context'][index + 1]['field']),
+                'Protected Actor query field changed')
+        path = regular(folder/artifact)
+        value, sha256 = load(path)
+        phase = phases[phase_name]
+        require(value['query_sha256'] == declaration['sha256'] and value['max_records'] == ACTOR_QUERY_RECORDS and
+                value['status'] in ('observed', 'condition-met') and sha256 == trial['sha256'] and phase['status'] == 'passed' and
+                datetime.fromisoformat(phase['started_utc']) <= datetime.fromisoformat(value['started_utc']) <=
+                datetime.fromisoformat(value['completed_utc']) <= datetime.fromisoformat(phase['completed_utc']),
+                'Protected Actor query input, timing or receipt differs')
+        checked = audit_query(path, query_path=query, parent_path=folder/'result.json', require_clean_parent=True)
+        require(checked['status'] == 'passed' and checked['sha256'] == sha256,
+                'Protected Actor query does not verify against its lifecycle: ' + checked.get('error', 'receipt changed'))
+        summaries.append(dict(label=label, **checked))
+    return summaries
+
+
+def audit_field(folder, expected_sha, profile, identity, native_sha256, contract, original_data_sha256, *, actor_query=None):
     from isolated_scene_field import FIELDS, validate_copy as validate_scene_field
     from known_field import validate_copy as validate_sky_field
     from run_isolated_game_test import field_matches
@@ -328,9 +414,12 @@ def audit_field(folder, expected_sha, profile, identity, native_sha256, contract
         else:
             validate_sky_field(value)
         require(field_matches(value, contract), 'Archived field differs from the protected contract')
-    return dict(native_clock=result['native_clock'], state_traces=result['state_traces'],
-                field_checks=len(phases), cleanup_verified=result['cleanup_verified_in_receipt'],
-                copied_save_changes=changes)
+    summary = dict(native_clock=result['native_clock'], state_traces=result['state_traces'],
+                   field_checks=len(phases), cleanup_verified=result['cleanup_verified_in_receipt'],
+                   copied_save_changes=changes)
+    if actor_query is not None:
+        summary['actor_queries'] = audit_field_actor_queries(folder, core, actor_query)
+    return summary
 
 
 def report(path):
