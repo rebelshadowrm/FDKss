@@ -99,5 +99,11 @@ installed examples now display and record the HP pair. Both journal
 generations independently seal and replay, and cancellation passed while
 Framework updates continued. [Typed watch evidence](milestones/M03-typed-inspection-and-watches.md#kyoto-hp-and-scene-watches)
 
-Verify Daybreak I and II selected HP, EP and CP watches against independent reads in their protected fields.
+Both Daybreak builds matched independent selected HP, EP and CP reads in
+two protected trials each. Startup watches recovered from an unavailable
+Actor, and typed slot queries withheld resources from a same-name
+nonselected Actor. Closed journals replayed on both sides of reload.
+[Daybreak resource evidence](milestones/M03-typed-inspection-and-watches.md#daybreak-selected-resource-watches)
+
+Qualify the Kyoto and Daybreak resource-watch workflow on an exact-commit Windows release candidate.
 Machine state and prior consumer checkpoints remain in ignored records.

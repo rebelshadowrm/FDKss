@@ -23,4 +23,22 @@ HP-only summaries through the installed tools. The runner verified normal
 game exit and original profile restoration. Integer HP changes during
 combat remain open. [Installed watch and journal](../../reference/combat-observations.md#sample-the-selected-players-resources)
 
-Verify Daybreak I and II selected HP, EP and CP watches against independent reads in their protected fields.
+## Daybreak selected resource watches
+
+Two fresh installed trials per build used the protected `c0000` copied
+saves. Independent reads matched the selected controller, its Scene slot,
+and the build-specific savedata row before and after runtime reload.
+Daybreak I reported 756/756 HP, 210/210 EP and 200/200 CP. Daybreak II
+reported 1,797/1,797 HP, 320/320 EP and 200/200 CP.
+
+The startup repeats observed unavailable resources while the selected
+Actor was absent, then delivered the present baseline. The guarded slot
+declared six read-only integers on the selected Actor. A same-name
+nonselected Actor withheld those properties, and a wrong stored name
+returned a missing slot. Both journal generations sealed and replayed.
+Explicit cancellation held while Framework updates advanced. Every owned
+process exited normally and restored its original profile and preferences.
+Field resource changes during combat remain open.
+[Resource watch interface](../../reference/combat-observations.md#sample-the-selected-players-resources)
+
+Qualify the Kyoto and Daybreak resource-watch workflow on an exact-commit Windows release candidate.
