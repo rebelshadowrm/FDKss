@@ -88,6 +88,13 @@ independent count/selected-Terrain comparisons. Unselected standalone-export
 values were outside those independent projections; complete native snapshot
 comparisons remain separately recorded.
 
+In two fresh private-desktop Horizon trials, the `v0.8.0-rc.1` installed client
+matched a count of 3,721 references and two selected spatial rows from the protected
+field before and after NativeClock reload. The saved queries verified against
+their same-process lifecycle receipts. Both owned jobs closed normally, with
+the original profile and preferences restored. These trials used an unfiltered
+projection with a positive count condition.
+
 ## Offline receipt audit
 
 ```powershell

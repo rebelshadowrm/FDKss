@@ -50,5 +50,10 @@ The published `v0.8.0-rc.1` archive passed the exact-commit build, local
 installed authoring and all eight protected lifecycles. The
 [release record](RELEASES.md) ties those results to the tag and downloaded bytes.
 
-Verify the pinned Kyoto copied-save route on the private desktop, then compare copied Scene and Actor discovery in the observed field.
+Horizon passed two fresh installed spatial projection trials on protected
+fields. Kyoto reached the enabled Continue command with the pinned copied
+fixture. Raw and processed Enter transitions verified, and the logical
+confirmation remains unresolved.
+
+Integrate the installed Actor query into the protected field runner and resolve Kyoto's logical Continue action.
 Machine state and prior consumer checkpoints remain in ignored records.
