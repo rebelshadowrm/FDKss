@@ -467,6 +467,16 @@ release it when work ends. [Windows execution state](https://learn.microsoft.com
 
 ## Execution-mode coverage
 
+To observe Sky 1's ordinary title menu, run the protected command with
+`--with-sky1-title` and the same `--executable`, `--fixture`,
+`--field-contract` and `--output` inputs used for a copied-save field run.
+This option opens an unminimized window on the separate desktop, starts the
+game without the resume argument, and samples the title controller without
+input or a native attachment. The runner requires three samples from the
+same title record with advancing frame counts and verifies normal process
+exit and original saves and settings. Replay the result with `report`.
+[Title diagnostic fields](title-phase.md#sky-1-title-diagnostic)
+
 Run `python tools/run_isolated_game_test.py matrix` to check the eight pinned
 Present plans and see which game profiles support separate-desktop launch.
 Supply up to 32 `result.json` paths after `matrix` to audit selected trials and

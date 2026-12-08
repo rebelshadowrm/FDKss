@@ -325,6 +325,17 @@
       "present_in": "v0.8.0-rc.6",
       "evidence": ["../reference/engine-api.md#export-copied-inventory", "milestones/M04-ownership.md#copied-sky-inventory", "RELEASES.md"],
       "limits": "The published package matched independent stored counts and selected marks. Other inventory layouts and retained manager ownership remain open."
+    },
+    {
+      "id": "P02.sky1-copied-title-state",
+      "operation": "Observe Sky 1 title state and TopMenu presence in a bounded protected run or existing process",
+      "profiles": ["sky1"],
+      "states": "Pinned ordinary title startup and copied-save field with absent title controller",
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
+      "release": "candidate",
+      "evidence": ["../reference/title-phase.md#sky-1-title-diagnostic", "milestones/M04-ownership.md#sky-1-title-controller"],
+      "limits": "The copied observation establishes the title record and advancing frames. Title input, transition to a loaded field, and retained manager or Actor ownership remain open."
     }
   ]
 }

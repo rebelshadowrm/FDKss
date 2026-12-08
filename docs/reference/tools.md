@@ -101,6 +101,9 @@ with independent before/API/after projections and advancing owner evidence.
 It returns counts/bounded selections in one request per observation without an
 export cache. Profile, source-stability and lifetime boundaries remain explicit.
 
+`sky1_title_state.py` copies the active record and TopMenu presence from an
+existing process of the pinned Sky 1 build. [Sky 1 title diagnostic](title-phase.md#sky-1-title-diagnostic)
+
 `title_state_trace.py` provides [passive title/application diagnostics](game-tests.md#passive-title-state-diagnosis)
 for four separately pinned title controllers, including before injection. It
 records absence and transitions without a Lua mod or navigation input. Its

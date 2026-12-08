@@ -55,4 +55,10 @@ and active record index zero in three consecutive samples. The two copied-save
 resumes observed an empty controller slot after manager creation. All four
 sessions closed normally and restored their original saves and settings.
 
-Verify the copied Sky 1 title state and its cleanup on the protected normal-title and copied-save routes.
+The installed diagnostic checked the original publisher and dispatcher bodies,
+matched the active record and TopMenu against independent process reads, and
+reported an empty controller slot on copied-save resume. The maintained
+protected title route recorded three advancing samples and replayed both the
+foreground and save-restoration checks. The original title cleanup disposes
+the controller before clearing the manager slot, so the operation publishes
+only copied values. [Sky 1 title diagnostic](../../reference/title-phase.md#sky-1-title-diagnostic)

@@ -281,6 +281,40 @@ def recheck_clock(profile, identity, write, guard):
         write('clock-recheck', result)
 
 
+def observe_sky1_title(job, profile, window_class, write, receipt, guard):
+    from game_live_backend import ProfileProcess
+    from sky1_title_state import advances, capture_pair, live_identity, verify_originals
+
+    samples = []
+    with ProfileProcess(job.pid, profile) as process:
+        identity = live_identity(process)
+        if identity['creation_filetime'] != job.creation_filetime:
+            raise ValueError('Owned Sky 1 creation identity changed')
+        verify_originals(process)
+        while len(samples) < 3:
+            guard()
+            window = select_window(job.windows(), window_class)
+            sample = capture_pair(process) if window and not window['minimized'] else {}
+            snapshot = sample.get('snapshot')
+            if not snapshot or not snapshot['top_menu']:
+                samples.clear()
+            else:
+                if samples:
+                    prior = samples[-1]
+                    if window != prior['window'] or not advances(prior['snapshot'], snapshot):
+                        samples.clear()
+                samples.append(dict(ns=time.monotonic_ns(), window=window, snapshot=snapshot))
+            if len(samples) < 3:
+                time.sleep(.15)
+        verify_originals(process)
+        if live_identity(process) != identity:
+            raise ValueError('Owned Sky 1 identity changed during the title observation')
+    receipt['observed_ns'] = [samples[0]['ns'], samples[-1]['ns']]
+    receipt['window'] = samples[0]['window']
+    receipt['window_after'] = select_window(job.windows(), window_class)
+    write('sky1-title-state', dict(identity=identity, samples=samples))
+
+
 def stop_owned_game(job, window_class, cleanup):
     window = None
     try:
@@ -374,8 +408,11 @@ def trial(job, profile, renderer, config, executable, contract, isolation, outpu
             raise ValueError('Executable changed before owned launch')
         report['job_ui'] = dict(before=job.protected_ui_flags())
         report['launch_ns'] = time.monotonic_ns()
+        arguments = [] if report.get('sky1_title') else [config['launch_argument']]
+        if report.get('sky1_title'):
+            report['launch_arguments'] = arguments
         try:
-            job.launch(executable, [config['launch_argument']])
+            job.launch(executable, arguments)
         finally:
             if job.pid is not None and job.creation_filetime is not None:
                 report['owned'] = dict(pid=job.pid, creation_filetime=job.creation_filetime)
@@ -395,7 +432,9 @@ def trial(job, profile, renderer, config, executable, contract, isolation, outpu
             observe(job,profile,renderer,contract,config['window_class'],write,report,guard,audio=audio,
                     startup_audio=startup_audio,identity=identity,journal_log=log)
 
-        if report.get('native_scene_history'):
+        if report.get('sky1_title'):
+            observe_sky1_title(job, profile, config['window_class'], write, report, guard)
+        elif report.get('native_scene_history'):
             from isolated_scene_history import probe
 
             report['native_ns'] = [time.monotonic_ns(),None]
@@ -474,7 +513,8 @@ def run(game, window_state, executable, source, contract_path, output, *, keep_a
         read_only_station=False, clock_only=False, native_class_observer=False, native_scene_history=False,
         startup_audio=False,native_time_scale=False,authored_preflight_sha256=None,native_placement=False,
         native_resource_edit=False,gpu_observation=False,native_character_health=False,native_character_pose=False,
-        resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None):
+        resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None,
+        sky1_title=False):
     from game_test_desktop import isolated_test_lease
 
     with isolated_test_lease():
@@ -487,19 +527,28 @@ def run(game, window_state, executable, source, contract_path, output, *, keep_a
                          native_resource_edit=native_resource_edit,gpu_observation=gpu_observation,
                          native_character_health=native_character_health,native_character_pose=native_character_pose,
                          resource_startup=resource_startup, core_lifecycle_repo=core_lifecycle_repo,
-                         core_actor_query=core_actor_query, core_query_ready_count=core_query_ready_count)
+                         core_actor_query=core_actor_query, core_query_ready_count=core_query_ready_count,
+                         sky1_title=sky1_title)
 
 
 def run_owned(game, window_state, executable, source, contract_path, output, *, keep_awake, native_bin, native_sha256,
               native_actor_methods, audio_probe, native_authored_script, read_only_station, clock_only,native_class_observer,
               native_scene_history=False,startup_audio=False,native_time_scale=False,authored_preflight_sha256=None,
               native_placement=False,native_resource_edit=False,gpu_observation=False,native_character_health=False,native_character_pose=False,
-              resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None):
+              resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None,
+              sky1_title=False):
     from ctypes import WinDLL
     from game_test_desktop import DesktopJob, display_mode, local_app_data, prevent_idle_sleep, primary_display, runner_identity, saved_games
     from isolated_game_report import verify_success
     from sky2_live_backend import running
 
+    if type(sky1_title) is not bool:
+        raise ValueError('Sky 1 title selection must be boolean')
+    if sky1_title:
+        if game != 'sky1' or window_state not in (None, 'unminimized') or any((
+                native_bin, core_lifecycle_repo, audio_probe, clock_only, gpu_observation)):
+            raise ValueError('Sky 1 title requires its own unminimized, external observation')
+        window_state, read_only_station = 'unminimized', True
     config = plan(game, window_state)
     window_state = config['window_state']
     paired = 'preferences_directory' in config
@@ -623,6 +672,8 @@ def run_owned(game, window_state, executable, source, contract_path, output, *, 
     result = dict(format=FORMAT, version=3, status='running', game=game, window_state=window_state,
                   started_utc=resources.utc(), keep_awake=keep_awake, foreground=[], startup=[], monitor_errors=[],
                   cleanup={}, artifacts={})
+    if sky1_title:
+        result['sky1_title'] = True
     if native is not None:
         result['native_stage_sha256'] = native_sha256
     if core_lifecycle:
@@ -796,6 +847,8 @@ def main():
             options.add_argument('--with-gpu-observation',action='store_true',help='sample the owned Windows GPU Engine Running Time counters')
             options.add_argument('--read-only-station', action='store_true', help='inherit only a read-only window station handle')
             options.add_argument('--clock-only', action='store_true', help='require clock movement and a valid Present observation')
+            options.add_argument('--with-sky1-title', action='store_true',
+                                 help='observe the ordinary Sky 1 title on the protected desktop')
     modes.add_parser('report').add_argument('receipt', type=Path)
     modes.add_parser('plan-core').add_argument('--game', required=True)
     core = modes.add_parser('run-core')
@@ -859,7 +912,8 @@ def main():
                          native_resource_edit=args.with_native_resource_edit,gpu_observation=args.with_gpu_observation,
                          native_character_health=args.with_native_character_health,native_character_pose=args.with_native_character_pose,
                          resource_startup=args.with_resource_startup, core_lifecycle_repo=args.core_lifecycle_repo,
-                         core_actor_query=args.core_actor_query, core_query_ready_count=args.core_query_ready_count)
+                         core_actor_query=args.core_actor_query, core_query_ready_count=args.core_query_ready_count,
+                         sky1_title=args.with_sky1_title)
             result = dict(status=result['status'], receipt=str(args.output/'result.json'),
                           error=result.get('error'), cleanup_error=result['cleanup'].get('error'))
     except (OSError, ValueError, TypeError, KeyError, RecursionError) as error:

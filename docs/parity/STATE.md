@@ -158,6 +158,11 @@ runtime generations per title. The same checks passed from the [verified RC6 pac
 
 The protected Sky 1 ordinary launch observed the pinned title controller and TopMenu. Its copied-save resume left the controller slot empty. [Title evidence](milestones/M04-ownership.md#sky-1-title-controller)
 
-Verify the copied Sky 1 title state and its cleanup on the protected normal-title and copied-save routes.
+The installed Sky 1 diagnostic matched record index zero, state and requested
+state 4, and advancing frame values between independent reads. The maintained
+protected title run replayed successfully. The copied-save route reported an
+empty controller slot. All sessions restored original saves and settings.
+
+Qualify the exact integrated RC7 archive with the maintained Sky 1 title route, independent copied-state comparisons and all eight protected field regressions.
 
 Machine state and prior consumer checkpoints remain in ignored records.
