@@ -253,14 +253,17 @@
       "validation": [
         "synthetic-verified",
         "original-code-verified",
-        "live-verified"
+        "live-verified",
+        "installed-verified"
       ],
-      "release": "unshipped",
+      "release": "published",
       "evidence": [
         "../reference/isolated-game-tests.md",
-        "milestones/M03-typed-inspection-and-watches.md"
+        "milestones/M03-typed-inspection-and-watches.md",
+        "RELEASES.md"
       ],
-      "limits": "RC4 runtime and journals verified with updated local protected tooling. Combat changes and setter attribution remain open."
+      "limits": "RC4 runtime and journals verified with updated local protected tooling. Combat changes and setter attribution remain open.",
+      "present_in": "v0.8.0-rc.5"
     },
     {
       "id": "P02.scene-load-scoped-slot-inspection",
@@ -277,14 +280,17 @@
       "status": "partial",
       "validation": [
         "synthetic-verified",
-        "live-verified"
+        "live-verified",
+        "installed-verified"
       ],
-      "release": "unshipped",
+      "release": "published",
       "evidence": [
         "../reference/actor-export-query.md",
-        "milestones/M02-copied-discovery.md"
+        "milestones/M02-copied-discovery.md",
+        "RELEASES.md"
       ],
-      "limits": "A same-path sequence change passed the Lua host regression. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Real same-path repeat coverage and Actor lifetime remain open."
+      "limits": "A same-path sequence change passed the Lua host regression. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Real same-path repeat coverage and Actor lifetime remain open.",
+      "present_in": "v0.8.0-rc.5"
     }
   ]
 }

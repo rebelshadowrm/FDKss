@@ -10,7 +10,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.4`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.5`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -140,6 +140,11 @@ field inspection across all eight profiles. Live Nordics startup checks
 refused an earlier observed sequence in the current locator.
 [Loader scope evidence](milestones/M02-copied-discovery.md#observed-loader-completion-guard)
 
-Qualify the loader-sequence Actor inspection and Sky 1 startup tooling on an exact-commit Windows archive.
+The [verified RC5 package](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.5) shipped sequence-aware
+Actor inspection and Sky 1 startup evidence. The exact archive passed
+all eight protected field checks, both Nordics loader controls, and
+both Sky startup journal checks.
+
+Verify guarded Sky 1 Actor references through an installed consumer across reload, including stale-reference refusal.
 
 Machine state and prior consumer checkpoints remain in ignored records.
