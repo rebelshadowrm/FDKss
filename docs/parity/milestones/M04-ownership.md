@@ -63,4 +63,24 @@ foreground and save-restoration checks. The original title cleanup disposes
 the controller before clearing the manager slot, so the operation publishes
 only copied values. [Sky 1 title diagnostic](../../reference/title-phase.md#sky-1-title-diagnostic)
 
-The RC7 archive repeated the maintained title route and both independent diagnostic comparisons. A separate protected observation matched five menu records with stored command IDs 0 through 4. The original constructor associates command zero with Continue. The settled title sampled that selection in state 5 without input. Live navigation remains open.
+The RC7 archive repeated the maintained title route and both independent diagnostic comparisons. A separate protected observation matched five menu records with stored command IDs 0 through 4. The original constructor associates command zero with Continue. The settled title sampled that selection in state 5 without input.
+
+## Protected Sky 1 Continue
+
+Two fresh runs used the published RC7 runtime with a staged test helper.
+An ordinary launch reached the settled TopMenu with Continue selected.
+The first Enter press opened the original Continue confirmation. Its default
+choice was index zero in three stable samples. The second Enter press took
+that choice through the original load states.
+
+In both runs, three stable independent reads matched the copied `save000`
+contract in `mp0000`, including the player's position and an empty battle
+roster. The title controller was absent in those reads. Both releases were
+verified on the owned window thread. The original input handler was restored
+after detach, and each game closed normally with its original saves and
+settings restored. The desktop remained separate from the active input
+desktop throughout the runs.
+
+The next lifetime test must hold an Actor reference before the field unloads
+and compare its status with the destructor event and independent Scene
+membership. Address reuse requires its own observation.
