@@ -12,8 +12,9 @@ reacquired the reference after reload.
 
 A control changed only the Scene epoch in the reference. The status
 reported `expired` and the property read refused. Each game exited
-normally and restored the original saves and settings. Natural Actor
-removal, same-address reuse, and general retained ownership remain open.
+normally and restored the original saves and settings. The later Return to
+Title trials verified natural removal for the selected player Actor. Same-address
+Actor reuse and general retained ownership remain open.
 [Actor reference interface](../../reference/engine-api.md)
 
 ## Sky 1 destructor evidence
@@ -24,11 +25,9 @@ cleanup caller walks and one incomplete walk. The selected character's
 deleting-destructor body decoded completely. The direct-call scan found no
 direct caller for that entry and leaves indirect dispatch unresolved.
 
-Verify Sky 1 Actor destruction and address reuse against the pinned destructor callers before widening retained ownership.
-Use an ordinary transition on the protected desktop and compare the held
-reference, destruction event, independent Scene membership and subsequent
-observations at the same address. Record a Scene epoch change separately from
-a destructor event.
+The protected Return to Title route verified the selected Actor's destruction.
+A same-address Actor replacement still requires a separate natural observation.
+Record Scene epoch changes separately from destructor events.
 
 ## Copied Sky inventory
 
@@ -81,6 +80,24 @@ after detach, and each game closed normally with its original saves and
 settings restored. The desktop remained separate from the active input
 desktop throughout the runs.
 
-The next lifetime test must hold an Actor reference before the field unloads
-and compare its status with the destructor event and independent Scene
-membership. Address reuse requires its own observation.
+## Protected Sky 1 Actor destruction
+
+Two fresh runs used the published RC7 runtime with a staged test helper and a
+copied save in `mp4041`. The verified background update setting let the field
+controller advance while the desktop stayed separate. The original CampMenu,
+System and Return to Title confirmation handled the inputs.
+
+The held player Actor was current in the field, in System and at confirmation.
+Each return emitted one event for the held Actor's address and exact class.
+Independent reads found the old Actor absent from the Scene's direct slots
+after return, even though the Scene address stayed the same. The held reference
+reported `expired`, and reading its position raised the expired-reference error.
+
+One run continued to the same copied field in the same process. The new player
+Actor matched the independently read field at a different address. Its reference
+was current while the held reference stayed expired. Same-address Actor reuse
+and retained ownership beyond the selected scope remain open.
+
+Both runs verified key releases, restoration of the original input handler and
+background preference, normal game exit, and restoration of the original saves
+and settings.
