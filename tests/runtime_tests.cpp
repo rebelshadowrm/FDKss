@@ -1793,9 +1793,26 @@ void test_player_journal_history() {
         fdk.observe_player_resources = function(_, cb) sample = cb; return 1 end
         fdk.call = function() return 'build' end
     )lua");
+    f.script("KyotoJournal", R"lua(
+        fdk.binding_kind = function(name)
+            if name == 'engine.player_health_sample' or name == 'engine.current_scene' or name == 'engine.scene_load' then
+                return 'typed'
+            end
+        end
+        fdk.observe_player_resources = function(interval, callback)
+            assert(interval == 0.04)
+            sample = callback
+            return 7
+        end
+        fdk.cancel_timer = function(token) assert(token == 7); return true end
+        fdk.call = function() return 'kyoto' end
+    )lua");
     std::ifstream source(FDKSS_PLAYER_JOURNAL);
     require(source.good(), "open shipped player journal");
     std::ofstream(f.root / "Journal/Scripts/main.lua", std::ios::app) << source.rdbuf();
+    source.clear();
+    source.seekg(0);
+    std::ofstream(f.root / "KyotoJournal/Scripts/main.lua", std::ios::app) << source.rdbuf();
     f.create();
     require(fdkss_start(f.runtime)==FDKSS_OK, "journal runtime startup");
     char result[256]{};
@@ -1814,10 +1831,40 @@ void test_player_journal_history() {
         assert(n==24 and read_player_journal(epoch,90):find('"samples":[]',1,true))
         assert(not pcall(read_player_journal,string.rep('b',32),0))
         assert(not pcall(read_player_journal,epoch,91))
+        sample({state='present',scope=1,hp=84,max_hp=120,ep=18,max_ep=20,cp=80,max_cp=200})
+        local row=fdk.decode_json(read_player_journal(epoch,90)).samples[1]
+        assert(row.state=='present' and row.hp==84 and row.max_hp==120 and row.ep==18 and row.max_ep==20 and
+               row.cp==80 and row.max_cp==200)
         return true
     )lua";
     require(fdkss_execute(f.runtime,"Journal",code,result,sizeof(result))==FDKSS_OK &&
             std::string(result)=="true","shipped player journal history, cursor and epoch");
+    auto health_code = R"lua(
+        local epoch = string.rep('a',32)
+        open_player_journal(epoch)
+        sample({state='unavailable'})
+        sample({state='present',scope=1,hp=84,max_hp=120})
+        local page = fdk.decode_json(read_player_journal(epoch,0))
+        assert(page.latest==2 and page.samples[1].state=='unavailable')
+        assert(page.samples[1].hp==nil and page.samples[1].scope==nil)
+        local row=page.samples[2]
+        assert(row.state=='present' and row.scope==1 and row.hp==84 and row.max_hp==120)
+        assert(row.ep==nil and row.max_ep==nil and row.cp==nil and row.max_cp==nil)
+        return true
+    )lua";
+    require(fdkss_execute(f.runtime,"KyotoJournal",health_code,result,sizeof(result))==FDKSS_OK &&
+            std::string(result)=="true","shipped Kyoto HP-only journal sample");
+    require(fdkss_reload(f.runtime,"KyotoJournal")==FDKSS_OK,"reload shipped Kyoto health journal");
+    require(fdkss_execute(f.runtime,"KyotoJournal","sample({state='present',scope=1,hp=84,max_hp=120});"
+            "return stop_player_journal() and not stop_player_journal()",result,sizeof(result))==FDKSS_OK &&
+            std::string(result)=="true","shipped Kyoto health journal cancellation");
+    std::vector<std::string> kinds;
+    for (const auto &line : f.logs) {
+        constexpr auto prefix = std::string_view{"KyotoJournal:{\"kind\":\""};
+        if (line.starts_with(prefix)) kinds.push_back(line.substr(prefix.size(),line.find('"',prefix.size())-prefix.size()));
+    }
+    require(kinds==std::vector<std::string>{"start","sample","sample","stop","start","sample","stop"},
+            "replacement journal header appeared before the previous stop");
 }
 void test_quartz_bindings() {
     Fixture f;

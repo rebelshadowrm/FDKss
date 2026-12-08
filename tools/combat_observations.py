@@ -43,10 +43,11 @@ YSXPN = "34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e"
 HORIZON = "d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b"
 DAYBREAK1 = "089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a"
 DAYBREAK2 = "2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27"
+KYOTO = "3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610"
 INTEGER_HEALTH_BUILDS = (HORIZON, DAYBREAK1, DAYBREAK2)
 TURN_BATTLE_BUILDS = (HORIZON, DAYBREAK1, DAYBREAK2)
 BUILDS = {SKY1: "sky1", SKY2: "sky2", YSX: "ysx", YSXPN: "ysxpn", HORIZON: "horizon",
-          DAYBREAK1: "daybreak1", DAYBREAK2: "daybreak2"}
+          DAYBREAK1: "daybreak1", DAYBREAK2: "daybreak2", KYOTO: "kyoto"}
 MAX_LINE = 4 * 1024 * 1024
 
 
@@ -273,20 +274,26 @@ def turn_battle_rows(rows, build):
 
 
 PLAYER_STATES = ("present","unavailable","transition","read_failed")
+PLAYER_RESOURCE_KEYS = ("hp","max_hp","ep","max_ep","cp","max_cp")
 
 
-def player_values(row, scope, last_present):
+def player_resource_names(build):
+    return ("hp",) if build == KYOTO else ("hp","ep","cp")
+
+
+def player_values(row, scope, last_present, build):
     """Validate a copied sample; a reader joining midstream has no previous scope."""
-    keys = ("hp","max_hp","ep","max_ep","cp","max_cp")
+    keys = PLAYER_RESOURCE_KEYS[:2] if build == KYOTO else PLAYER_RESOURCE_KEYS
     if row["state"] == "present":
         current = row.get("scope")
         if (type(current) is not int or current < 1 or
                 (scope is not None and current not in ((scope,scope+1) if last_present else (scope+1,))) or
                 any(type(row.get(k)) is not int for k in keys) or
-                any(not 0 <= row[k] <= row["max_"+k] <= 0x7fffffff for k in ("hp","ep","cp"))):
+                (build == KYOTO and any(k in row for k in PLAYER_RESOURCE_KEYS[2:])) or
+                any(not 0 <= row[k] <= row["max_"+k] <= 0x7fffffff for k in player_resource_names(build))):
             raise ValueError("Invalid player resource values or scope")
         return current
-    if row["state"] not in PLAYER_STATES or any(k in row for k in ("scope",*keys)):
+    if row["state"] not in PLAYER_STATES or any(k in row for k in ("scope",*PLAYER_RESOURCE_KEYS)):
         raise ValueError("Invalid or unavailable player sample")
     return scope
 
@@ -295,7 +302,7 @@ def player_sample_rows(rows, build):
     scope, last_present = 0, False
     for row in sample_rows(rows, build, PLAYER_JOURNAL, PLAYER_STATES):
         if row["kind"] == "sample":
-            scope = player_values(row,scope,last_present)
+            scope = player_values(row,scope,last_present,build)
             last_present = row["state"] == "present"
         yield row
 
@@ -414,7 +421,7 @@ JOURNALS = {
     ACTIVITY_JOURNAL: (b"[BattleActivityJournal] {", battle_activity_rows, (SKY1, SKY2)),
     TURN_BATTLE_JOURNAL: (b"[TurnBattleJournal] {", turn_battle_rows, TURN_BATTLE_BUILDS),
     CONDITION_JOURNAL: (b"[ConditionJournal] {", condition_sample_rows, (SKY1, SKY2)),
-    PLAYER_JOURNAL: (b"[PlayerResourceJournal] {", player_sample_rows, (SKY1, SKY2, HORIZON, DAYBREAK1, DAYBREAK2)),
+    PLAYER_JOURNAL: (b"[PlayerResourceJournal] {", player_sample_rows, (SKY1, SKY2, HORIZON, DAYBREAK1, DAYBREAK2, KYOTO)),
     NORDICS_JOURNAL: (b"[NordicsHealthJournal] {", nordics_sample_rows, (YSX, YSXPN)),
     NORDICS_PARTY_JOURNAL: (b"[NordicsParty] {", lambda rows, build: nordics_sample_rows(rows, build, NORDICS_PARTY_JOURNAL), (YSX, YSXPN)),
     SELECTED_HEALTH_JOURNAL: (b"[SelectedHealthJournal] {", selected_health_rows, (*INTEGER_HEALTH_BUILDS, YSX, YSXPN)),
@@ -674,7 +681,7 @@ def timeline_row(adapter, sequence, raw):
         if kind == "sample":
             row["state"] = raw["state"]
             row["scope"] = raw.get("scope")
-            row["values"] = ({k:raw[k] for k in ("hp","max_hp","ep","max_ep","cp","max_cp")}
+            row["values"] = ({k:raw[k] for k in PLAYER_RESOURCE_KEYS if k in raw}
                              if raw["state"] == "present" else None)
         return row
     if adapter == JOURNAL:

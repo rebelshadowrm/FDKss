@@ -93,5 +93,11 @@ authoring, protected field export and inspection, and the Kyoto stale
 Scene and process refusal checks. GitHub assets were downloaded and
 verified again after publication.
 
-Verify Kyoto's HP-only resource watch against independent reads across the protected Continue route and runtime reload.
+Kyoto's protected Continue route verified unavailable HP at the title and
+530/530 in the field against independent reads before and after reload. The
+installed examples now display and record the HP pair. Both journal
+generations independently seal and replay, and cancellation passed while
+Framework updates continued. [Typed watch evidence](milestones/M03-typed-inspection-and-watches.md#kyoto-hp-and-scene-watches)
+
+Verify Daybreak I and II selected HP, EP and CP watches against independent reads in their protected fields.
 Machine state and prior consumer checkpoints remain in ignored records.

@@ -6,7 +6,7 @@ from combat_journal_replay import verify_journal_replay
 from combat_observation_log import MAX_BYTES, read_log, source_streams, stream_name
 from combat_observations import (
     ADAPTER, JOURNAL, NORDICS_PARTY_JOURNAL, PARTY_LABEL_EVIDENCE, PLAYER_JOURNAL, SKY2, PartyHealthChanges,
-    encode, output_file, party_label, read_recording, timeline_row,
+    encode, output_file, party_label, player_resource_names, read_recording, timeline_row,
 )
 
 
@@ -59,7 +59,7 @@ def export_resource_summary(source, output):
                     previous = None
                     interruptions += 1
                     continue
-                for resource in ("hp", "ep", "cp"):
+                for resource in player_resource_names(header["build_sha256"]):
                     bucket = group(resource, "sampled_player", raw["scope"])
                     if previous and previous["scope"] == raw["scope"]:
                         compare(bucket, raw[resource] - previous[resource])
