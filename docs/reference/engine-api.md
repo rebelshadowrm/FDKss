@@ -15,6 +15,9 @@ with raw translation/quaternion float32 values and no assigned coordinate basis.
 It counts stored references, including inactive pools, and does not enable the
 retained object APIs below.
 
+The QuartzNotebook examples in this guide use the consumer mod distributed
+with FDK Saved Quartz Loadouts. [QuartzNotebook](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/tree/main/Mods/QuartzNotebook)
+
 ## Current roots and scene Actors
 
 `fdk.engine.player`, `fdk.engine.scene` and other supported roots resolve the

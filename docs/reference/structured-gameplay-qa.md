@@ -467,7 +467,7 @@ build against the packaged eight-game profile register.
 
 Each title reports archived launch coverage and any audited saved-field trace
 references. Missing records are unavailable. Inconsistent records fail. The
-report leaves fresh supported launch, active gameplay, Details, and Loadouts
+report leaves fresh supported launch, active gameplay, and attributed combat
 unavailable and retains the archive and receipt digests for follow-up.
 
 ## Check a gameplay journal
@@ -503,8 +503,7 @@ keeps aggregate effect and transition checks unavailable while preserving
 observed totals and rows. Invalid committed records, broken action links
 and contradictions in the observed prefix fail. A complete encounter in
 an unsealed file can pass its individual coverage checks. The journal's
-overall status is still unavailable and Details output requires a valid
-trailer. The report includes the hash of the full input and of the
+overall status remains unavailable until a valid trailer is present. The report includes the hash of the full input and of the
 committed payload. Replay runs leave fresh gameplay and launch
 coverage unavailable.
 
@@ -538,8 +537,7 @@ trailer to the harness. Use this manifest for one finished capture:
 Paths are relative to the manifest. Include every observed encounter ID
 and an independent expectation for each, up to 32 encounters. The source
 uses one initial save and scene load followed by one or more field and
-combat windows. A Quartz snapshot before the first field event belongs to
-the first window. Each window requires an explicit matching encounter end.
+combat windows. Each field window requires an explicit matching encounter end.
 For active gameplay, the launch observation precedes the save load. Include
 `"launch_receipt": {"path": "launch.json", "sha256": "<receipt SHA-256>"}`
 in the seal manifest. The seal check verifies the receipt pin, launch
