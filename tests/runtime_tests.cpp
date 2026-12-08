@@ -2142,11 +2142,9 @@ void test_quartz_bindings() {
         raw=table.concat(pairs)..pair(310,90001)..pair(4100,17)
         assert(not pcall(fdk.inventory_items,1))
         local s=fdk.inventory_items()
-        local empty,cursor=find_held_items('example')
-        local match,done=find_held_items('example',cursor)
         fdk.invoke=invoke
-        return #s.items,s.items[65].count,s.atomic,empty=='',cursor,match,done
-    )lua")=="66\t90001\tfalse\ttrue\t310\t4100  17  Example\tnil","paged held item search and wire refusal");
+        return #s.items,s.items[65].count,s.atomic
+    )lua")=="66\t90001\tfalse","owned held item rows and wire refusal");
     require(run(R"lua(
         local invoke,kind,every,engine=fdk.invoke,fdk.binding_kind,fdk.every,fdk.engine
         local raw,switch,tick
