@@ -19,3 +19,19 @@ Use the established discovery surfaces to close per-build gaps in filtering,
 duplicate disambiguation, pagination, selection, inspection and export. Repeat
 across a relevant transition or reload on each promoted build. Record
 unsupported operations explicitly in the capability ledger.
+
+## Protected field evidence
+
+Horizon passed the installed [spatial projection](../../reference/live-actor-query.md)
+twice from fresh private-desktop processes with `v0.8.0-rc.1`. Both runs matched
+3,721 stored references and selected two copy-local rows before and after
+reload. They verified query-to-process linkage, hook restoration, and original
+profile and preference data. Reuse this runner and query pairing for the
+remaining supported fields.
+
+Kyoto's pinned copied-save fixture reached an advancing enabled Continue
+command on the private desktop. Its window and Framework owner shared one
+thread. A private probe verified raw and processed Enter press and release.
+The confirmation dialog remained unopened. The remaining dependency is the
+title menu's logical Accept mapping and consumption with the current profile.
+The probes closed their owned processes and restored original data.

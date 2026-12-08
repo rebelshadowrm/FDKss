@@ -75,6 +75,18 @@
       "present_in": "v0.7.0-rc.1",
       "evidence": ["../reference/supports.md", "../reference/scene-actor-spatial.md", "../reference/copied-api-sdk.md", "milestones/M02-copied-discovery.md"],
       "limits": "Validation scope varies by operation and profile. General portable discovery and retained ownership are open."
+    },
+    {
+      "id": "P02.horizon-protected-spatial-projection",
+      "operation": "Count references and select spatial rows from the installed Actor query across reload",
+      "profiles": ["horizon"],
+      "states": "Pinned VAR-halla copied-save field on an unminimized private Windows desktop",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.1",
+      "evidence": ["../reference/live-actor-query.md", "milestones/M02-copied-discovery.md"],
+      "limits": "Two advancing samples per phase in each of two fresh processes. The unfiltered count and two selected rows are copied projections. Full value comparison and identity across scenes remain separate."
     }
   ]
 }
