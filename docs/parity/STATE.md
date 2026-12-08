@@ -2,13 +2,15 @@
 
 December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
 
-- Active work is [M01 installed author platform](milestones/M01-installed-author-platform.md).
+- Active work is [M02 portable copied discovery](milestones/M02-copied-discovery.md).
+  [M01](milestones/M01-installed-author-platform.md) shipped the installed SDK
+  and core lifecycle slice. Broader author-platform work remains open.
   M00 completed its exact-commit publication rehearsal.
   [PR #1](https://github.com/rebelshadowrm/FDKss/pull/1) merged the charter and
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.7.0-rc.1`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.1`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -44,8 +46,9 @@ verified both native generations, detach, normal exit, and original data.
 The installed host also preserved the working NativeClock generation and its
 Lua peer after an intentional replacement failure.
 
-Freeze the integrated v0.8.0-rc.1 commit and verify its actual Windows archive.
-The [active plan](milestones/M01-installed-author-platform.md) records the
-candidate scope and final package gates. The [release record](RELEASES.md)
-tracks the proposed version and exact new artifact once built. Machine state
-and prior consumer checkpoints remain in ignored records.
+The published `v0.8.0-rc.1` archive passed the exact-commit build, local
+installed authoring and all eight protected lifecycles. The
+[release record](RELEASES.md) ties those results to the tag and downloaded bytes.
+
+Verify the pinned Kyoto copied-save route on the private desktop, then compare copied Scene and Actor discovery in the observed field.
+Machine state and prior consumer checkpoints remain in ignored records.

@@ -620,6 +620,7 @@ install(FILES docs/parity/GOAL.md docs/parity/STATE.md docs/parity/CAPABILITIES.
     docs/parity/CROSSWALK.md docs/parity/DECISIONS.md docs/parity/RELEASES.md
     DESTINATION docs/parity)
 install(FILES docs/parity/milestones/M01-installed-author-platform.md
+    docs/parity/milestones/M02-copied-discovery.md
     DESTINATION docs/parity/milestones)
 install(DIRECTORY skills DESTINATION .)
 install(DIRECTORY examples DESTINATION .)
