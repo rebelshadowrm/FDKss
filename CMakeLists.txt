@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(FDKss VERSION 0.6.0 LANGUAGES C CXX)
+project(FDKss VERSION 0.7.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(FetchContent)
@@ -199,14 +199,9 @@ if(BUILD_TESTING)
         add_test(NAME fdk_title_phase COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/title_phase_tests.py")
         add_test(NAME fdk_title_state_trace COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/title_state_trace_tests.py")
         add_test(NAME fdk_sky2_title_state COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/sky2_title_state_tests.py")
-        add_test(NAME fdk_quartz_loadout COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/quartz_loadout_tests.py")
-        add_test(NAME fdk_quartz_route COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/quartz_route_tests.py")
         add_test(NAME fdk_combat_observations COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/combat_observations_tests.py")
         add_test(NAME fdk_combat_observation_log COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/combat_observation_log_tests.py")
         add_test(NAME fdk_combat_journal_replay COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/combat_journal_replay_tests.py")
-        add_test(NAME fdk_details_effect_summary COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/details_effect_summary_tests.py")
-        add_test(NAME fdk_details_meter_reset COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/details_meter_reset_tests.py")
-        add_test(NAME fdk_structured_details_replay COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/structured_details_replay_tests.py")
         add_test(NAME fdk_copied_api_sdk COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/copied_api_sdk_tests.py")
         add_test(NAME fdk_known_field COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/known_field_tests.py")
         add_test(NAME fdk_current_scene COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/current_scene_tests.py")
@@ -291,7 +286,6 @@ if(BUILD_TESTING)
         add_test(NAME fdk_texture_conversion COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/texture_tests.py")
     endif()
     add_executable(fdkss_tests tests/runtime_tests.cpp)
-    target_compile_definitions(fdkss_tests PRIVATE FDKSS_QUARTZ_NOTEBOOK="${CMAKE_SOURCE_DIR}/examples/Mods/QuartzNotebook")
     target_compile_definitions(fdkss_tests PRIVATE
         FDKSS_PLAYER_JOURNAL="${CMAKE_SOURCE_DIR}/examples/Mods/PlayerResourceJournal/Scripts/main.lua"
         FDKSS_COMBAT_OBSERVATION="${CMAKE_SOURCE_DIR}/examples/Mods/CombatObservation/Scripts/main.lua")
@@ -543,7 +537,7 @@ install(DIRECTORY examples/Mods/ResourceJournal examples/Mods/PlayerResourceJour
 install(DIRECTORY examples/scripts DESTINATION examples)
 install(FILES "${lua_SOURCE_DIR}/src/lua.h" DESTINATION licenses RENAME Lua-license-and-header.txt)
 install(FILES "${yyjson_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME yyjson-license.txt)
-install(FILES tools/combat_observations.py tools/combat_observation_log.py tools/combat_journal_replay.py tools/combat_resource_summary.py tools/details_action_ledger.py tools/details_resource_replay.py tools/details_live_resources.py tools/details_battle_replay.py tools/details_effect_summary.py tools/peer_resources.json DESTINATION tools)
+install(FILES tools/combat_observations.py tools/combat_observation_log.py tools/combat_journal_replay.py tools/combat_resource_summary.py tools/peer_resources.json DESTINATION tools)
 install(FILES include/fdkss/scene_actor_position.lua include/fdkss/resource_change_history.lua
     include/fdkss/inventory_counts.lua DESTINATION include/fdkss)
 install(FILES tools/console.py tools/inspector.py tools/dump_sdk.py tools/copied_api_sdk.py tools/export_scene.py tools/export_scripts.py tools/export_commands.py tools/export_resource.py tools/windows_process.py tools/pac.py tools/fdk_json.py tools/script_sdk.py tools/compile_script.py tools/mdl.py tools/texture.py tools/requirements.txt tools/texture-requirements.txt DESTINATION tools)
@@ -600,8 +594,8 @@ install(FILES tools/p3a_access.py tools/quartz_catalog.py tools/table_inspect.py
 install(DIRECTORY tools/schemas tools/licenses DESTINATION tools COMPONENT OfflinePeerTools)
 install(FILES docs/reference/offline-assets.md docs/reference/asset-tools.md docs/reference/sky2-encounter-evidence.md DESTINATION docs/reference COMPONENT OfflinePeerTools)
 install(FILES tools/structured_gameplay_acceptance.py tools/combat_observation_log.py
-    tools/combat_observations.py tools/combat_journal_replay.py tools/details_effect_summary.py
-    tools/details_resource_replay.py tools/quartz_loadout.py tools/quartz_route.py tools/daybreak_quartz_planner.py tools/game_test_profiles.json
+    tools/combat_observations.py tools/combat_journal_replay.py
+ tools/game_test_profiles.json
     DESTINATION tools COMPONENT StructuredGameplayQA)
 install(FILES docs/reference/structured-gameplay-qa.md docs/reference/combat-observations.md docs/reference/lua-api.md
     DESTINATION docs/reference COMPONENT StructuredGameplayQA)
@@ -658,7 +652,7 @@ install(FILES tools/application_viewport.py DESTINATION tools COMPONENT LiveInte
 install(FILES tools/application_timing.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/scene_loads.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/isolated_scene_history.py DESTINATION tools COMPONENT LiveIntegrationTools)
-install(FILES tools/quartz_loadout.py tools/quartz_route.py tools/known_field.py DESTINATION tools COMPONENT LiveIntegrationTools)
+install(FILES tools/known_field.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/current_scene.py DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tools/scene_inventory.py tools/scene_inventory_profiles.json DESTINATION tools COMPONENT LiveIntegrationTools)
 install(FILES tests/live/ysx_core_lifecycle.json DESTINATION tests/live COMPONENT LiveIntegrationTools)
@@ -707,7 +701,7 @@ install(FILES tools/game_test_desktop.py tools/run_isolated_game_test.py tools/r
     tools/isolated_time_scale.py
     tools/isolated_actor_placement.py
     tools/isolated_player_resource.py
-    tools/isolated_resource_startup.py tools/combat_observations.py tools/combat_observation_log.py tools/combat_journal_replay.py tools/combat_resource_summary.py tools/details_action_ledger.py tools/details_resource_replay.py tools/details_live_resources.py tools/details_battle_replay.py tools/details_effect_summary.py tools/peer_resources.json
+    tools/isolated_resource_startup.py tools/combat_observations.py tools/combat_observation_log.py tools/combat_journal_replay.py tools/combat_resource_summary.py tools/peer_resources.json
     tools/game_gpu_engine.py
     tools/isolated_script_authoring.py tools/compile_script.py tools/run_lua_scenario.py
     DESTINATION tools COMPONENT LiveIntegrationTools)

@@ -30,7 +30,7 @@ Richer engine capabilities remain bounded to their accepted per-game packs.
 | Party HP observation | The shared combat API follows either [Nordics party member](combat-observations.md#observe-either-nordics-party-members-hp) through changes in player control | Each subscription has its own Scene and member baseline |
 | Actor selector inspection | Kyoto copies the [Actor selector and optional status key](scene-actor-spatial.md#copy-kyoto-actor-selectors-and-status-keys) from an exact direct Scene slot | Original-code and fixture coverage. Copied values can repeat across Actors. |
 | SDK generation | Verified Sky layout prefixes/annotations/signatures; pinned eight-game metadata-only RTTI/vtable exports and [accepted non-Sky copied-API bundles](copied-api-sdk.md) | Unknown signatures stay candidates; non-Sky native declarations remain empty; RTTI does not recover arbitrary field reflection |
-| Inventory and Quartz | Both Sky planners check per-slot compatibility, temporary clears and observed stock. The copied-save exporter reads named loadouts and spare counts for all 84 Sky1 or 128 Sky2 Quartz. [Inspection guide](offline-assets.md#read-a-sky1-loadout-from-a-copied-save) | Sky2 has live field captures. Sky1 save inspection has offline original-code coverage. Live equipment exchange, refresh effects and restoration remain open. |
+| Inventory and Quartz | Both Sky planners check per-slot compatibility, temporary clears and observed stock. The copied-save exporter reads named loadouts and spare counts for all 84 Sky1 or 128 Sky2 Quartz. [Inspection guide](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#read-a-sky1-loadout-from-a-copied-save) | Sky2 has live field captures. Sky1 save inspection has offline original-code coverage. Live equipment exchange, refresh effects and restoration remain open. |
 | Content/script authoring | File overlays, FPAC extraction, JSON bytecode assembly and restricted loaded-function calls | Engine-owned object creation, general Actor-context action/wait jobs and the original source-language compiler are not implemented |
 | Scene/model export | Scene transforms, MDL v4 geometry, supported skinning/isolated clips and packed colors | Complete scene reconstruction, native playback/blending, GPU deformation and shader/material fidelity remain incomplete |
 | Offline peer assets | Verified copied P3A/FPAC packages, seven table profiles/editing and external v1/v2/v4 model/motion/material workflows | Native loading/rendering/collision and unknown table semantics remain unverified; explicit raw coverage retained |
@@ -81,7 +81,7 @@ attribution. [Combat observation formats](combat-observations.md)
 
 Sky1 and Sky2 players can build named Quartz presets from captured slots
 and compare inventory needs without opening the game.
-[Preset editing](offline-assets.md#compose-a-quartz-preset)
+[Preset editing](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#compose-a-quartz-preset)
 
 Sky mods can subscribe to changes of the complete copied battle roster and
 record ordered resource snapshots for replay.
@@ -99,7 +99,7 @@ sequences and failed post-call reads. [Recording commands](combat-observations.m
 
 The live Sky2 player bridge sends changes to the same Details recorder while
 the game runs. Each selected player scope has its own observation window.
-Lost samples interrupt the comparison. [Live setup](combat-observations.md#stream-player-samples-into-details)
+Lost samples interrupt the comparison. [Live setup](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#stream-player-samples-into-details)
 
 Sky mods can compare the entire current XYZ position before sending one
 placement to the original game routine. The PlayerNudge example checks its
@@ -113,16 +113,16 @@ A Sky mod retaining a Scene Actor can submit its XYZ placement only while that r
 
 Sky2 preset planning can show a shortest rearrangement that temporarily empties
 a changed slot, subject to the observed inventory and duplicate groups.
-[Quartz planning](offline-assets.md#compose-a-quartz-preset)
+[Quartz planning](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#compose-a-quartz-preset)
 
 For a Sky2 character capture, the Quartz planner lists named choices for each
 slot with the game's compatibility result and the observed spare count. A
 preset preview also checks each install against its proposed intermediate
-equipment. [Quartz options](offline-assets.md#compose-a-quartz-preset)
+equipment. [Quartz options](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#compose-a-quartz-preset)
 
 Sky1 also supports named slot options and preset compatibility checks using
 its six-slot rules and the first chapter's return codes.
-[Sky loadout planning](offline-assets.md#compose-a-quartz-preset)
+[Sky loadout planning](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#compose-a-quartz-preset)
 
 Sky2 resource windows retain their game, executable SHA-256, adapter and
 session through Details history and replay. The local receiver also records
@@ -166,7 +166,7 @@ from archived Sky2 Details probe captures. [Recording commands](combat-observati
 
 Sky2 research timelines can include the action stages, target candidates,
 item evidence and coverage gaps from a matching Sora2-Details ledger.
-[Replay a Details action research ledger](combat-observations.md#replay-a-details-action-research-ledger)
+[Replay a Details action research ledger](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#replay-a-details-action-research-ledger)
 
 Sky mods can watch spare stock for selected item IDs and receive copied counts
 when inventory changes. QuartzNotebook prints the changed items.
@@ -215,7 +215,7 @@ QuartzNotebook displays these alongside equipped Quartz with `quartz_report(0, t
 Compare a single named Sky preset with a saved observation. The preview shows
 the shortest modeled route that passes stock, return-capacity and install
 checks, or identifies slot restrictions that prevent it.
-[Compare Quartz presets](offline-assets.md#compose-a-quartz-preset)
+[Compare Quartz presets](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#compose-a-quartz-preset)
 
 Sky Lua mods can look up a Quartz's duplicate group and scope in the loaded
 catalog. QuartzNotebook uses the catalog to list held items that pass a
@@ -232,7 +232,7 @@ selection on reload. [Native event subscriptions](native-mods.md#subscribe-to-se
 
 Mod authors can open a sealed Sky2 probe recording in the Details meter.
 The exporter preserves encounter IDs and uses the pinned peer projector.
-[Replay archived battles](combat-observations.md#open-projected-battles-in-details)
+[Replay archived battles](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#open-projected-battles-in-details)
 
 Sky resource-history readers can page independently through copied setters.
 On Sky2, ResourceJournal can stream those pages to a local Details recorder.
@@ -342,7 +342,7 @@ On the pinned Horizon build, PlayerNudge can compare and submit XYZ for the sele
 
 A compiled plugin can copy another mod's versioned snapshot during its callbacks. The ClockSettings Lua example changes NativeClock's publication interval and restores the default on withdrawal. [Native snapshot readers](native-mods.md#read-another-mods-snapshot)
 
-Details can replay sealed player-resource journals from Sky1, Sky2 and Horizon, and Sky setter journals. The window preserves the exact game/build and sampled changes. [Resource replay](combat-observations.md#replay-sampled-resource-changes-in-sora2-details)
+Details can replay sealed player-resource journals from Sky1, Sky2 and Horizon, and Sky setter journals. The window preserves the exact game/build and sampled changes. [Resource replay](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#replay-sampled-resource-changes-in-sora2-details)
 
 A Lua mod can keep an exact name and class query, discover its read-only properties, and copy selected values from the unique current match. CurrentSceneObserver uses it to inspect landmarks. [Named Actor properties](scene-actor-spatial.md#inspect-a-named-actors-properties)
 

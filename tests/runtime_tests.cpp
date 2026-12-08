@@ -1819,11 +1819,10 @@ void test_player_journal_history() {
     require(fdkss_execute(f.runtime,"Journal",code,result,sizeof(result))==FDKSS_OK &&
             std::string(result)=="true","shipped player journal history, cursor and epoch");
 }
-void test_quartz_notebook() {
+void test_quartz_bindings() {
     Fixture f;
     fs::create_directories(f.root);
-    fs::copy(FDKSS_QUARTZ_NOTEBOOK, f.root / "Notebook", fs::copy_options::recursive);
-    std::ofstream(f.root / "Notebook" / "enabled.txt") << "1";
+    f.script("QuartzBindings", "");
     f.create();
     struct SlotState { int count=6, item=4100, level_offset=0; } slot_state;
     auto &slot_count=slot_state.count;
@@ -1914,81 +1913,13 @@ void test_quartz_notebook() {
             fdkss_register_typed_native(f.runtime,"engine.item_definitions",definitions,&definition_mode)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.named_item_definitions",named_definitions,&definition_mode)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.inventory_counts",inventory,&observed_stock)==FDKSS_OK &&
-            fdkss_start(f.runtime)==FDKSS_OK, "QuartzNotebook startup");
+            fdkss_start(f.runtime)==FDKSS_OK, "Quartz binding fixture startup");
     auto run = [&](const char *source) {
         char result[512]{};
-        if (fdkss_execute(f.runtime,"Notebook",source,result,sizeof(result))!=FDKSS_OK)
-            throw std::runtime_error(std::string("QuartzNotebook Lua failed. ")+fdkss_last_error(f.runtime));
+        if (fdkss_execute(f.runtime,"QuartzBindings",source,result,sizeof(result))!=FDKSS_OK)
+            throw std::runtime_error(std::string("Quartz binding Lua failed. ")+fdkss_last_error(f.runtime));
         return std::string(result);
     };
-    require(run(R"lua(
-        original_panel,original_text,original_kind,original_names=fdk.mod_panel,fdk.set_overlay_text,fdk.binding_kind,list_quartz_loadouts
-        own_panel=false
-        fdk.binding_kind=function(key) if key=='game.mod_panel' then return 'typed' end return original_kind(key) end
-        fdk.mod_panel=function(op)
-            if op=='open' then own_panel=true;return true end
-            local selected=own_panel
-            if op=='close' then own_panel=false end
-            return selected
-        end
-        fdk.set_overlay_text=function(text) return fdk.publish_mod_snapshot('overlay_text',1,text) end
-        original_save=save_quartz_loadout
-        browser_files={Missing=true}
-        list_quartz_loadouts=function()
-            local names={}
-            for name in pairs(browser_files) do names[#names+1]=name end
-            table.sort(names)
-            return names
-        end
-        save_quartz_loadout=function(character,name)
-            assert(character==0)
-            if browser_files[name] then return false end
-            if name=='Unstable' then error('field changed') end
-            browser_files[name]=true
-            return true
-        end
-        function page_text() return (fdk.read_mod_snapshot(fdk.mod_name,'overlay_text',1)) end
-        return start_quartz_browser(0)==2 and page_text():find('Current equipment',1,true)~=nil
-    )lua")=="true","open Quartz browser on the current character");
-    const auto key=[&](int code,int modifiers) {
-        fdkss_value keys[3]{};
-        keys[0].type=FDKSS_INTEGER;keys[0].integer=code;
-        keys[1].type=FDKSS_BOOLEAN;keys[1].boolean=1;
-        keys[2].type=FDKSS_INTEGER;keys[2].integer=modifiers;
-        require(fdkss_emit_values(f.runtime,"input.key",keys,3)==FDKSS_OK,"Quartz browser key");
-    };
-    key(0x76,0);
-    require(run("return page_text():find('Current equipment',1,true)~=nil")=="true","unmodified key navigated");
-    key(0x76,2);
-    require(run("return page_text():find('Cannot inspect this page',1,true)~=nil")=="true","missing preset page");
-    key(0x75,2);
-    require(run("return page_text():find('Current equipment',1,true)~=nil")=="true","previous preset");
-    key(0x74,0);
-    require(run("return not browser_files['Character 0 - 1']")=="true","unmodified key saved equipment");
-    key(0x74,2);
-    require(run(R"lua(
-        assert(browser_files['Character 0 - 1'] and page_text():find('2/3   Character 0 - 1',1,true))
-        local saved,why=save_quartz_browser_loadout('Missing')
-        assert(saved==nil and why:find('already exists',1,true) and page_text():find('Save failed',1,true))
-        saved,why=save_quartz_browser_loadout('Unstable')
-        assert(saved==nil and why:find('field changed',1,true))
-        browser_files['character 0 - 2']=true
-        return true
-    )lua")=="true","capture failure preserved the current page");
-    key(0x74,2);
-    require(run("return browser_files['Character 0 - 3'] and page_text():find('Character 0 - 3',1,true)~=nil")=="true",
-            "capture skipped occupied names after a failed save");
-    key(0x77,2);
-    require(run("return not own_panel and page_text()==nil and not stop_quartz_browser()")=="true","close Quartz browser");
-    key(0x74,2);
-    require(run("return save_quartz_browser_loadout()==nil and not browser_files['Character 0 - 4']")=="true","closed browser saved equipment");
-    require(run("start_quartz_browser(0);own_panel=false;return true")=="true","replace browser owner");
-    key(0x74,2);
-    require(run("return not browser_files['Character 0 - 4'] and not stop_quartz_browser()")=="true","displaced browser saved equipment");
-    key(0x76,2);
-    require(run("return page_text()==nil and quartz_browser_page(1)==nil")=="true","stale Quartz hotkey");
-    require(run("fdk.mod_panel,fdk.set_overlay_text,fdk.binding_kind,list_quartz_loadouts,save_quartz_loadout=original_panel,original_text,original_kind,original_names,original_save;return true")=="true",
-            "restore notebook test bindings");
     require(run(R"lua(
         local preview=fdk.quartz_stock_requirements
         local result=preview(0,{3701,4100,3701,3701,3701,3701})
@@ -2118,8 +2049,6 @@ void test_quartz_notebook() {
     require(run("local s=fdk.item_definitions({4999,310,4100});return s.missing_ids[1],s.items[310].stack_size,"
                 "s.items[310].return_limit,s.items[4100].return_limit,s.atomic")==
             "4999\t0\t99999\t99\tfalse","missing and special item stack definitions");
-    require(run("return quartz_stock_room({4100})")=="Item 4100 stock 0 return limit 99 table stack 99",
-            "QuartzNotebook stock and loaded return capacity");
     require(run(R"lua(
         local invoke=fdk.invoke
         local capacity,bytes=6,string.char(255,0,1,2,4,0)
@@ -2137,14 +2066,13 @@ void test_quartz_notebook() {
         assert(not pcall(fdk.orbment_slot_definitions,0))
         bytes=string.char(255,0,0)
         assert(fdk.orbment_slot_definitions(0).slots[1].level_bypass==nil)
-        assert(quartz_report(0,true):find('line 255, element 0',1,true))
         bytes=''
         assert(#fdk.orbment_slot_definitions(654).slots==0)
         capacity=nil
         assert(fdk.orbment_slot_definitions(0)==nil and not pcall(fdk.orbment_slot_definitions,65535))
         fdk.invoke=invoke
         return true
-    )lua")=="true","per-build Orbment rules and notebook presentation");
+    )lua")=="true","per-build Orbment slot rules");
     require(run(R"lua(
         local invoke=fdk.invoke
         local capacity,raw,items=7,nil,nil
@@ -2176,23 +2104,15 @@ void test_quartz_notebook() {
         assert(not pcall(fdk.quartz_catalog))
         raw=a..row(3702,1,0,0)
         assert(fdk.quartz_catalog().items[3701].minimum_slot_level==nil)
-        local s=spare_quartz_for_slot(0,0)
-        assert(#s.matching==1 and s.matching[1].item_id==3702 and s.unresolved[1].item_id==3701)
         raw=raw..row(4100,4,0,0)
-        s=spare_quartz_for_slot(0,0)
-        assert(#s.matching==1 and #s.unresolved==0)
         assert(fdk.quartz_item_definitions({3701})==nil)
         items=string.pack('<I4I4I4I4I4',3702,2,2,5,0)
-        s=spare_quartz_for_slot(0,0,true)
-        assert(#s.matching==1 and s.matching[1].item_id==3702 and #s.unresolved==0)
         local d=fdk.quartz_item_definitions({3701,3702})
         assert(d.missing_ids[1]==3701 and not d.items[3702].any_character and d.items[3702].characters[2]==0)
         items=string.pack('<I4I4I4I4',3702,2,1,5)
-        assert(#spare_quartz_for_slot(0,0,true).matching==0)
         items=string.pack('<I4I4I4I4',3702,2,1,65535)
         assert(fdk.quartz_item_definitions({3702}).items[3702].any_character)
         items=''
-        assert(spare_quartz_for_slot(0,0,true).unresolved[1].item_id==3702)
         for _,bad in ipairs({'xx',string.pack('<I4I4I4',3702,1,0),string.pack('<I4I4I4',3702,1,2),
                               string.pack('<I4I4I4I4',3701,1,1,0),string.pack('<I4I4I4I4',3702,256,1,0)}) do
             items=bad
@@ -2200,7 +2120,7 @@ void test_quartz_notebook() {
         end
         fdk.invoke=invoke
         return true
-    )lua")=="true","Quartz duplicate scopes, Sky level rules and spare items with incomplete evidence");
+    )lua")=="true","Quartz duplicate scopes, Sky level rules and item declarations");
     require(run(R"lua(
         local invoke=fdk.invoke
         local raw
@@ -2279,96 +2199,14 @@ void test_quartz_notebook() {
     definition_mode=0;
     for (int n : {6,7}) {
         slot_count = n;
-        require(run("local s=inspect_quartz(0); local last=s.slots[#s.slots]; return #s.slots,last.level,last.inventory_count,s.slots[1].inventory_count")
-                ==std::to_string(n)+"\t"+std::to_string(n-1)+"\t0\tnil","Quartz slots and inventory counts");
-        require(run("return quartz_report(0)").find("unknown")!=std::string::npos,"Unknown item ID in report");
+        require(run("local s=fdk.quartz_slots(0); local last=s.slots[#s.slots]; return #s.slots,last.level")
+                ==std::to_string(n)+"\t"+std::to_string(n-1),"Quartz slots");
     }
     require(run("local s=fdk.stored_characters(); local c=s.characters; return #c,c[1].char_id,c[1].records,c[2].char_id,c[3].char_id,s.excluded_records")
             =="3\t0\t2\t37\t65534\t96","Direct character lookup IDs including duplicates and excluded records");
-    require(run("return quartz_characters()")=="0 (duplicate), 37, 65534","Discover characters in the example mod");
-    require(run("return quartz_report(1)")=="Character storage unavailable" &&
-            run("return quartz_report(2)")=="Character record absent","Quartz absence states");
-    require(run(R"lua(
-        fdk.call=function() return 'D8B2911D1576216BDC22D070550E4F531E105DE7ED2981885849669F4ACF8AAF' end
-        fdk.engine={scene={address='scene',map_id='mp2000'}, player={address='player'}}
-        fdk.battle_snapshot=function() return {count=0} end
-        assert(save_quartz_loadout(0,'Field A'))
-        local saved=fdk.read_data('Field A.json')
-        local observed=fdk.decode_json(saved)
-        assert(observed.game=='sky2' and observed.slots[7].index==6 and observed.slots[7].item_id==4100 and
-               observed.slots[7].level==6 and #observed.inventory==1 and
-               observed.inventory[1].item_id==4100 and observed.inventory[1].count==0)
-        assert(not save_quartz_loadout(0,'Field A') and fdk.read_data('Field A.json')==saved)
-        assert(save_quartz_loadout(0,'With Stock',{4100,3701}))
-        assert(fdk.save_new_data('notes.txt','notes'))
-        assert(table.concat(list_quartz_loadouts(),',')=='Field A,With Stock')
-        assert(#compare_quartz_loadout(0,'Field A').changes==0)
-        local stock=compare_quartz_loadout(0,'Field A',true).items
-        assert(stock[1].item_id==4100 and stock[1].additional_copies==0 and stock[1].shortfall_against_observed_count==0)
-        assert(quartz_compare_report(0,'Field A',true):find('0 spare, 0 missing',1,true))
-        assert(not pcall(compare_quartz_loadout,1,'Field A'))
-        observed.slots[7].item_id=4200
-        assert(fdk.save_new_data('Changed.json',fdk.encode_json(observed)))
-        local diff=compare_quartz_loadout(0,'Changed')
-        assert(#diff.changes==1 and diff.changes[1].index==6 and diff.changes[1].desired_item==4200)
-        assert(quartz_compare_report(0,'Changed'):find('Slot 6: 4100 to 4200',1,true))
-        local recorded=fdk.decode_json(fdk.read_data('With Stock.json')).inventory
-        assert(#recorded==2 and recorded[1].item_id==4100 and recorded[1].count==0 and
-               recorded[2].item_id==3701 and recorded[2].count==3)
-        assert(import_quartz_loadout('Imported', saved) and export_quartz_loadout('Imported')==saved)
-        observed.format='fdkss.quartz-preset'
-        observed.base_sha256=string.rep('a',64)
-        observed.atomic,observed.inventory,observed.map_id=nil,nil,nil
-        for _,slot in ipairs(observed.slots) do slot.level=nil end
-        local proposed=fdk.encode_json(observed)
-        assert(import_quartz_loadout('Planned', proposed) and export_quartz_loadout('Planned')==proposed)
-        assert(not import_quartz_loadout('Imported', proposed) and export_quartz_loadout('Imported')==saved)
-        local imported=compare_quartz_loadout(0,'Planned')
-        assert(imported.planned and #imported.changes==1 and imported.changes[1].desired_item==4200)
-        observed.slots[7].index=5
-        assert(not pcall(import_quartz_loadout,'Broken',fdk.encode_json(observed)) and not fdk.read_data('Broken.json'))
-        observed.slots[7].index=6
-        observed.char_id=65535
-        assert(not pcall(import_quartz_loadout,'Invalid Character',fdk.encode_json(observed)))
-        observed.char_id=0
-        observed.build_sha256=string.rep('c',64)
-        assert(not pcall(import_quartz_loadout,'Foreign',fdk.encode_json(observed)))
-        assert(not pcall(import_quartz_loadout,'../Outside',saved) and not pcall(export_quartz_loadout,'missing'))
-        assert(not pcall(save_quartz_loadout,0,'Duplicate',{3701,3701}) and not fdk.read_data('Duplicate.json'))
-        local kind, read_records = fdk.binding_kind, fdk.inventory_records
-        fdk.binding_kind=function(name)
-            if name=='engine.inventory_records' then return 'typed' end
-            return kind(name)
-        end
-        local reads, drifting = 0, false
-        fdk.inventory_records=function(ids)
-            reads = reads + 1
-            local stock, items = fdk.inventory_counts(ids), {}
-            for _,id in ipairs(ids) do
-                items[id] = {count=stock.counts[id]}
-                if id == 4100 then items[id].acquisition_mark = drifting and reads == 2 end
-                if id == 3701 then items[id].acquisition_mark = true end
-            end
-            return {items=items, atomic=false}
-        end
-        assert(save_quartz_loadout(0,'With Marks',{4100,3701,310},true))
-        local marked=fdk.decode_json(fdk.read_data('With Marks.json')).inventory
-        assert(#marked==3 and marked[1].item_id==4100 and marked[1].acquisition_mark==false and marked[1].count==0)
-        assert(marked[2].item_id==3701 and marked[2].acquisition_mark==true and marked[2].count==3)
-        assert(marked[3].item_id==310 and marked[3].count==90001 and marked[3].acquisition_mark==nil)
-        assert(recorded[1].acquisition_mark==nil and recorded[2].acquisition_mark==nil)
-        reads, drifting = 0, true
-        assert(not pcall(save_quartz_loadout,0,'Changed Mark',{4100,3701},true))
-        assert(fdk.read_data('Changed Mark.json')==nil)
-        fdk.binding_kind, fdk.inventory_records = kind, read_records
-        fdk.battle_snapshot=function() return {count=1} end
-        assert(not pcall(save_quartz_loadout,0,'Battle') and fdk.read_data('Battle.json')==nil)
-        return true
-    )lua")=="true","named Quartz loadout export");
     require(run("return pcall(fdk.quartz_slots,65535)").starts_with("false\t"),"Invalid character ID");
     run(R"(
         local ids={3701,4100}
-        assert(not pcall(watch_quartz_stock,{3701,3701}))
         stock_events={}; failures=0
         stock_timer=fdk.observe_inventory_counts(ids,.01,function(now,old,initial)
             if now then assert(now[4100]==0) end
@@ -2408,7 +2246,6 @@ void test_quartz_notebook() {
     require(run("return table.concat(quartz_events,','),quartz_failures,fdk.cancel_timer(quartz_timer)")==
             "4100:5/nil/true,4101:5/4100:5/false,4101:7/4101:5/false,absent/4101:7/false,"
             "nil/absent/false,4100:6/nil/false\t1\tfalse","Quartz item, level, absence, isolation and retirement");
-    require(run("return fdk.cancel_timer(watch_quartz_loadout(0))")=="true","QuartzNotebook slot subscription");
 
 }
 void test_property_snapshot() {
@@ -6268,7 +6105,7 @@ int main() {
         test_battle_mode("turn_battle"); test_battle_mode("wave_battle");
         test_kyoto_combat_hp();
         test_enemy_slot_health();
-        test_lifecycle_and_reload(); test_error_isolation(); test_invalid_inputs(); test_typed_natives(); test_console(); test_typed_events_and_removal(); test_hook_replacements(); test_content_only_mod(); test_script_references(); test_mod_unload(); test_timers(); test_key_bindings(); test_named_object_search(); test_property_schema(); test_inventory_counts(); test_player_journal_history(); test_quartz_notebook(); test_property_snapshot(); test_conditional_time_scale(); test_actor_notifications(); test_class_metadata(); test_command_group_discovery(); test_player_condition_copies(); test_combat_resource_changes(); test_battle_copies(); test_character_model_copy(); test_scene_inventory_copy(); test_scene_actors_copy(); test_scene_load_history_copy(); test_scene_actor_metadata_copy(); test_prepared_slot_resource_edit(); test_integer_character_health(); test_vector_rotation_values(); test_scene_actor_spatial_copy(); test_application_timing_copy(); test_framework_timing_copy(); test_current_scene_copy(); test_sky_scene_identity(); test_script_job_observation(); test_native_caller_identity();
+        test_lifecycle_and_reload(); test_error_isolation(); test_invalid_inputs(); test_typed_natives(); test_console(); test_typed_events_and_removal(); test_hook_replacements(); test_content_only_mod(); test_script_references(); test_mod_unload(); test_timers(); test_key_bindings(); test_named_object_search(); test_property_schema(); test_inventory_counts(); test_player_journal_history(); test_quartz_bindings(); test_property_snapshot(); test_conditional_time_scale(); test_actor_notifications(); test_class_metadata(); test_command_group_discovery(); test_player_condition_copies(); test_combat_resource_changes(); test_battle_copies(); test_character_model_copy(); test_scene_inventory_copy(); test_scene_actors_copy(); test_scene_load_history_copy(); test_scene_actor_metadata_copy(); test_prepared_slot_resource_edit(); test_integer_character_health(); test_vector_rotation_values(); test_scene_actor_spatial_copy(); test_application_timing_copy(); test_framework_timing_copy(); test_current_scene_copy(); test_sky_scene_identity(); test_script_job_observation(); test_native_caller_identity();
 #if defined(FDKSS_NATIVE_V1)
         test_native_plugins();
 #endif

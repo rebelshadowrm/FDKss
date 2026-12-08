@@ -2,12 +2,6 @@
 
 Use this register before adding archive, table, model, animation or compression tooling. Serialized formats do not establish runtime object layouts, ABI or lifetime. Reuse decisions apply to a concrete operation and pinned game build.
 
-The Sky2 battle replay bridge runs six pinned projector sources from the local Details checkout. The register records their normalized source hashes. [Replay procedure](combat-observations.md#open-projected-battles-in-details)
-
-The structured gameplay exporter also targets the Details replay loader.
-The pinned meter regression compiles unchanged consumer sources in a
-temporary workspace and compares synthetic Horizon totals. [Structured replay](structured-gameplay-qa.md#open-verified-effects-in-details)
-
 ## Resource register
 
 | Resource | Inspected revision / license | Use when | Reuse and fork decision |
@@ -45,7 +39,7 @@ latter has a checked external static preflight through
 
 | Resource | Inspected revision / license | Use when | Reuse and fork decision |
 | --- | --- | --- | --- |
-| [Sora2-Details](https://github.com/rebelshadowrm/Sora2-Details) | `ce03a918b0ae81824087c7a5d7cfc95d48db5844`; MIT; local working tree also contains modified/untracked research | Sky2 combat/resource/status/action/animation research, table joins, capture coverage and downstream meter validation | Prefer the user's local checkout, including preserved raw logs and negative results. Pin each selected file/trace by SHA-256 because HEAD does not identify local changes or ignored logs. Existing research has informed FDKss resource work; further integration requires a named consumer and independent native contract proof. No fork created; preserve MIT notice if incorporating source. |
+| [FDK Advanced Combat Logger](https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger) | `ce03a918b0ae81824087c7a5d7cfc95d48db5844`; MIT; local working tree also contains modified/untracked research | Sky2 combat/resource/status/action/animation research, table joins, capture coverage and downstream meter validation | Prefer the user's local checkout, including preserved raw logs and negative results. Pin each selected file/trace by SHA-256 because HEAD does not identify local changes or ignored logs. Existing research has informed FDKss resource work; further integration requires a named consumer and independent native contract proof. No fork created; preserve MIT notice if incorporating source. |
 | [SoraSaveSlots](https://github.com/Bestfast/SoraSaveSlots) | `7079af422ae2a86710dc93677192414f13ecc936`; no top-level license found | Per-game accessor/profile design and patch verification research | Full read-only signature counts checked on both pinned Sky files. Reference only; no installed plugin/source incorporation. Truncated scan counts and sequential partial-install failures cannot replace FDKss safety/restoration checks. No fork created. |
 | [sora2looseload](https://github.com/lmaple0/sora2looseload) | `745cf903bee976b72ad84c200a71e9137d666261`; MIT | Sky2 signature uniqueness, loose-loader preflight and hook coexistence research | Unchanged external verifier via `peer_runtime_preflight.py`; exact Sky2 static check passed. Optional debug output is not a combat feed. Live proxy composition remains unverified; no DLL installed or source/binary redistributed. No fork needed for unchanged external use. |
 

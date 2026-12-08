@@ -38,9 +38,8 @@ supported producers become available.
   with independently verified actions and combatant attribution when the
   applicable interfaces are established. Prioritize session, actor, ability and
   target attribution and explicit outcomes for the Advanced Combat Logger.
-- Prioritize configurable Loadouts through Trails Quartz presets. Gate applied
-  presets on independent equipped-slot and inventory observations. Keep
-  missing stock evidence visible during preview and replay.
+- Expose independently verified equipped-slot, eligibility and inventory observations.
+  These APIs support saved presets and future guarded operations.
 - Expand startup, core runtime, game-state, native functionality and lifetime
   stress coverage separately. Verify menu readiness, logo skipping and direct
   native loading as separate operations without bypassing required initialization.
@@ -57,9 +56,8 @@ requirements when an execution/resource limit prevents further work.
 - Unblock only advanced APIs requiring a demonstrated receiver/collection
   ownership contract. Core lifecycle, timers, console, reload and offline tools
   can proceed independently. Idle worker samples are not a safe Actor boundary.
-- Preserve Sora2-Details and quartz/loadout tools as reference consumers of the
-  general-purpose SDK. Equipment exchange still needs its own safety and
-  restoration evidence.
+- Maintain shared observation and validation contracts for the downstream logger
+  and loadout tools. Equipment exchange requires its own restoration evidence.
 - Validate representative real mods and use the
   [feature-based release gates](docs/reference/release-definition.md).
 

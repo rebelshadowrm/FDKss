@@ -745,17 +745,13 @@ def probe_battle_activity(raw):
 
 
 def export_timeline(source, output, *, party_labels=False, condition_arrays=False, condition_counters=False,
-                    details_actions=None, probe_activity=False):
+                    projection_factory=None, probe_activity=False):
     with source.open("rb") as stream, output_file(output) as dest:
         header, rows = read_recording(stream)
         timeline = dict(header, format="fdkss.combat-timeline", version=1)
-        projection = None
-        if details_actions is not None:
-            from details_action_ledger import load_details_actions
-            if header["adapter"] != ADAPTER or header["build_sha256"] != SKY2:
-                raise ValueError("Details action projection requires a pinned Sky2 probe recording")
-            projection = load_details_actions(*details_actions, MAX_LINE)
-            timeline["details_actions"] = projection.metadata
+        projection = projection_factory(header) if projection_factory else None
+        if projection is not None:
+            timeline["extension"] = projection.metadata
         if condition_counters:
             if header["build_sha256"] != SKY2 or header["adapter"] not in (ADAPTER, CONDITION_JOURNAL):
                 raise ValueError("Condition counters require a pinned Sky2 condition journal or probe recording")
@@ -785,7 +781,7 @@ def export_timeline(source, output, *, party_labels=False, condition_arrays=Fals
             if party_health is not None and row["kind"] == "party_health_sample":
                 row["sampled_change"] = party_health.observe(row)
             if projection is not None:
-                row["details"] = projection.match(sequence, raw)
+                row["extension"] = projection.match(sequence, raw)
             if condition_arrays:
                 conditions = probe_condition_array(raw)
                 if conditions is not None:
@@ -890,19 +886,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("record", "replay", "log-replay", "journal-replay", "verify-journal", "timeline", "session-timeline",
-                 "resource-summary", "observation-summary", "observation-window-summary", "observation-target-report",
-                 "details-replay", "details-messages", "details-battles", "details-effects"):
+                 "resource-summary", "observation-summary", "observation-window-summary", "observation-target-report"):
         command = commands.add_parser(name)
         command.add_argument("source", type=Path)
         if name == "verify-journal":
             continue
         command.add_argument("output", type=Path)
-        if name in ("details-battles", "details-effects"):
-            command.add_argument("--peer", type=Path, required=True, help="Local Sora2-Details source checkout")
-            command.add_argument("--trace-name", help="Original probe filename for older recordings without a saved name")
-        if name == "details-effects":
-            command.add_argument("--actions", action="store_true",
-                                 help="Include effective HP damage grouped by linked action observation")
         if name == "journal-replay":
             command.add_argument("--journal-number", type=int, default=1, help="One-based CombatObservation journal run")
         if name in ("observation-summary", "observation-window-summary", "observation-target-report"):
@@ -911,8 +900,6 @@ def main():
             command.add_argument("--setter-effects", action="store_true",
                                  help="Total copied native setter deliveries by resource and retained activity window")
         if name == "timeline":
-            command.add_argument("--details-actions", type=Path, nargs=2, metavar=("TRACE", "LEDGER"),
-                                 help="Join a matching Sky2 Details research action timeline to its original observations")
             command.add_argument("--condition-counters", action="store_true",
                                  help="Include the signed remaining counter from complete Sky2 condition records")
             command.add_argument("--condition-arrays", action="store_true",
@@ -947,7 +934,7 @@ def main():
                                 {a:n for a,n in requested.items() if n is not None})
     elif args.command == "timeline":
         export_timeline(args.source, args.output, party_labels=args.party_labels, condition_arrays=args.condition_arrays,
-                        condition_counters=args.condition_counters, details_actions=args.details_actions,
+                        condition_counters=args.condition_counters,
                         probe_activity=args.probe_battle_activity)
     elif args.command == "log-replay":
         from combat_observation_log import export_log_replay
@@ -971,18 +958,6 @@ def main():
     elif args.command == "observation-target-report":
         from combat_resource_summary import export_observation_target_report
         export_observation_target_report(args.source, args.output, compact=args.compact)
-    elif args.command == "details-replay":
-        from details_resource_replay import export_details_replay
-        export_details_replay(args.source, args.output)
-    elif args.command == "details-messages":
-        from details_resource_replay import export_details_messages
-        export_details_messages(args.source, args.output)
-    elif args.command == "details-battles":
-        from details_battle_replay import export_battles
-        print(json.dumps(export_battles(args.source, args.output, args.peer, args.trace_name), indent=2))
-    elif args.command == "details-effects":
-        from details_effect_summary import export_effect_summary
-        export_effect_summary(args.source, args.output, args.peer, args.trace_name, with_actions=args.actions)
     else:
         replay_trace(args.source, args.output)
 

@@ -7,12 +7,14 @@
     "scenario": "sky1-standalone-qa",
     "save": "qa-slot-3",
     "scene": "test-rolent",
-    "field": {"kind":"hostile","target":"test-beetle"},
+    "field": {
+      "kind": "hostile",
+      "target": "test-beetle"
+    },
     "actor": "estelle",
     "ability": "staff-swing",
     "target": "test-beetle",
-    "outcome": "win",
-    "quartz_loadout": {"char_id":0,"slots":[{"item_id":3700,"level":1},{"item_id":0,"level":1},{"item_id":0,"level":0},{"item_id":3701,"level":2},{"item_id":0,"level":0},{"item_id":0,"level":1}],"stock":{"3700":2,"3701":0}}
+    "outcome": "win"
   },
   "ysx": {
     "format": "fdkss.structured-gameplay.expectation",
@@ -22,7 +24,12 @@
     "scenario": "ysx-standalone-qa",
     "save": "qa-slot-4",
     "scene": "test-shore",
-    "field": {"kind":"movement","actor":"adol","from":"pier","to":"shore"},
+    "field": {
+      "kind": "movement",
+      "actor": "adol",
+      "from": "pier",
+      "to": "shore"
+    },
     "actor": "adol",
     "ability": "slash",
     "target": "test-wolf",
@@ -36,7 +43,10 @@
     "scenario": "ysxpn-standalone-qa",
     "save": "qa-slot-5",
     "scene": "test-isle",
-    "field": {"kind":"hostile","target":"test-crab"},
+    "field": {
+      "kind": "hostile",
+      "target": "test-crab"
+    },
     "actor": "karja",
     "ability": "axe-hit",
     "target": "test-crab",
@@ -50,7 +60,12 @@
     "scenario": "daybreak1-standalone-qa",
     "save": "qa-slot-6",
     "scene": "test-district",
-    "field": {"kind":"movement","actor":"van","from":"crossing","to":"warehouse"},
+    "field": {
+      "kind": "movement",
+      "actor": "van",
+      "from": "crossing",
+      "to": "warehouse"
+    },
     "actor": "van",
     "ability": "stun-combo",
     "target": "test-drone",
@@ -64,7 +79,10 @@
     "scenario": "daybreak2-standalone-qa",
     "save": "qa-slot-7",
     "scene": "test-canal",
-    "field": {"kind":"hostile","target":"test-sentinel"},
+    "field": {
+      "kind": "hostile",
+      "target": "test-sentinel"
+    },
     "actor": "agnes",
     "ability": "arts-cast",
     "target": "test-sentinel",
@@ -78,7 +96,12 @@
     "scenario": "kyoto-standalone-qa",
     "save": "qa-slot-8",
     "scene": "test-lane",
-    "field": {"kind":"movement","actor":"runner","from":"courtyard","to":"lane"},
+    "field": {
+      "kind": "movement",
+      "actor": "runner",
+      "from": "courtyard",
+      "to": "lane"
+    },
     "actor": "runner",
     "ability": "wave-strike",
     "target": "test-wraith",

@@ -552,119 +552,6 @@ Source, target, action and encounter attribution remain unknown.
 Daybreak I and II integer recordings have generated coverage and use the same
 sealed format. Its live journal acceptance is pending.
 
-### Open projected battles in Details
-
-For an archived Sky2 probe session, `details-battles` runs the pinned
-Sora2-Details battle projector against the sealed recording and writes a
-Details replay file containing every projected encounter in trace order.
-
-```powershell
-python tools/combat_observations.py record original-probe.jsonl campaign.jsonl --session campaign
-python tools/combat_observations.py details-battles campaign.jsonl campaign-replay.json --peer C:/path/to/Sora2-Details
-```
-
-Set `SORA2_DETAILS_RESEARCH_REPLAY` to the absolute path of the resulting
-JSON before starting Details. Each encounter is the upstream projector's
-complete document. New recordings preserve the original probe filename, which
-Details uses to derive encounter IDs. For older recordings, supply that
-filename with `--trace-name`. The command checks the complete recording and
-six projector sources before projection. Its output lists encounter IDs,
-event counts and file hashes. The projector uses its ordinary offline
-battle boundaries, raw observations and partial-coverage rules. A recording
-without a recognized battle yields an empty replay array.
-
-### Offline meter reset regression
-
-The opt-in regression runs labeled generated probe logs through the six pinned
-Details bridge modules, FDKss replay ordering, and the actual Details
-`EncounterReplay.Load` / `EncounterProjection.Rows` consumers. It copies three
-current Details Core sources and its license into an isolated test workspace,
-records their SHA-256 values, and builds them with .NET 9. It neither changes the
-Details checkout nor starts its desktop app or any game/capture process.
-
-```powershell
-$env:FDKSS_DETAILS_ROOT = 'C:/path/to/Sora2-Details'
-$env:FDKSS_DETAILS_METER_WORKSPACE = 'C:/new/offline-meter-check'
-python tests/details_meter_reset_tests.py
-```
-
-The workspace must be new; omit it to use temporary test storage. Without an
-explicit Details root, the CTest group skips this external-consumer integration.
-The bridge pins must match `tools/peer_resources.json`. The current C# consumer
-sources are copied without changes and identified by their recorded hashes;
-their tests do not imply a future Details revision passed.
-
-The initial three synthetic cases check explicit outcomes across all six meter modes:
-
-- Consecutive fights reuse the same enemy name, status ID and pointer. Each
-  BattleInit snapshot starts at zero. Final player damage is 18 then 28, enemy
-  damage/player damage taken is 4 then 9, and healing is 3 then 2. Encounter IDs
-  remain distinct; the second fight does not inherit the first fight's totals.
-- One fight alternates Synthetic Wolf and Synthetic Moth targets. It stays one
-  window with player damage 36 (19 Wolf, 17 Moth), incoming damage 12 and healing 5.
-- Field-only attack/HP observations without battle boundaries produce no
-  Command Battle replay or meter window under the ordinary bridge settings.
-
-A fourth focused case interrupts capture with an unmatched attack candidate,
-then opens another fight using the same receiver. The first window remains
-Interrupted and incomplete; the second starts at zero. Only measured damage
-is counted (11 then 7). The pending candidate amount 99 is excluded, while an
-unattributed HP loss of 9 remains separate from damage. This regression covers
-missing-end uncertainty; it does not turn interrupted captures into completed fights.
-
-To run only this case against a new workspace without rerunning the initial cases:
-
-```powershell
-python tests/details_meter_reset_tests.py DetailsMeterResetTests.test_interrupted_capture_does_not_carry_pending_attack_into_next_fight
-```
-
-Archived checks can compare the same actual meter consumer with a preserved
-effect-summary report by encounter ID and order. Such a match verifies agreement
-with that prior projection, not complete gameplay totals. Preserve unknown
-outcomes, capture issues, and any meter modes lacking an independent reference.
-For another game's compact observation export, use its supported replay and
-resource/window reports. An idle single baseline has no observed delta or battle
-boundary. Do not relabel that export as a sealed Sky2 probe or a Command Battle.
-
-These cases are generated fixtures, not archived gameplay or a proof of complete
-live capture. They exercise meter data and replay boundaries; desktop selection,
-the player's tactical switch, and game visuals remain separate. A future manual
-gameplay check would use the ordinary in-game tactical switch on a throwaway
-test save and retain a game-only screenshot of each resulting battle/meter state.
-That manual check is **not run** by this regression.
-
-### Summarize projected damage and healing from an archive
-
-```powershell
-python tools/combat_observations.py details-effects campaign.jsonl effects.jsonl --peer C:/path/to/Sora2-Details
-```
-
-This reference damage report runs the same pinned projector against a sealed
-Sky2 recording. It emits a provenance header followed by one JSON line per
-projected encounter. Each line contains the effect rows, per-actor damage
-dealt and taken, healing received, and totals for unknown sources or targets.
-Actor numbers are local to the encounter. The report replaces pointer-backed
-peer IDs and retains optional actor labels for display.
-
-An amount enters the report when the projected HP setter-entry row supplies
-before, after, and a matching effective amount. Damage credits an actor when an
-earlier action observation links the same source and target. Healing with an
-unknown source is counted for its target. Unattributed HP loss stays separate
-from damage. An optional resolved damage amount preserves the distinction
-between the hit total and effective HP change. The report retains unmeasured
-event counts and the producer's coverage and outcome fields. The verified
-archived cases have partial coverage. The output has archive-replay scope and
-leaves natural live action attribution open.
-
-Pass `--actions` to write a version 2 report with an `actions` array for each
-encounter. Every row gives the anchor's `action_sequence`, encounter-local
-`source_id` and `target_id`, linked `effect_sequences` and summed
-`effective_damage`. An action can link several measured HP changes. The rows
-include only earlier anchors with the same source and target as their measured
-effects. `unlinked_action_observations` counts valid anchors that contributed
-no verified effects. The encounter's existing effect rows, actor totals and
-completeness flag are preserved. The default still writes version 1.
-
 ## Read a shared resource timeline
 
 ```sh
@@ -725,103 +612,6 @@ Timeline rows use `player_resource_sample`. A changed resource gives the
 two sampled endpoints. The action, individual writes, combatants and exact
 time of a change remain unknown.
 
-### Replay sampled resource changes in Sora2-Details
-
-```sh
-python tools/combat_observations.py details-replay player.jsonl field.partial.json
-```
-
-Both pinned Sky builds, both Daybreak builds and Horizon use the same
-sampled-resource window format. Open the partial replay with a Details build
-that supports encounter schema 3. The pinned reader test checks both Daybreak
-fixtures across a missing read and a new player scope.
-The timeline shows changes between successive samples in the same observed
-scope, including changes to a maximum. A temporary resource edit and its
-restoration produce separate rows. Missing reads and selection changes
-break the comparison. The export references the original recording digest.
-Resource rows have no action, damage or healing amount and contribute zero
-to the damage meter. The recording window has an unknown encounter outcome.
-
-On the two Nordics builds, the same `details-replay` command accepts sealed
-two-member party HP journals. It compares each member with the prior sample
-for that member within the same scene and stored party identity. A missing
-sample clears that member's baseline. A scene change clears both baselines.
-Details schema 3 takes integer HP and maximums. A change with a fractional
-or out-of-range endpoint is counted in the replay's issues and kept at full
-precision in the original journal and timeline export. The file relay keeps
-the recorded party ID and leaves combat attribution unavailable.
-
-For Kyoto, use the [timed HP replay check](structured-gameplay-qa.md#replay-timestamped-kyoto-hp-samples)
-with the sealed CombatObservation journal and an independently recorded
-timestamp receipt. A journal by itself can be audited for sample order.
-
-### Replay Sky setter observations in Sora2-Details
-
-Use the same `details-replay` command with a recording made with
-`--journal-number`. Each retained setter call has its original journal sequence,
-timestamp, resource, operation, signed request, before value and maximum.
-The timeline shows the copied result when available and labels a failed post-write
-read. The replay lists each dropped sequence interval. The shared “Unidentified
-receiver” label conveys no relationship between calls. The sealed recording
-retains callback-local roster evidence and its digest links the replay to it.
-
-Current ResourceJournal start markers carry a timestamp, so a session with zero
-writes can open as an empty window. For older recordings, the first timed setter
-dates the window. An empty older recording has no time from which to date it.
-
-To replay a sealed Sky setter or a supported player journal through a
-fixture-enabled Details capture receiver, export its version 2 message stream.
-
-```sh
-python tools/combat_observations.py details-messages setters.jsonl messages.jsonl
-```
-
-The first line is a fixture hello carrying the executable hash from the recording. The remaining lines carry a labeled
-observation window, the original setter sequences or sampled player changes,
-and any reported gaps. An unavailable player sample interrupts the comparison.
-The window ID matches the corresponding partial replay. Send the lines in file
-order on one local connection to a Details receiver that supports protocol 2.
-
-Resource-window replays and capture messages carry the game, executable
-SHA-256, adapter and session in `observationIdentity`. The Details receiver
-checks the executable against its hello and records the accepted pipe origin
-with the stored window. A file export keeps the recording's identity without
-assigning a transport origin.
-
-The Horizon protected CP recording was replayed through the Details fixture
-receiver and its persisted window matched the schema 3 file replay. Both CP
-endpoints and the exact Horizon build were retained. All six damage-meter
-projections were empty. Live pipe capture remains scoped to pinned Sky2.
-
-## Stream player samples into Details
-
-To stream player samples as they arrive, enable PlayerResourceJournal in the
-pinned Sky2 stage and start a local protocol 2 Details capture receiver. Read
-the PID, process creation FILETIME and staged DLL SHA-256 from the current
-runtime identity. Run the bridge on the game machine.
-
-```powershell
-python tools/details_live_resources.py --pid $gamePid --creation-filetime $creationFiletime --stage-sha256 $dllSha256 --seconds 60
-```
-
-The default pipe is `sora2-details-capture-v1`. Use `--pipe` to select a
-separate local receiver. The bridge joins at the last copied sample and dates
-the window from that sample. Subsequent HP, EP and CP changes enter the
-recorder under the sampled player's scope. A new scope starts another window.
-The journal retains 64 samples. If a reader falls behind, Details records the
-missing range and starts a fresh comparison. Reloading the mod or changing the
-process or loaded module ends the connection. A bounded run closes its window
-with unknown outcome. The receiver marks an open window interrupted on disconnect.
-
-Enable ResourceJournal and pass `--source setter` to follow individual
-owner-thread setter observations on Sky2. The stream begins at connection
-time and pages through the next events, including requests with a failed
-post-call copy. It retains 128 events and reports evictions by sequence.
-The receiver uses an unidentified target and leaves source, action and
-effective amount unknown. The bridge result separately records native hook
-counters at connection and close, including calls bypassed during explicit
-FDKss edits. A quiet field can produce a window with zero events.
-
 ## Record both Nordics party members
 
 In the NordicsParty console, run `return start_party_health_journal()`.
@@ -881,7 +671,7 @@ successful post callback. Each label carries its status unit key. Unmatched
 words have a null label. The raw rows, individual actor identity and action
 attribution stay independent of the label. The header records the hashes of
 the archived status snapshot, peer matches and both English tables.
-[Original Details party lookup evidence](https://github.com/rebelshadowrm/Sora2-Details/blob/ce03a918b0ae81824087c7a5d7cfc95d48db5844/docs/SOURCE-NAMES-AND-CRITS.md)
+[Original Details party lookup evidence](https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger/blob/ce03a918b0ae81824087c7a5d7cfc95d48db5844/docs/SOURCE-NAMES-AND-CRITS.md)
 
 ## Observe battle activity
 
@@ -953,21 +743,8 @@ complete record. The probe timeline includes the condition arrays automatically.
 The removal recording sampled one key-27 counter at 5, 4, 2, 2, 1, 0 and 0.
 The interval between 4 and 2 contains no observation of 3.
 
-### Replay a Details action research ledger
+## Project observations into a combat meter
 
-When a Sky2 capture has a Sora2-Details action ledger, export its action
-timeline alongside the original observations.
-
-```powershell
-python tools/combat_observations.py record action-stream.jsonl recording.jsonl --session battle
-python tools/combat_observations.py timeline recording.jsonl timeline.jsonl --details-actions action-stream.jsonl ledger.json
-```
-
-The exporter verifies the source trace's committed length and SHA-256, then
-matches every observation across the trace, ledger and FDKss recording. The
-timeline header carries the ledger digest, capture coverage and lookup
-provenance. Each row's `details.event` retains the peer observation and
-action IDs. At an action's originating observation, `details.action_candidates`
-preserves the peer's complete interpretation, including unknowns, item-table
-candidates and any directly captured item ID. Consumers can follow the
-stage and effect observation IDs to the raw evidence.
+Use the Combat Logger to convert sealed resource recordings and verified
+structured traces into a desktop replay. Its integration also handles legacy
+Sky 2 probe recordings. [FDKss integration](https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger/blob/main/docs/FDKSS-REPLAY.md)

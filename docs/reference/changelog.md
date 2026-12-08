@@ -1,5 +1,15 @@
 # Source preview changelog
 
+## 0.7.0-rc.1 · Shared toolkit and evidence contracts
+
+- Keep mod loading, Lua/native SDKs, typed inspection and observation, generic
+  gameplay QA, and offline asset readers in the toolkit.
+- Release the replay consumer and saved-loadout tools through their own
+  projects. The public SDK retains Quartz slot, inventory and catalog reads.
+- Verify the authored combat evidence matrix for the same eight pinned profiles.
+
+[Combat Logger](https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger) · [Saved Quartz Loadouts](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts)
+
 ## 0.6.0-rc.1 ? Offline gameplay QA and loadout verification
 
 - Check saved combat traces for encounter boundaries, action attribution,
@@ -48,7 +58,7 @@ supported producers and separate game evidence.
   IDs and placement arrays from copied files. [Offline table inspection](offline-assets.md#seven-explicit-table-profiles-and-authoring)
 - QuartzNotebook can record acquisition marks with its named loadouts. The
   restoration checker compares slot IDs, levels, spare counts and marks from
-  two observations. [Quartz restoration](offline-assets.md#check-captured-quartz-restoration)
+  two observations. [Quartz restoration](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/sky-loadouts.md#check-captured-quartz-restoration)
 - The offline engine call tracer can select a branch from a pinned,
   directly indexed dword table and validate the saved table and projection.
   [Engine call tracing](tools.md)
@@ -79,7 +89,7 @@ supported producers and separate game evidence.
   Details replay. It preserves partial coverage and unknown healing sources.
   Its `--actions` option groups measured damage by the linked action and lists
   the source, target and effect sequences from the archive.
-  [Archive report](combat-observations.md#summarize-projected-damage-and-healing-from-an-archive)
+  [Archive report](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#summarize-projected-damage-and-healing-from-an-archive)
 - The protected Sky original-byte preflight uses faster x64 relocation. The
   complete relocated images match the previous implementation on both pinned
   builds, and the Sky2 trial passed with the existing command deadline.

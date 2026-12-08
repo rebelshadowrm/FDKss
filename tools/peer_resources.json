@@ -94,15 +94,7 @@
     }
   },
   "Sora2-Details": {
-    "upstream": "https://github.com/rebelshadowrm/Sora2-Details",
-      "battle_projector_lf_sha256": {
-        "live_capture_bridge.py": "b8398d7d2d646b504a93032621165fd20289611b974451ceadb49800c26307ba",
-        "match_enemy_status.py": "c29e430b6105051d25ad18988b316b2711590361ed093a2c3d9a3f0a45c50ed0",
-        "enemy_ai_skill_index.py": "7a47eccd23f0312004bf2dba50578c1cc324c46dc295abb59a226ddde9269bb5",
-        "name_table_index.py": "6015b72df8fa368a2e77ffd56c6abaeeec978f8d980e4972ee22dfa90a14b239",
-        "skill_table_index.py": "78051a62b9294fed601b8d4d46c2e2d6be893dc813175f386de5fc96434a0154",
-        "status_name_index.py": "650d7bc4408c40a9dbc603a58ef020cbb0b2c329bf3339ad7c5005c9adc5902c"
-      },
+    "upstream": "https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger",
     "revision": "ce03a918b0ae81824087c7a5d7cfc95d48db5844",
     "license": "MIT; upstream LICENSE; preserve notice if incorporating source",
     "source_policy": "Prefer user local checkout and preserved raw logs; modified/untracked research and ignored traces require selected-file SHA-256 in addition to HEAD",
@@ -116,33 +108,12 @@
       "src/Sora2.Details.Core/EncounterReplay.cs": "30e910f03295a3c940f5b31a1a8bc5120ff876986895bf4b8670b79622003c24",
       "src/Sora2.Details.Core/EncounterProjection.cs": "1e2f73c2ffab3df14694943a2d002e19d4a526ff83bfc887fdf7f6bc08ecc0d0"
     },
-    "integration": "Existing exact-build research informed Sky2 resource/status work; registered as runtime research peer and downstream Details consumer, not an asset tool dependency",
+    "integration": "Historical Sky2 research informed FDKss observations. Consumer replay and meter checks live in the Combat Logger repository.",
     "trigger": "Named combat/resource/status/action/animation research or Details consumer; consult local evidence before repeating discovery",
     "limits": "Raw traces and partial projections do not establish complete combat coverage or callable ABI/thread/lifetime contracts. Historical pointers/PIDs are not live identity. No new source incorporation or native acceptance in this registration.",
     "fork": "not created; user-owned project; no peer source patches made",
     "planned_consumer": "Shared observation/recording/replay core; Details visualization. Preserve adapter-specific Sky semantics.",
-    "archived_effect_summary": {
-      "command": "combat_observations.py details-effects",
-      "reuse": "Invoke the existing hash-pinned projector on a sealed Sky2 recording. Consume version 2 encounter documents through an FDKss-owned report.",
-      "scope": "Projected HP setter-entry amounts, matching damage action links, and explicit unknowns. No live capture contract or peer source change."
-    },
-    "structured_gameplay_replay": {
-      "command": "structured_gameplay_acceptance.py --trace TRACE.json --details-output REPLAY.json",
-      "consumer_sha256": {
-        "LICENSE": "dfaf85d5db70c016daa427bb0bc21df76d450d669eab6e4c2150fd8187895372",
-        "src/Sora2.Details.Core/CombatModels.cs": "23366da4f0d04a9838c5ff3a95aaa1136b0d76ab4f6c04c4274ae6a1d5c11122",
-        "src/Sora2.Details.Core/EncounterReplay.cs": "01c8d4f9c04edb37a03f943667e31d4b45b1c0225d35a3828ed04dc569d40a14",
-        "src/Sora2.Details.Core/EncounterProjection.cs": "1e2f73c2ffab3df14694943a2d002e19d4a526ff83bfc887fdf7f6bc08ecc0d0"
-      },
-      "scope": "Read-only replay schema adapter for fixtures, replay and receipt-verified saved gameplay. Verify meter totals through unchanged pinned Details sources with its MIT license in an isolated test. Preserve fixture origin and partial capture coverage.",
-      "action_outcome_replay": "The pinned reader preserves the registered action and encounter-scoped attempt for explicit miss, evade, full-block and immune outcomes in the timeline. Those observations carry no meter amount.",
-      "status_replay": "The pinned reader preserves explicit status applications, refreshes and removals as timeline rows with the status code, instance and known action linkage. Status rows carry no HP amount or meter credit.",
-      "action_trigger_replay": "The pinned reader retains assist, counter and follow-up links on the triggering action's child registration timeline row. Each effect retains its own actor, action, move and meter credit.",
-      "combatant_replay": "The pinned reader groups equal display names by combatant instance ID and preserves explicit joins and retirements in the timeline. Delayed damage may retain a previously registered source instance.",
-      "combat_phase_replay": "The pinned reader preserves explicit combat phase boundaries in one encounter. A hit can land in a different phase from registration while keeping the original action, source, and meter credit.",
-      "barrier_absorption_replay": "The pinned reader preserves verified barrier reductions as resource timeline rows. Damage meters count effective HP and derive overkill from post-barrier resolved damage.",
-      "sampled_resource_replay": "The unchanged reader verifies schema 3 sampled HP, EP and CP changes for both Daybreak builds, exact-integer party HP changes for both Nordics builds, and Kyoto HP changes with a separate timing receipt. Sampled changes carry no combat credit. The original Nordics timeline preserves fractional values."
-    }
+    "consumer_integration": "https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger/tree/main/integrations/fdkss"
   },
   "ED9ModManager": {
     "upstream": "https://github.com/lom2333/ED9ModManager",

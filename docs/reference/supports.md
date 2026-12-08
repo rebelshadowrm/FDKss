@@ -65,8 +65,8 @@ Offline support means the bounded copied workflows in [offline assets](offline-a
 The Daybreak I, Daybreak II and Horizon [preset checks](offline-assets.md#xipha-item-line-restrictions)
 enforce 42 documented item line restrictions per title. Character slot
 checks can verify affinity, openness and adjusted totals against a
-[supplied layout](structured-gameplay-qa.md#check-indexed-xipha-slots).
-The [saved exchange check](structured-gameplay-qa.md#verify-saved-xipha-slot-and-stock-changes)
+[supplied layout](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/evidence.md).
+The [saved exchange check](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/blob/main/docs/evidence.md)
 compares indexed slots and shared stock against an independent expectation.
 Live slot and application evidence remains unavailable.
 The six non-Sky builds' [stored identifiers](current-scene.md) are non-atomic copies from the
@@ -116,7 +116,7 @@ Horizon and Sky2 verified `fdk.set_scene_actor_resource_if_current` with exact S
 
 PropertyTuner discovered the conditional properties of named Scene slots in protected Horizon and Sky2 fields. The same query submitted and restored a one-point CP edit in each game. Both position comparisons refused stale coordinates. Horizon exposes CP and position on the selected slot. Sky2 also exposes HP and EP on the guarded player. [Scene-slot query API](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
-The sealed Horizon CP recording replays as a partial Details window. The schema 3 file and protocol 2 fixture receiver agree on both observed CP changes and the Horizon build. The outcome is unknown and all six meter projections are empty. Live Details capture remains Sky2-only. [Sampled resource replay](combat-observations.md#replay-sampled-resource-changes-in-sora2-details)
+The sealed Horizon CP recording replays as a partial Details window. The schema 3 file and protocol 2 fixture receiver agree on both observed CP changes and the Horizon build. The outcome is unknown and all six meter projections are empty. Live Details capture remains Sky2-only. [Sampled resource replay](https://github.com/rebelshadowrm/FDKss/blob/v0.6.0-rc.1/docs/reference/combat-observations.md#replay-sampled-resource-changes-in-sora2-details)
 
 SelectedHealthJournal recorded the same 967/967 values during a fresh Horizon trial, with an independent field comparison. The installed full and LiveIntegrationTools packages produced byte-identical sealed recordings, raw replays and timelines. Generated fixtures cover both Nordics builds, both number formats, gaps and absent values. Live coverage for this journal is Horizon. [Record selected-character health](combat-observations.md#record-selected-character-health)
 

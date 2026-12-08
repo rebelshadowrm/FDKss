@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental source preview (0.6.0-rc.1).** This publication is for
+**Experimental source preview (0.7.0-rc.1).** This publication is for
 developers building from source, not a general-user binary release. Current work
 is eight-game engine coverage and repeatable autonomous integration testing;
 see the [roadmap](ROADMAP.md) and [per-game support matrix](docs/reference/supports.md).
@@ -11,10 +11,9 @@ scripting, object inspection, hooks, SDK generation and content/export tools.
 FDKss implements verified FDK equivalents rather than Unreal-specific APIs.
 **Full parity is not yet implemented.**
 
-FDKSS itself is the general-purpose toolkit to complete across eight targeted
-games. Sora2-Details, advanced combat logging and quartz/loadout utilities are
-future consumers, not prerequisites. Their research and existing capabilities
-are preserved. See [direction and staged delivery](docs/reference/direction.md).
+FDKss provides the shared runtime, inspection APIs, developer tools and evidence formats.
+The FDK Advanced Combat Logger and FDK Saved Quartz Loadouts use these capabilities
+from separate repositories. [Combat Logger](https://github.com/rebelshadowrm/FDK-Advanced-Combat-Logger) · [Saved Quartz Loadouts](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts)
 
 The design target is shared engine discovery and modding facilities with validated
 build profiles and game-specific extensions. The current two Sky implementations
