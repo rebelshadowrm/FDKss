@@ -21,6 +21,24 @@ For repeated trials, declare `native_clock` in a `core-lifecycle` case of a
 [local test matrix](game-tests.md#repeatable-local-matrices) to archive and audit
 the exact DLL and Lua script used by each run.
 
+### Build the example against an installed SDK
+
+Use Visual Studio 2022 and CMake 3.24 or newer. From a separate writable
+directory, point `$prefix` to an absolute path containing the Windows install:
+
+```powershell
+cmake -S "$prefix/examples/NativeClock" -B build-native -G "Visual Studio 17 2022" -A x64 "-DFDKSS_INCLUDE_DIR=$prefix/include"
+cmake --build build-native --config Release
+```
+
+In an isolated Mods directory, create `NativeClock/enabled.txt`, place
+`build-native/Release/main.dll` in `NativeClock/Native`, and copy the
+installed `bin/Mods/NativeClock/Scripts` directory into `NativeClock`.
+The [standalone host](installation.md#build-from-source) can load this example
+alongside Lua mods and execute its native clock binding without a game process.
+See the [release checks](release-definition.md#stage-a-windows-candidate) for
+the reproducible installed-package scenario.
+
 ### Discover host bindings during native startup
 
 A mod can export `FDKssPluginStartWithBindings` and keep the ordinary ABI 1

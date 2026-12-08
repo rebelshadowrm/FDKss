@@ -1,6 +1,9 @@
 /build*/
 /.cache/
 /dist/
+/candidate/
+/candidate-install/
+/installed-authoring-smoke/
 __pycache__/
 *.log
 
@@ -17,6 +20,19 @@ __pycache__/
 # Public technical guides are the documentation exception.
 !/docs/reference/
 !/docs/reference/**
+
+# Sanitized parity contract and public progress records.
+!/docs/parity/
+/docs/parity/*
+!/docs/parity/GOAL.md
+!/docs/parity/STATE.md
+!/docs/parity/CAPABILITIES.json
+!/docs/parity/CROSSWALK.md
+!/docs/parity/DECISIONS.md
+!/docs/parity/RELEASES.md
+!/docs/parity/milestones/
+/docs/parity/milestones/*
+!/docs/parity/milestones/M01-installed-author-platform.md
 
 # Portable contributor guidance and selected shareable skills.
 !/AGENTS.md

@@ -6,6 +6,11 @@ across eight targeted games. Full modding parity remains incomplete.
 The [support matrix](docs/reference/supports.md) owns exact capability scope.
 Plans are not release commitments or completion dates.
 
+The [functional parity charter](docs/parity/GOAL.md) pins UE4SS 4.0 as the
+comparator and defines the eight-game acceptance and release gates. The
+[current parity state](docs/parity/STATE.md) links the active implementation
+milestone and its operation-specific evidence.
+
 ## Verification foundation
 
 The [shared autonomous orchestrator](docs/reference/game-tests.md) reuses the

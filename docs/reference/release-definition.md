@@ -50,3 +50,32 @@ limits. Publishing source, shipping binaries and declaring a game capability are
 separate decisions. No parity percentage or all-state guarantee follows from
 eight successful startup/lifecycle scenarios. Continue development after this gate
 toward practical modding workflows; Details/logging/loadout tools remain consumers.
+
+## Stage a Windows candidate
+
+Dispatch **Source preview** on `main` with `candidate_commit` set to the full
+integrated SHA recorded in the [release record](../parity/RELEASES.md). The
+workflow checks that SHA, performs a clean Release build and public CTest, and
+archives the files in the fresh CMake install manifest. It extracts that archive
+and tests Lua and native authoring against the extracted files. A successful
+run uploads the ZIP and its identity receipt.
+
+For a local rehearsal, build and install with the [documented toolchain](../../CONTRIBUTING.md#build-and-verification)
+from a clean checkout. Use a fresh `dist` and fresh output directories.
+
+```powershell
+$commit = git rev-parse HEAD
+python tools/release_candidate.py pack --stage dist --install-manifest build/install_manifest.txt --commit $commit --output candidate
+python tools/release_candidate.py verify --commit $commit --output candidate
+$receipt = Get-Content candidate/package.json -Raw | ConvertFrom-Json
+Expand-Archive -LiteralPath (Join-Path candidate $receipt.asset) -DestinationPath candidate-install
+python tests/installed_authoring_smoke.py --stage candidate-install --output installed-authoring-smoke
+```
+
+Before using a downloaded candidate, confirm that its successful workflow run
+was dispatched on `main` for the recorded SHA and run the same `verify`
+command against the downloaded directory. Record the package hash and the
+applicable original-code, game, compatibility and license checks in the
+release record. Use the [charter's publication procedure](../parity/GOAL.md#106-publication-procedure)
+to reconcile any pre-existing tag or draft, publish when the scope passes,
+and verify the exact tag and downloaded assets.

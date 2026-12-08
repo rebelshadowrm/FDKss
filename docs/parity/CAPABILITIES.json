@@ -1,0 +1,55 @@
+{
+  "format": "fdkss.parity.capabilities",
+  "version": 1,
+  "build_profiles": "../../tools/game_test_profiles.json",
+  "baseline_commit": "fae18e611b1517ea421a7a15564c4c727d33cff5",
+  "operations": [
+    {
+      "id": "P01.core-lifecycle",
+      "operation": "Core owner-thread update, Lua timer, reload, stop and restoration",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected pinned core-lifecycle scenarios",
+      "status": "established",
+      "validation": ["live-verified"],
+      "release": "published",
+      "present_in": "v0.7.0-rc.1",
+      "evidence": ["../reference/game-tests.md", "../reference/release-definition.md"],
+      "limits": "Historical scoped core acceptance. Fresh package evidence depends on its runtime and scenario provenance."
+    },
+    {
+      "id": "P01.native-clock-lifecycle",
+      "operation": "Example native/hybrid startup, callback-thread comparison, reload and stop",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected core lifecycle with NativeClock enabled",
+      "status": "established",
+      "validation": ["synthetic-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.7.0-rc.1",
+      "evidence": ["../reference/native-mods.md", "../reference/game-tests.md"],
+      "limits": "Example contract. Independent installed authoring and arbitrary plugin compatibility are separate."
+    },
+    {
+      "id": "P01.installed-author-workflow",
+      "operation": "Author and run a Lua consumer and a hybrid example against the installed SDK",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Windows x64 standalone author check and applicable game core lifecycle",
+      "status": "partial",
+      "validation": ["installed-verified"],
+      "release": "unshipped",
+      "evidence": ["milestones/M01-installed-author-platform.md"],
+      "limits": "Initial standalone example rebuild, observation and reload passed. Reproducible clean package validation and final release evidence are pending."
+    },
+    {
+      "id": "P02.copied-scene-actor-discovery",
+      "operation": "Find, filter and inspect copied Scene and Actor data",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Individually declared per-operation scene and build boundaries",
+      "status": "partial",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.7.0-rc.1",
+      "evidence": ["../reference/supports.md", "../reference/scene-actor-spatial.md", "../reference/copied-api-sdk.md"],
+      "limits": "Validation scope varies by operation and profile. General portable discovery and retained ownership are open."
+    }
+  ]
+}
