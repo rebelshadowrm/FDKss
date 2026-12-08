@@ -46,6 +46,13 @@ regression covers an empty export and the maximum 5,000-row export.
 
 ## Sky 1 title controller
 
-The pinned field-manager publisher allocates the controller, fills its callback slots, and stores the pointer. The original TopMenu creation callback publishes the constructed menu inside that controller. A later indirect dispatch remains unresolved. The ordinary launch on the separate desktop sampled the original controller and matched the TopMenu class and phase zero three consecutive times. The copied-save resume observed an empty controller slot after manager creation. Both sessions closed normally and restored storage.
+The pinned field-manager publisher allocates the controller and fills its
+callback slots. The original TopMenu creation callback stores the constructed
+menu in that controller. Later indirect dispatch remains unresolved.
+
+Two ordinary launches on separate desktops each observed the TopMenu class
+and active record index zero in three consecutive samples. The two copied-save
+resumes observed an empty controller slot after manager creation. All four
+sessions closed normally and restored their original saves and settings.
 
 Verify the copied Sky 1 title state and its cleanup on the protected normal-title and copied-save routes.
