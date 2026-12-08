@@ -115,6 +115,11 @@ HP, EP and CP reads and the selected integer slot schema on both
 sides of reload. The installed journal replayed each generation.
 [Sky 1 watch evidence](milestones/M03-typed-inspection-and-watches.md#sky-1-selected-resource-watches)
 
-Verify the installed Horizon selected HP, EP and CP watch and journal against independent protected field reads across runtime reload.
+Two protected Horizon trials from the RC4 archive checked the selected
+HP, EP and CP reads against the original savedata row before and after
+reload. The guarded integer schema, installed report and journal
+matched. [Horizon watch evidence](milestones/M03-typed-inspection-and-watches.md#horizon-selected-resource-watches)
+
+Verify the installed Nordics and Proud Nordics selected HP and party-health watches against independent protected reads across runtime reload.
 
 Machine state and prior consumer checkpoints remain in ignored records.

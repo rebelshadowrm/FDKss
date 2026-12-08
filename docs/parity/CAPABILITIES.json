@@ -194,6 +194,29 @@
         "RELEASES.md"
       ],
       "limits": "Two installed stable field baselines, wrong-name refusal and observer cancellation passed. Natural resource changes, unavailable recovery and writes remain open for this check."
+    },
+    {
+      "id": "P04.horizon-selected-resource-watches",
+      "operation": "Watch and replay selected HP, EP and CP and inspect the guarded integer slot schema",
+      "profiles": [
+        "horizon"
+      ],
+      "states": "Protected pinned d6010 copied-save field before and after runtime reload",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "original-code-verified",
+        "live-verified",
+        "installed-verified"
+      ],
+      "release": "published",
+      "present_in": "v0.8.0-rc.4",
+      "evidence": [
+        "../reference/combat-observations.md",
+        "milestones/M03-typed-inspection-and-watches.md",
+        "RELEASES.md"
+      ],
+      "limits": "Two installed baselines, guarded integer reads, wrong-name refusal and cancellation passed. Combat changes and attribution remain open for this check."
     }
   ]
 }
