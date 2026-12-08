@@ -35,6 +35,30 @@ fresh runtime scope. Start with an under-covered non-Sky profile as a control.
 Keep broader dependency resolution, persistence, coexistence and installer
 requirements open until directly covered.
 
+## Separate-desktop acceptance
+
+Use the [protected separate Windows desktop](../../reference/isolated-game-tests.md)
+for fresh owned launches in this environment. The Horizon field observer passed
+from both the local candidate and downloaded GitHub archives with verified
+clean exits. It covers
+packaged attachment, owner updates, copied Actor discovery, cancellation and
+restoration. NativeClock reload remains an independent gate.
+
+The existing isolated field route requires an independently accepted copied
+save and supported startup argument. Kyoto refuses that route at preflight.
+An incremental core-lifecycle lane can instead start at the pinned title and
+wait for the verified Framework owner. Reuse the owned Win32 desktop/job,
+game lifecycle and exact restoration checks. Establish an isolated save and
+settings profile and positive update/reload evidence before promoting Kyoto.
+Keep its copied-save route separately open.
+
+First validate a title-only plan with no save navigation and an unminimized
+window on the private desktop. Bind it to Kyoto's own full profile inventory
+and verify owner updates before any reload or cleanup request. Require one
+stop per generation, exact original frame and scene-loader bodies, an empty
+owned job and matching original saves and settings after exit. Preserve the
+failed foreground trial and recovery receipt as separate evidence.
+
 ## Publication
 
 Rehearse validation and packaging without creating a tag. Reuse the existing

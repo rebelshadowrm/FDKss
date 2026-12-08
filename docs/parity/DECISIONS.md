@@ -10,3 +10,6 @@
 - Reuse the checked-in [game profile pins](../../tools/game_test_profiles.json),
   public operation guides and existing runners. Keep raw process, save and
   original-code evidence under the existing ignored local paths.
+- Use the protected separate Windows desktop for owned game launches. The
+  current field runner refused Kyoto and accepted Horizon. Add a bounded
+  title-only core route for Kyoto before requesting a wider owned lifecycle run.

@@ -36,8 +36,8 @@
       "status": "partial",
       "validation": ["installed-verified"],
       "release": "unshipped",
-      "evidence": ["milestones/M01-installed-author-platform.md"],
-      "limits": "Initial standalone example rebuild, observation and reload passed. Reproducible clean package validation and final release evidence are pending."
+      "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md"],
+      "limits": "Standalone installed authoring passed on the verified GitHub package. Fresh isolated native reload across the eight game profiles remains open."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
