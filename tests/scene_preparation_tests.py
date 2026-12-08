@@ -5,7 +5,7 @@ import sys,tempfile,unittest
 from types import SimpleNamespace
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from scene_preparation import validate,prepare
+from scene_preparation import validate,prepare,prepare_kyoto
 from run_game_tests import select_profile
 from run_sky2_integration import inventory,tree_digest
 
@@ -146,6 +146,18 @@ class PreparationTests(unittest.TestCase):
         prepare(runner,calibration,lambda seconds:self.fail('Kyoto gates must not sleep'))
         self.assertEqual(keys,[(13,80),(87,80),(13,80)])
         self.assertEqual([(g['phase'],g['selection_index']) for g in runner.result['scene_preparation']['gates']],[(4,None),(8,1),(8,0)])
+        runner,keys=self.native_runner([])
+        values=iter([memory(4,None,1),memory(4,None,2),memory(8,1,1),memory(8,1,2),memory(8,0,3),memory(8,0,4)])
+        runner.title_memory_sample=lambda:next(values)
+        calls=[]
+        def dispatch(label):
+            calls.append(label)
+            return dict(pressed_flags=7,released_flags=8)
+        prepare_kyoto(runner,dispatch=dispatch)
+        self.assertEqual(keys,[])
+        self.assertEqual(calls,['continue-known-copied-save','select-confirmation-yes','confirm-known-copied-save'])
+        self.assertEqual(runner.result['scene_preparation']['input_method'],'protected-kyoto-dispatch')
+        self.assertTrue(all(i['released_flags']==8 for i in runner.result['scene_preparation']['inputs']))
         # A phase match with wrong selection cannot confirm the save. No retries.
         for choice in (None,0,2):
             runner,keys=self.native_runner([])

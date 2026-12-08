@@ -97,18 +97,18 @@
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
       "release": "unshipped",
       "evidence": ["../reference/isolated-game-tests.md", "milestones/M02-copied-discovery.md"],
-      "limits": "The readiness counts of 1,970 and 2,730 apply to the tested Daybreak fixtures. Sky profiles and Kyoto field preparation have separate entry points and prerequisites."
+      "limits": "The readiness counts of 1,970 and 2,730 apply to the tested Daybreak fixtures. Sky field preparation and the optional Kyoto copied route use their own entry points."
     },
     {
       "id": "P02.kyoto-protected-field-projections",
       "operation": "Prepare the pinned Kyoto copied save and compare installed metadata and spatial Actor projections across reload",
       "profiles": ["kyoto"],
       "states": "Pinned autosave route from enabled Continue through confirmation to scene/d0052.json on the protected Windows desktop",
-      "status": "partial",
-      "validation": ["original-code-verified", "live-verified", "installed-verified"],
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
       "release": "unshipped",
-      "evidence": ["milestones/M02-copied-discovery.md", "../reference/live-actor-query.md"],
-      "limits": "The private route proved 404 references and two copy-local rows per projection before and after reload in two fresh processes. The maintained protected field entry point and broader browsing operations remain open."
+      "evidence": ["../reference/isolated-game-tests.md", "milestones/M02-copied-discovery.md", "../reference/live-actor-query.md"],
+      "limits": "Fresh installed trials verified 404 references and two copy-local rows before and after reload for each projection on the pinned autosave. General save selection, paginated browsing, and exact-slot inspection are separate scopes."
     }
   ]
 }

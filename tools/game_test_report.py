@@ -546,7 +546,13 @@ def extra_native_evidence(value,identity,profile):
                       any(g['main_selection_id']!=expected or type(g['main_selection_id']) is not type(expected)
                           for g,expected in zip(prep['gates'],(0,None,None)))):
             raise ValueError('Kyoto title route version/selections differ')
-        if any(i.get('vk')!=vk or i.get('held_ms')!=80 for i,vk in zip(prep['inputs'],keys)):
+        if 'input_method' in prep:
+            labels = ('continue-known-copied-save', 'select-confirmation-yes', 'confirm-known-copied-save')
+            if not kyoto or prep['input_method'] != 'protected-kyoto-dispatch' or any(
+                    item != dict(label=label, vk=vk, pressed_flags=7, released_flags=8)
+                    for item, label, vk in zip(prep['inputs'], labels, keys)):
+                raise ValueError('Protected Kyoto route input or release differs')
+        elif any(i.get('vk')!=vk or i.get('held_ms')!=80 for i,vk in zip(prep['inputs'],keys)):
             raise ValueError('Native title route input differs')
         for gate in prep['gates']:
             observations=gate['observations']

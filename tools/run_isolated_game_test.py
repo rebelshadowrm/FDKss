@@ -805,6 +805,10 @@ def main():
     core.add_argument('--native-sha256', required=True)
     core.add_argument('--output', type=Path, required=True)
     core.add_argument('--repo-root', type=Path, default=Path(__file__).resolve().parents[1])
+    core.add_argument('--kyoto-copied-route', nargs=2, metavar=('FIXTURE', 'CALIBRATION'),
+                      help='use the pinned copied autosave to reach the protected Kyoto field')
+    core.add_argument('--core-actor-query', nargs=2, metavar=('KIND', 'QUERY'),
+                      help='compare a metadata or spatial projection across Kyoto field reload')
     modes.add_parser('report-core').add_argument('receipt', type=Path)
     modes.add_parser('report-recovery').add_argument('receipt', type=Path)
     modes.add_parser('matrix').add_argument('receipts', type=Path, nargs='*')
@@ -822,7 +826,8 @@ def main():
             if sys.platform != 'win32':
                 raise ValueError('Live isolated tests require Windows')
             from isolated_core_lifecycle import run as core_run
-            recorded = core_run(args.game, args.executable, args.native_bin, args.native_sha256, args.output, args.repo_root)
+            recorded = core_run(args.game, args.executable, args.native_bin, args.native_sha256, args.output, args.repo_root,
+                                kyoto_copied_route=args.kyoto_copied_route, core_actor_query=args.core_actor_query)
             result = dict(status=recorded['status'], receipt=str(args.output/'result.json'),
                           error=recorded.get('error'), cleanup_error=recorded['cleanup'].get('error'))
         elif args.mode == 'report-core':

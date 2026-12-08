@@ -1,6 +1,7 @@
 """Run the existing core lifecycle on a guarded desktop at a pinned title."""
 
 from datetime import datetime
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -36,6 +37,10 @@ ACTOR_QUERY_BUDGET_SECONDS = len(ACTOR_QUERY_LABELS) * ACTOR_QUERY_COMMAND_SECON
 INVENTORY_READY_SECONDS = 10
 INVENTORY_READY_SAMPLES = 3
 INVENTORY_READY_SPAN_NS = 400_000_000
+KYOTO_SCENE = 'scene/d0052.json'
+KYOTO_FIXTURE_SHA256 = '5d4f6349cec2bcefbecf48402c531c956a65de3434ab2077166a3b2297f70cee'
+KYOTO_ROUTE_DLL = 'fdkss_kyoto_protected_route.dll'
+KYOTO_ROUTE_MOD = 'KyotoProtectedRoute'
 
 
 def plan(game):
@@ -138,6 +143,73 @@ class TitleRunner(DesktopRunner):
             raise
         self.evidence['title'].append(dict(label=label, samples=pair))
 
+class KyotoFieldRunner(TitleRunner):
+    def preflight(self):
+        super().preflight()
+        root = self.stage/'Mods'/KYOTO_ROUTE_MOD
+        plugin = root/'Native'/'main.dll'
+        plugin.parent.mkdir(parents=True)
+        shutil.copyfile(self.args.route_plugin, plugin)
+        require(digest(plugin) == self.evidence['kyoto_route']['plugin_sha256'], 'Kyoto route plugin changed while staging')
+        (root/'Scripts').mkdir()
+        (root/'Scripts'/'main.lua').write_text('-- Native protected route driver\n', encoding='utf-8')
+        (root/'enabled.txt').touch()
+        if self.args.actor_query is not None:
+            (self.output/'actor-query-input.json').write_bytes(self.args.actor_query[0])
+
+    def load(self):
+        from scene_preparation import prepare_kyoto
+
+        prepare_kyoto(self, dispatch=self.dispatch)
+        # Discard the driver from the next generation's mod discovery.
+        (self.stage/'Mods'/KYOTO_ROUTE_MOD/'enabled.txt').unlink()
+        super().load()
+
+    def dispatch(self, label):
+        window = self.backend.require_window()
+        require(window['tid'] == self.backend.framework()['owner_thread'], 'Kyoto window is outside the Framework owner thread')
+        raw = self.query(f'return fdk.call("native.kyoto_protected_route", {json.dumps(label)})', KYOTO_ROUTE_MOD)
+        result = json.loads(raw)
+        require(equal(result, dict(pressed_flags=7, released_flags=8)), 'Kyoto menu dispatch or key release differs')
+        return result
+
+    def observe_context(self, label):
+        if label != 'after-reload':
+            super().observe_context(label)
+
+    def state_trace(self, label):
+        super().state_trace(label)
+        self.result.setdefault('field_context', []).append(dict(phase=label, field=self.check_field()))
+        if self.args.actor_query is not None:
+            run_actor_query(self, self.args.actor_query, label, self.backend.child.creation_filetime, self.check_field)
+
+    def check_field(self):
+        from application_state import capture_from as capture_application
+        from current_scene import capture_from as capture_current_scene
+        from game_live_backend import ProfileProcess
+
+        self.backend.require_window()
+        expected = dict(kind='path', value=KYOTO_SCENE, atomic=False)
+        with ProfileProcess(self.backend.child.pid, self.profile) as process:
+            first = capture_current_scene(process, self.profile)
+            before = capture_application(process, self.profile)['snapshot']
+            last = capture_current_scene(process, self.profile)
+            after = capture_application(process, self.profile)['snapshot']
+        require(first == last == expected and before == after == {'state_id': 3}, 'Owned Kyoto field changed')
+        return dict(scene_path=last['value'], state_id=after['state_id'], atomic=False)
+
+    def verify_restoration(self):
+        restored = super().verify_restoration()
+        if len(self.result.get('field_context', ())) == len(ACTOR_QUERY_LABELS):
+            self.result['field_context'].append(dict(phase='after-detach', field=self.check_field()))
+        return restored
+
+    def verify_save_preservation(self, _errors):
+        job = self.backend.child
+        require(job.exit is not None and job.exit['active_processes'] == 0, 'Kyoto process exit must precede save audit')
+        self.result['cleanup'].update(copied_save_evidence(self.args.isolation, self.save_root, self.before))
+
+
 def verify_success(value, folder):
     from isolated_game_report import restored_journal
 
@@ -166,14 +238,20 @@ def verify_success(value, folder):
     require(value['owned_window']['visible'] is True and value['owned_window']['minimized'] is False,
             'Owned game window was not observed unminimized')
     journal = restored_journal(folder/'storage/save-isolation.json', value['data_sha256_before'])
-    require(journal['fixture_inventory'] == journal['original_inventory'] and
-            value['cleanup']['data_sha256_after'] == value['data_sha256_before'] and
+    require(value['cleanup']['data_sha256_after'] == value['data_sha256_before'] and
             value['cleanup']['storage']['originals_restored'] is True and
             value['cleanup']['storage']['activated'] is True, 'Protected Kyoto data was not restored')
-    require([row['label'] for row in value['title']] == ['before-attach', 'after-attach', 'after-reload'] and
+    title_labels = ['before-attach', 'after-attach']
+    if 'kyoto_route' not in value:
+        title_labels.append('after-reload')
+        require(journal['fixture_inventory'] == journal['original_inventory'], 'Title-only fixture differs from original profile')
+    require([row['label'] for row in value['title']] == title_labels and
             all(len(row['samples']) == 2 and title_advanced(*row['samples'], config)
                 for row in value['title']), 'Title progress across lifecycle is missing')
-    return audit_lifecycle(folder/'lifecycle', value['game'], owned, value['native_sha256'], value['lifecycle_sha256'])
+    result = audit_lifecycle(folder/'lifecycle', value['game'], owned, value['native_sha256'], value['lifecycle_sha256'])
+    if 'kyoto_route' in value:
+        result['kyoto_field'] = audit_kyoto_route(folder, value, journal)
+    return result
 
 
 def audit_lifecycle(folder, game, owned, native_sha256, expected_sha):
@@ -247,7 +325,7 @@ def prepare_field_actor_query(profile, kind, path, *, ready_actor_count=None):
     from live_actor_query import project
     from scene_inventory import MAX_ACTORS
 
-    if profile['id'] not in FIELDS:
+    if profile['id'] not in FIELDS and profile['id'] != 'kyoto':
         raise ValueError('The protected Actor projection requires a supported non-Sky field route')
     with regular(path).open('rb') as stream:
         data = stream.read(MAX_QUERY_BYTES + 1)
@@ -266,6 +344,25 @@ def field_actor_query_budget(actor_query):
         return 0
     ready_seconds = INVENTORY_READY_SECONDS if 'ready_actor_count' in actor_query[1] else 0
     return ACTOR_QUERY_BUDGET_SECONDS + len(ACTOR_QUERY_LABELS) * ready_seconds
+
+
+def run_actor_query(runner, actor_query, label, creation_filetime, check_field):
+    kind = actor_query[1]['kind']
+    destination = runner.output/f'actor-query-{label}.json'
+    tool = Path(__file__).with_name('live_actor_query.py').resolve()
+    runner.run_command([sys.executable, '-B', tool, '--game', runner.profile['id'],
+                        '--pid', runner.backend.child.pid, '--creation-filetime', creation_filetime,
+                        '--mod', 'IntegrationProbe', '--kind', kind, '--query', runner.output/'actor-query-input.json',
+                        '--max-records', ACTOR_QUERY_RECORDS, '--samples', 2, '--timeout', 5,
+                        '--output', destination], limit=ACTOR_QUERY_COMMAND_SECONDS)
+    value, sha256 = load(regular(destination))
+    require(value['status'] in ('observed', 'condition-met') and value['kind'] == kind and
+            value['query_sha256'] == actor_query[1]['sha256'], 'Owned Actor query did not match the requested projection')
+    field = check_field()
+    require(equal(field, runner.result['field_context'][-1]['field']), 'Owned field changed across the Actor query')
+    runner.result.setdefault('live_actor_query_trials', []).append(dict(
+        label=label, kind=kind, artifact=destination.name, summary=value['summary'],
+        sha256=sha256, generation=runner.generations[-1], field_after=field))
 
 
 def run_field(job, profile, identity, contract, output, isolation, inputs, guard, receipt, *, actor_query=None):
@@ -290,24 +387,9 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
             if actor_query is None:
                 return
             label = ACTOR_QUERY_LABELS[len(self.generations) - 1]
-            kind = actor_query[1]['kind']
             if 'ready_actor_count' in actor_query[1]:
                 self.wait_actor_inventory(label, actor_query[1]['ready_actor_count'])
-            destination = self.output/f'actor-query-{label}.json'
-            tool = Path(__file__).with_name('live_actor_query.py').resolve()
-            self.run_command([sys.executable, '-B', tool, '--game', profile['id'], '--pid', job.pid,
-                              '--creation-filetime', job.creation_filetime, '--mod', 'IntegrationProbe',
-                              '--kind', kind, '--query', self.output/'actor-query-input.json',
-                              '--max-records', ACTOR_QUERY_RECORDS, '--samples', 2, '--timeout', 5,
-                              '--output', destination], limit=ACTOR_QUERY_COMMAND_SECONDS)
-            value, sha256 = load(regular(destination))
-            require(value['status'] in ('observed', 'condition-met') and value['kind'] == kind and
-                    value['query_sha256'] == actor_query[1]['sha256'], 'Owned Actor query did not match the requested projection')
-            field = self.check_field(label)
-            require(equal(field, self.result['field_context'][-1]['field']), 'Owned field changed across the Actor query')
-            self.result.setdefault('live_actor_query_trials', []).append(dict(
-                label=label, kind=kind, artifact=destination.name, summary=value['summary'],
-                sha256=sha256, generation=self.generations[-1], field_after=field))
+            run_actor_query(self, actor_query, label, job.creation_filetime, lambda: self.check_field(label))
 
         def wait_actor_inventory(self, label, expected):
             from application_state import ObservationTransition
@@ -412,7 +494,7 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
         raise RuntimeError(f"Core lifecycle failed: {result.get('error') or result['cleanup']['errors']}")
 
 
-def audit_field_actor_queries(folder, core, declaration):
+def audit_field_actor_queries(folder, core, declaration, *, loaded_in_scenario=False):
     from live_actor_query_report import audit as audit_query, digest as is_digest, fields
 
     ready = 'ready_actor_count' in declaration
@@ -422,7 +504,8 @@ def audit_field_actor_queries(folder, core, declaration):
     trials = core['live_actor_query_trials']
     require(isinstance(trials, list) and len(trials) == len(ACTOR_QUERY_LABELS),
             'The protected Actor query must pass before and after reload')
-    phase_names = ('capture-originals-and-attach', 'execute-scenario-and-assert')
+    scenario = 'execute-scenario-and-assert'
+    phase_names = (scenario if loaded_in_scenario else 'capture-originals-and-attach', scenario)
     phases = {phase['name']: phase for phase in core['phases']}
     summaries = []
     for index, (label, phase_name, trial) in enumerate(zip(ACTOR_QUERY_LABELS, phase_names, trials)):
@@ -430,7 +513,8 @@ def audit_field_actor_queries(folder, core, declaration):
         require(trial['label'] == label and trial['kind'] == declaration['kind'] and trial['artifact'] == artifact and
                 trial['generation'] == core['native_clock_samples'][index]['generation'],
                 'Protected Actor query role or NativeClock generation differs')
-        require(equal(trial['field_after'], core['field_context'][index + 1]['field']),
+        context_index = index if loaded_in_scenario else index + 1
+        require(equal(trial['field_after'], core['field_context'][context_index]['field']),
                 'Protected Actor query field changed')
         path = regular(folder/artifact)
         value, sha256 = load(path)
@@ -505,6 +589,60 @@ def audit_field(folder, expected_sha, profile, identity, native_sha256, contract
     return summary
 
 
+def kyoto_route_contract(path, profile, fixture):
+    from known_field import read_contract_document
+    from scene_preparation import validate
+
+    fixture = Path(fixture).absolute()
+    for parent in (fixture, *fixture.parents):
+        directory_identity(parent)
+    value = validate(read_contract_document(path), profile, fixture, KYOTO_SCENE)
+    require(value['fixture_tree_sha256'] == KYOTO_FIXTURE_SHA256, 'Kyoto route requires the pinned copied autosave')
+    return value
+
+
+def audit_kyoto_route(folder, value, journal):
+    from live_actor_query_report import fields
+    from scene_loads import compare
+
+    route = value['kyoto_route']
+    fields(route, 'calibration plugin_sha256 actor_query')
+    profile = select_profile('kyoto', 'core-lifecycle')
+    calibration = kyoto_route_contract(folder/'scene-preparation.json', profile, folder/'fixture'/'savedata')
+    require(equal(calibration, route['calibration']), 'Archived Kyoto route calibration differs')
+    fixture = inventory(folder/'fixture')
+    require(fixture == journal['fixture_inventory'] and
+            {k: v for k, v in fixture.items() if not k.startswith('savedata/')} ==
+            {k: v for k, v in journal['original_inventory'].items() if not k.startswith('savedata/')},
+            'Kyoto copied fixture changed protected profile files')
+    run = folder/'lifecycle'
+    plugin = run/'stage'/'bin'/'Mods'/KYOTO_ROUTE_MOD/'Native'/'main.dll'
+    require(digest(regular(plugin)) == route['plugin_sha256'] and not (plugin.parent.parent/'enabled.txt').exists(),
+            'Archived Kyoto route driver or reload boundary differs')
+    core, _ = load(regular(run/'result.json'), limit=1024*1024)
+    require(core['scene_preparation']['input_method'] == 'protected-kyoto-dispatch' and
+            core['cleanup']['protected_profile_sha256'] == value['data_sha256_before'] and
+            core['cleanup']['scene_load_journal_stopped'] is True,
+            'Kyoto route input or cleanup evidence differs')
+    contexts = core['field_context']
+    require([row['phase'] for row in contexts] == [*ACTOR_QUERY_LABELS, 'after-detach'] and
+            all(equal(row['field'], dict(scene_path=KYOTO_SCENE, state_id=3, atomic=False)) for row in contexts),
+            'Kyoto field differs across reload or detach')
+    samples = core['scene_load_samples']
+    require(len(samples) == 2, 'Kyoto scene-load completion evidence is missing')
+    for sample in samples:
+        api, copied, lua = sample['api'], sample['independent'], sample['journal']
+        compare(copied, api, copied)
+        require(api['path'] == KYOTO_SCENE and api['succeeded'] is True and api['sequence'] > 0 and
+                all(equal(lua[key], api[key]) for key in ('sequence', 'path', 'succeeded')),
+                'Kyoto scene-load completion or Lua journal differs')
+    summary = dict(scene_path=KYOTO_SCENE, field_checks=len(contexts), route_inputs=len(core['scene_preparation']['inputs']),
+                   copied_save_changes=core['cleanup']['copied_save_changes'])
+    if route['actor_query'] is not None:
+        summary['actor_queries'] = audit_field_actor_queries(run, core, route['actor_query'], loaded_in_scenario=True)
+    return summary
+
+
 def report(path):
     path = regular(Path(path))
     value, sha = load(path, limit=1024*1024)
@@ -519,10 +657,11 @@ def report(path):
     return result
 
 
-def run(game, executable, bin_dir, native_sha256, output, repo):
+def run(game, executable, bin_dir, native_sha256, output, repo, *, kyoto_copied_route=None, core_actor_query=None):
     from ctypes import WinDLL
     from game_live_backend import Backend
     from game_test_desktop import DesktopJob, display_mode, foreground_sample, isolated_test_lease, primary_display, runner_identity, saved_games
+    from isolated_copy_search import checked_binary
     from run_isolated_game_test import PINS, json_file
     from sky2_live_backend import running
 
@@ -533,10 +672,23 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
         raise ValueError('Unelevated launch of the exact pinned executable is required')
     inputs = prepare_inputs(repo, bin_dir, native_sha256)
     repo, bin_dir, _, _, expected = inputs
+    actor_query = calibration = None
+    if core_actor_query is not None and kyoto_copied_route is None:
+        raise ValueError('A protected core Actor query requires the optional Kyoto copied route')
+    if kyoto_copied_route is not None:
+        source, contract = (Path(path).absolute() for path in kyoto_copied_route)
+        calibration = kyoto_route_contract(contract, profile, source)
+        plugin = checked_binary(Path(__file__).with_name(KYOTO_ROUTE_DLL))
+        route = dict(calibration=calibration, plugin_sha256=digest(plugin), actor_query=None)
+        if core_actor_query is not None:
+            actor_query = prepare_field_actor_query(profile, *core_actor_query)
+            route['actor_query'] = actor_query[1]
     base = saved_games()/'FALCOM'/config['data_directory']
     output = output_preflight(output).resolve()
     if any(output.is_relative_to(path) for path in (base.resolve(), executable.parent, bin_dir)):
         raise ValueError('Output must be outside the protected data, game, and native input directories')
+    if calibration is not None and output.is_relative_to(source):
+        raise ValueError('Output must be outside the Kyoto save fixture')
 
     with isolated_test_lease():
         if running(PINS) or any(base.parent.glob('.fdkss-*.original')):
@@ -547,17 +699,36 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
         require('state.json' in before and (base/'savedata').is_dir(), 'Kyoto profile or savedata missing')
         output.mkdir()
         fixture, storage = output/'fixture', output/'storage'
-        shutil.copytree(base, fixture)
+        if calibration is None:
+            shutil.copytree(base, fixture)
+        else:
+            shutil.copytree(base, fixture, ignore=lambda path, _: {'savedata'} if Path(path) == base else set())
+            shutil.copytree(source, fixture/'savedata')
+            require(kyoto_route_contract(contract, profile, fixture/'savedata') == calibration, 'Kyoto route changed while copying')
+            json_file(output/'scene-preparation.json', calibration)
         storage.mkdir()
         isolation = SaveIsolation(base, storage, fixture)
-        require(isolation.before == isolation.fixture_before == before, 'Kyoto profile changed while copying')
+        if calibration is None:
+            require(isolation.before == isolation.fixture_before == before, 'Kyoto profile changed while copying')
+        else:
+            require(isolation.before == before and
+                    {k: v for k, v in isolation.fixture_before.items() if not k.startswith('savedata/')} ==
+                    {k: v for k, v in before.items() if not k.startswith('savedata/')}, 'Kyoto profile changed while copying')
         json_file(output/'runner-owner.json', dict(format=OWNER_FORMAT, version=1, game=game,
                                                    executable_sha256=profile['sha256'], controller=runner_identity()))
         result = dict(format=FORMAT, version=1, status='failed', game=game, started_utc=resources.utc(),
                       data_sha256_before=tree_digest(before), native_sha256=native_sha256, launch_arguments=[],
                       foreground=[], monitor_errors=[], title=[], cleanup={})
         cleanup = result['cleanup']
-        args = runner_args(inputs, game, executable, base/'savedata', output/'lifecycle', TIMEOUT)
+        timeout = TIMEOUT + field_actor_query_budget(actor_query)
+        args = runner_args(inputs, game, executable, base/'savedata', output/'lifecycle', timeout)
+        runner = TitleRunner
+        if calibration is not None:
+            result['kyoto_route'] = route
+            args.with_scene_loads = args.with_current_scene = args.with_scene_trace = True
+            args.expected_scene_path = KYOTO_SCENE
+            args.route_plugin, args.isolation, args.actor_query = plugin, isolation, actor_query
+            runner = KyotoFieldRunner
         stop = Event()
         primary = primary_display()
         result['display_device'] = primary
@@ -643,7 +814,7 @@ def run(game, executable, bin_dir, native_sha256, output, repo):
                 try:
                     guard_desktop()
                     isolation.activate()
-                    core = TitleRunner(args, DesktopBackend(executable, profile, repo), profile, result, expected).run()
+                    core = runner(args, DesktopBackend(executable, profile, repo), profile, result, expected).run()
                     result['lifecycle_sha256'] = digest(args.output/'result.json')
                     if core['status'] != 'passed':
                         raise RuntimeError(f"Core lifecycle failed: {core.get('error') or core['cleanup']['errors']}")
