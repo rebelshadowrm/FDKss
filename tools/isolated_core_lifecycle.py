@@ -33,6 +33,9 @@ ACTOR_QUERY_RECORDS = 2
 ACTOR_QUERY_COMMAND_SECONDS = 7
 ACTOR_QUERY_LABELS = ('before-reload', 'after-reload')
 ACTOR_QUERY_BUDGET_SECONDS = len(ACTOR_QUERY_LABELS) * ACTOR_QUERY_COMMAND_SECONDS
+INVENTORY_READY_SECONDS = 10
+INVENTORY_READY_SAMPLES = 3
+INVENTORY_READY_SPAN_NS = 400_000_000
 
 
 def plan(game):
@@ -238,10 +241,11 @@ def copied_save_evidence(isolation, save_root, before):
                                            if before.get(name) != after.get(name)))
 
 
-def prepare_field_actor_query(profile, kind, path):
+def prepare_field_actor_query(profile, kind, path, *, ready_actor_count=None):
     from actor_export_query import MAX_QUERY_BYTES, parse_query
     from isolated_scene_field import FIELDS
     from live_actor_query import project
+    from scene_inventory import MAX_ACTORS
 
     if profile['id'] not in FIELDS:
         raise ValueError('The protected Actor projection requires a supported non-Sky field route')
@@ -249,7 +253,19 @@ def prepare_field_actor_query(profile, kind, path):
         data = stream.read(MAX_QUERY_BYTES + 1)
     spec, sha256 = parse_query(data)
     project(None, profile, kind, spec, ACTOR_QUERY_RECORDS)
-    return data, dict(kind=kind, sha256=sha256)
+    declaration = dict(kind=kind, sha256=sha256)
+    if ready_actor_count is not None:
+        if type(ready_actor_count) is not int or not 0 <= ready_actor_count <= MAX_ACTORS:
+            raise ValueError('Actor query readiness count must be a supported inventory size')
+        declaration['ready_actor_count'] = ready_actor_count
+    return data, declaration
+
+
+def field_actor_query_budget(actor_query):
+    if actor_query is None:
+        return 0
+    ready_seconds = INVENTORY_READY_SECONDS if 'ready_actor_count' in actor_query[1] else 0
+    return ACTOR_QUERY_BUDGET_SECONDS + len(ACTOR_QUERY_LABELS) * ready_seconds
 
 
 def run_field(job, profile, identity, contract, output, isolation, inputs, guard, receipt, *, actor_query=None):
@@ -257,6 +273,7 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
     from isolated_scene_field import FIELDS, capture_from as capture_scene_field
     from known_field import capture_from as capture_sky_field
     from run_isolated_game_test import field_matches
+    from scene_inventory import capture as capture_inventory
 
     capture_field = capture_scene_field if profile['id'] in FIELDS else capture_sky_field
     window = receipt['window']
@@ -274,6 +291,8 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
                 return
             label = ACTOR_QUERY_LABELS[len(self.generations) - 1]
             kind = actor_query[1]['kind']
+            if 'ready_actor_count' in actor_query[1]:
+                self.wait_actor_inventory(label, actor_query[1]['ready_actor_count'])
             destination = self.output/f'actor-query-{label}.json'
             tool = Path(__file__).with_name('live_actor_query.py').resolve()
             self.run_command([sys.executable, '-B', tool, '--game', profile['id'], '--pid', job.pid,
@@ -289,6 +308,41 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
             self.result.setdefault('live_actor_query_trials', []).append(dict(
                 label=label, kind=kind, artifact=destination.name, summary=value['summary'],
                 sha256=sha256, generation=self.generations[-1], field_after=field))
+
+        def wait_actor_inventory(self, label, expected):
+            from application_state import ObservationTransition
+
+            row = dict(generation=self.generations[-1], expected=expected, attempts=[])
+            self.result.setdefault('actor_query_readiness', {})[label] = row
+            consecutive = []
+
+            def sample():
+                self.check_field(label)
+                try:
+                    inventory = capture_inventory(job.pid, profile)
+                except ObservationTransition as error:
+                    row['attempts'].append(dict(ns=time.monotonic_ns(), transition=str(error)))
+                    consecutive.clear()
+                    return None
+                count = None if inventory is None else inventory['actor_count']
+                row['attempts'].append(dict(ns=time.monotonic_ns(), count=count))
+                if count != expected:
+                    consecutive.clear()
+                    return None
+                owner = self.backend.framework()['owner_thread']
+                updates = self.state()['updates']
+                require(updates['thread'] == owner, 'Actor query readiness owner mismatch')
+                observation = dict(ns=time.monotonic_ns(), owner=owner, update=updates['count'], inventory=inventory)
+                if consecutive and (inventory != consecutive[-1]['inventory'] or owner != consecutive[-1]['owner'] or
+                                    updates['count'] <= consecutive[-1]['update']):
+                    consecutive.clear()
+                consecutive.append(observation)
+                recent = consecutive[-INVENTORY_READY_SAMPLES:]
+                if len(recent) == INVENTORY_READY_SAMPLES and recent[-1]['ns'] - recent[0]['ns'] >= INVENTORY_READY_SPAN_NS:
+                    return recent
+                return None
+
+            row['accepted'] = self.poll(sample, bool, INVENTORY_READY_SECONDS)
 
         def check_field(self, label):
             self.backend.require_window()
@@ -350,7 +404,7 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
 
     executable = Path(identity['path'])
     save_root = isolation.root if profile['id'] in FIELDS else isolation.root/'savedata'
-    timeout = 20 + (ACTOR_QUERY_BUDGET_SECONDS if actor_query is not None else 0)
+    timeout = 20 + field_actor_query_budget(actor_query)
     args = runner_args(inputs, profile['id'], executable, save_root, output, timeout=timeout)
     runner = FieldRunner(args, FieldBackend(executable, profile, inputs[0]), profile, receipt, inputs[-1])
     result = runner.run()
@@ -361,7 +415,8 @@ def run_field(job, profile, identity, contract, output, isolation, inputs, guard
 def audit_field_actor_queries(folder, core, declaration):
     from live_actor_query_report import audit as audit_query, digest as is_digest, fields
 
-    fields(declaration, 'kind sha256')
+    ready = 'ready_actor_count' in declaration
+    fields(declaration, 'kind sha256 ready_actor_count' if ready else 'kind sha256')
     require(is_digest(declaration['sha256']), 'Invalid protected Actor query digest')
     query = regular(folder/'actor-query-input.json')
     trials = core['live_actor_query_trials']
@@ -388,8 +443,36 @@ def audit_field_actor_queries(folder, core, declaration):
         checked = audit_query(path, query_path=query, parent_path=folder/'result.json', require_clean_parent=True)
         require(checked['status'] == 'passed' and checked['sha256'] == sha256,
                 'Protected Actor query does not verify against its lifecycle: ' + checked.get('error', 'receipt changed'))
-        summaries.append(dict(label=label, **checked))
+        summary = dict(label=label, **checked)
+        if ready:
+            summary['ready_actor_count'] = audit_actor_query_readiness(core, label, trial['generation'],
+                                                                        declaration['ready_actor_count'],
+                                                                        core['native_clock_samples'][index]['callback_thread'])
+        summaries.append(summary)
     return summaries
+
+
+def audit_actor_query_readiness(core, label, generation, count, owner):
+    from scene_inventory import MAX_ACTORS, validate
+
+    require(type(count) is int and 0 <= count <= MAX_ACTORS, 'Invalid archived Actor readiness count')
+    row = core['actor_query_readiness'][label]
+    samples = row['accepted']
+    require(type(row['expected']) is int and row['expected'] == count and row['generation'] == generation and
+            isinstance(samples, list) and len(samples) == INVENTORY_READY_SAMPLES,
+            'Actor query readiness declaration differs')
+    profile = select_profile(core['game'], 'core-lifecycle')
+    first = samples[0]
+    inventory = validate(first['inventory'], profile)
+    require(inventory is not None and inventory['actor_count'] == count, 'Actor query readiness inventory count differs')
+    for sample in samples:
+        require(all(type(sample[key]) is int and sample[key] > 0 for key in ('ns', 'owner', 'update')) and
+                sample['owner'] == owner and equal(sample['inventory'], first['inventory']),
+                'Unstable archived Actor query inventory or owner')
+    require(all(a['ns'] < b['ns'] and a['update'] < b['update'] for a, b in zip(samples, samples[1:])) and
+            samples[-1]['ns'] - first['ns'] >= INVENTORY_READY_SPAN_NS,
+            'Actor query readiness samples did not advance for the required interval')
+    return count
 
 
 def audit_field(folder, expected_sha, profile, identity, native_sha256, contract, original_data_sha256, *, actor_query=None):

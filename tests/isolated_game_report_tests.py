@@ -15,7 +15,7 @@ from audio_session_observation import COUNTERS as AUDIO_COUNTERS, FORMAT as AUDI
 from audio_session_observation import PROBE as AUDIO_PROBE, SCOPE as AUDIO_SCOPE
 from isolated_actor_methods import METHODS, SCALARS
 from game_test_saves import SaveIsolation
-from isolated_core_lifecycle import (TitleRunner, audit_field_actor_queries, copied_save_evidence,
+from isolated_core_lifecycle import (TitleRunner, audit_actor_query_readiness, audit_field_actor_queries, copied_save_evidence,
                                      plan as plan_core, prepare_field_actor_query, title_advanced)
 import isolated_copy_search
 from isolated_copy_search import ACTOR_CLASS, MOD, PROBE_CODE, RESOURCE_SCOPE as NATIVE_SCOPE, stage_inputs
@@ -1103,6 +1103,12 @@ class IsolatedFieldActorQueryTests(unittest.TestCase):
             data, evidence = prepare_field_actor_query(select_profile('horizon', 'core-lifecycle'), 'spatial', path)
             self.assertEqual(data, path.read_bytes())
             self.assertEqual(evidence, dict(kind='spatial', sha256=sha))
+            _, with_count = prepare_field_actor_query(select_profile('daybreak1', 'core-lifecycle'), 'metadata', path,
+                                                       ready_actor_count=1970)
+            self.assertEqual(with_count['ready_actor_count'], 1970)
+            with self.assertRaisesRegex(ValueError, 'supported inventory size'):
+                prepare_field_actor_query(select_profile('daybreak1', 'core-lifecycle'), 'metadata', path,
+                                          ready_actor_count=-1)
             for game, kind in (('sky2', 'spatial'), ('horizon', 'records')):
                 with self.subTest(game=game, kind=kind), self.assertRaises(ValueError):
                     prepare_field_actor_query(select_profile(game, 'core-lifecycle'), kind, path)
@@ -1149,6 +1155,19 @@ class IsolatedFieldActorQueryTests(unittest.TestCase):
                 second['sha256'] = write(folder/second['artifact'], dict(value, started_utc=stamp(1)))
                 with self.assertRaisesRegex(ValueError, 'timing or receipt differs'):
                     audit_field_actor_queries(folder, core, declaration)
+
+    def test_readiness_requires_the_expected_inventory_and_advancing_owner_samples(self):
+        label, generation, owner = 'before-reload', 'first', 32
+        inventory = dict(actor_count=0, scene_count=1, classes=[], atomic=False)
+        samples = [dict(ns=1 + i * 200_000_000, owner=owner, update=i + 1, inventory=inventory) for i in range(3)]
+        core = dict(game='daybreak1', actor_query_readiness={label: dict(expected=0, generation=generation,
+                                                                        accepted=samples)})
+        self.assertEqual(audit_actor_query_readiness(core, label, generation, 0, owner), 0)
+        with self.assertRaisesRegex(ValueError, 'inventory or owner'):
+            audit_actor_query_readiness(core, label, generation, 0, owner + 1)
+        samples[-1]['ns'] -= 1
+        with self.assertRaisesRegex(ValueError, 'required interval'):
+            audit_actor_query_readiness(core, label, generation, 0, owner)
 
 
 class IsolatedTitleCoreTests(unittest.TestCase):

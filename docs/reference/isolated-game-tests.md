@@ -141,6 +141,14 @@ cleanup. A native refusal or unstable projection fails the trial. Use the
 installed runner to exercise the installed query client. Each query command
 adds up to seven seconds to the trial budget.
 
+For a prepared field fixture with a known complete Actor reference count, add
+`--core-query-ready-count COUNT`. Before each query phase, the runner waits up
+to ten seconds for three identical independent Scene inventory copies over at
+least 400 milliseconds while the owner thread advances. The count describes
+the full inventory. A query filter may match fewer references. The receipt
+treats a missing inventory as unavailable and accepts an empty inventory when
+the caller supplies zero and the other readiness checks pass.
+
 Keep the output directory private. It contains copied fixture bytes,
 configuration, generated saves, process and window identities, and the
 restoration journal. Keep the complete directory to replay the report.

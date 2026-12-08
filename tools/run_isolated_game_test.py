@@ -410,10 +410,9 @@ def trial(job, profile, renderer, config, executable, contract, isolation, outpu
         elif not report.get('resource_startup'):
             observe_field()
         if core_inputs is not None:
-            from isolated_core_lifecycle import ACTOR_QUERY_BUDGET_SECONDS, run_field
+            from isolated_core_lifecycle import field_actor_query_budget, run_field
 
-            if actor_query is not None:
-                deadline += ACTOR_QUERY_BUDGET_SECONDS
+            deadline += field_actor_query_budget(actor_query)
             report['native_ns'] = [time.monotonic_ns(), None]
             sidecar = output/'native/result.json'
             try:
@@ -475,7 +474,7 @@ def run(game, window_state, executable, source, contract_path, output, *, keep_a
         read_only_station=False, clock_only=False, native_class_observer=False, native_scene_history=False,
         startup_audio=False,native_time_scale=False,authored_preflight_sha256=None,native_placement=False,
         native_resource_edit=False,gpu_observation=False,native_character_health=False,native_character_pose=False,
-        resource_startup=False, core_lifecycle_repo=None, core_actor_query=None):
+        resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None):
     from game_test_desktop import isolated_test_lease
 
     with isolated_test_lease():
@@ -488,14 +487,14 @@ def run(game, window_state, executable, source, contract_path, output, *, keep_a
                          native_resource_edit=native_resource_edit,gpu_observation=gpu_observation,
                          native_character_health=native_character_health,native_character_pose=native_character_pose,
                          resource_startup=resource_startup, core_lifecycle_repo=core_lifecycle_repo,
-                         core_actor_query=core_actor_query)
+                         core_actor_query=core_actor_query, core_query_ready_count=core_query_ready_count)
 
 
 def run_owned(game, window_state, executable, source, contract_path, output, *, keep_awake, native_bin, native_sha256,
               native_actor_methods, audio_probe, native_authored_script, read_only_station, clock_only,native_class_observer,
               native_scene_history=False,startup_audio=False,native_time_scale=False,authored_preflight_sha256=None,
               native_placement=False,native_resource_edit=False,gpu_observation=False,native_character_health=False,native_character_pose=False,
-              resource_startup=False, core_lifecycle_repo=None, core_actor_query=None):
+              resource_startup=False, core_lifecycle_repo=None, core_actor_query=None, core_query_ready_count=None):
     from ctypes import WinDLL
     from game_test_desktop import DesktopJob, display_mode, local_app_data, prevent_idle_sleep, primary_display, runner_identity, saved_games
     from isolated_game_report import verify_success
@@ -515,13 +514,15 @@ def run_owned(game, window_state, executable, source, contract_path, output, *, 
         raise ValueError('The native copy-search test requires both --native-bin and --native-sha256')
     core_lifecycle = core_lifecycle_repo is not None
     actor_query = None
+    if core_query_ready_count is not None and core_actor_query is None:
+        raise ValueError('Actor query readiness requires --core-actor-query')
     if core_actor_query is not None:
         if not core_lifecycle:
             raise ValueError('An Actor query requires --core-lifecycle-repo')
         from isolated_core_lifecycle import prepare_field_actor_query
 
         kind, query_path = core_actor_query
-        actor_query = prepare_field_actor_query(profile, kind, query_path)
+        actor_query = prepare_field_actor_query(profile, kind, query_path, ready_actor_count=core_query_ready_count)
     if core_lifecycle and (native_bin is None or window_state != 'unminimized' or not read_only_station or
             any((native_actor_methods,native_authored_script,native_class_observer,native_character_pose,
                  native_character_health,native_scene_history,native_time_scale,native_placement,
@@ -776,6 +777,8 @@ def main():
                                  help='run the NativeClock lifecycle with this checkout after field readiness')
             options.add_argument('--core-actor-query', nargs=2, metavar=('KIND', 'QUERY'),
                                  help='run a metadata, records or spatial Actor query before and after core reload')
+            options.add_argument('--core-query-ready-count', type=int, metavar='COUNT',
+                                 help='require a stable complete Actor inventory of this size before each core query')
             options.add_argument('--with-native-actor-methods', action='store_true',
                                  help='also verify the native declaration catalog and read-only Actor getters')
             options.add_argument('--audio-probe', type=Path, help='bounded read-only render-session observations')
@@ -851,7 +854,7 @@ def main():
                          native_resource_edit=args.with_native_resource_edit,gpu_observation=args.with_gpu_observation,
                          native_character_health=args.with_native_character_health,native_character_pose=args.with_native_character_pose,
                          resource_startup=args.with_resource_startup, core_lifecycle_repo=args.core_lifecycle_repo,
-                         core_actor_query=args.core_actor_query)
+                         core_actor_query=args.core_actor_query, core_query_ready_count=args.core_query_ready_count)
             result = dict(status=result['status'], receipt=str(args.output/'result.json'),
                           error=result.get('error'), cleanup_error=result['cleanup'].get('error'))
     except (OSError, ValueError, TypeError, KeyError, RecursionError) as error:

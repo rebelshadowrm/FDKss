@@ -92,12 +92,12 @@
       "id": "P02.protected-actor-query-runner",
       "operation": "Run an installed Actor projection before and after core reload in an owned field",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "horizon"],
-      "states": "Pinned protected copied-save fields. Live evidence covers Nordics records, Daybreak II metadata, and Horizon spatial and metadata. Daybreak I spatial has a pass and a refusal on separate runs.",
+      "states": "Pinned protected copied-save fields. Live evidence covers Nordics records, Daybreak II metadata, and Horizon spatial and metadata. Fresh repeats with the optional complete inventory count passed Daybreak I metadata and spatial and Daybreak II spatial before and after reload.",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
       "release": "unshipped",
       "evidence": ["../reference/isolated-game-tests.md", "milestones/M02-copied-discovery.md"],
-      "limits": "Daybreak I metadata and spatial and Daybreak II spatial still need stable repeatable comparisons in their protected fields. Sky profiles and Kyoto field preparation have separate entry points and prerequisites."
+      "limits": "The readiness counts of 1,970 and 2,730 apply to the tested Daybreak fixtures. Sky profiles and Kyoto field preparation have separate entry points and prerequisites."
     }
   ]
 }
