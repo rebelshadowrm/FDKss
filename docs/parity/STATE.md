@@ -130,6 +130,11 @@ using the RC4 runtime and a Sky 2 startup regression. The Sky 1
 unavailable sample preceded independent `mp0000` readiness.
 [Sky startup evidence](milestones/M03-typed-inspection-and-watches.md#sky-1-startup-resource-recovery)
 
-Verify a natural Nordics party-control change on the protected desktop against independent selected and party HP reads.
+Both Nordics builds recorded absent selected and party HP before field
+readiness and replayed the recovered field values. The protected
+Proud Nordics key trial left the selected ID unchanged.
+[Nordics startup evidence](milestones/M03-typed-inspection-and-watches.md#protected-startup-recovery)
+
+Verify same-path Scene invalidation for saved Actor inspection on pinned profiles with an independently checked loader sequence.
 
 Machine state and prior consumer checkpoints remain in ignored records.
