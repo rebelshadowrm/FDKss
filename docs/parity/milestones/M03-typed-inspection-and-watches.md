@@ -61,4 +61,20 @@ Both runs closed normally and restored the original profile and
 settings. Natural resource changes, unavailable/recovery, and writes
 remain open for this check. [Resource watch interface](../../reference/combat-observations.md#sample-the-selected-players-resources)
 
-Verify the installed Horizon selected HP, EP and CP watch and journal against independent protected field reads across runtime reload.
+## Horizon selected resource watches
+
+Two fresh protected `d6010` runs from the published RC4 package matched
+967/967 HP, 310/310 EP and 66/200 CP before and after reload. The
+independent checks matched three original gauge bodies, the selected
+Actor and its savedata row. The six integer slot fields, direct
+watch, display and PlayerResourceJournal agreed. The guarded slot
+refused the wrong stored name. The schema lists a conditional edit
+for current CP. This check used only reads.
+
+Both journal generations stopped and replayed separately. The
+first run also recorded an interrupted read followed by a fresh
+present baseline. The interruption cause remains open.
+Explicit cancellation held while owner updates advanced. Both
+runs closed normally and restored saves and preferences.
+
+Verify the installed Nordics and Proud Nordics selected HP and party-health watches against independent protected reads across runtime reload.
