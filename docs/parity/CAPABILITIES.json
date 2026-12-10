@@ -293,6 +293,18 @@
       "present_in": "v0.8.0-rc.5"
     },
     {
+      "id": "P02.copied-scene-observed-load-guard",
+      "operation": "Refuse copied Scene and Actor reads when the observed load sequence changes during the copy",
+      "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Pinned protected copied-save fields and synthetic same-identifier load completions",
+      "status": "established",
+      "validation": ["synthetic-verified", "original-code-verified", "live-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.8",
+      "evidence": ["../reference/current-scene.md", "../reference/scene-actor-spatial.md", "RELEASES.md#published-v080-rc8"],
+      "limits": "The protected archive verified the settled copies on all six profiles. Refusal across a same-identifier completion was verified synthetically. Unobserved changes and retained Actor lifetime remain open."
+    },
+    {
       "id": "P03.sky1-guarded-selected-actor-reference",
       "operation": "Inspect an observed Sky 1 Actor reference and refuse an incompatible Scene epoch",
       "profiles": [
