@@ -248,6 +248,27 @@ during the read. The deferred Actor list was empty in the accepted samples.
 This leaves the deferred deletion path open. Both games detached, closed
 normally, and restored the original saves.
 
-The original projectile-effects cleanup reaches the Manager's Actor removal
-routine. A protected field action that satisfies the deferred branch
-conditions still needs to be verified.
+## Kyoto projectile registry
+
+The original field unload calls the battle Manager's projectile cleanup,
+which walks the preallocated entries and calls the field Manager's Actor
+removal for every non-null Actor. It passes zero for the force-defer
+argument. The original removal routine can still defer based on the Actor
+or linked-object flags.
+
+A fresh protected RC9 run found four registered character Actors before
+Return to Title. The same projectile registry became empty while the
+field scene was still current, then held four different Actor addresses
+after the title loaded. The deferred list stayed empty in the 3,287
+accepted transition samples. Registry membership establishes that the
+pool entries changed. The guarded observations did not time each
+Actor destructor or test same-address reuse.
+
+The protected Camp cancel input restored the same field player. Two
+fresh sessions processed eight frames of the bound Left Shift input,
+advanced the Shooting charge timer, and observed no active projectile or
+deferred entry in 30,003 accepted samples. The second run matched the
+copied ability table to the live data and found Shooting 1012 disabled.
+The original player dispatch requires that ability. The next test needs
+a protected development save with Shooting enabled through gameplay.
+The recorded runs detached, closed normally, and restored the saves.

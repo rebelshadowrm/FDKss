@@ -224,6 +224,13 @@ runs, the field monster-table resource cleared while the same Manager and
 holder remained. The deferred Actor list stayed empty in the accepted
 samples. [Return to Title evidence](milestones/M04-ownership.md#kyoto-protected-return-to-title)
 
-Trace Kyoto's projectile cleanup to a protected field action that can enqueue deferred Actor deletion.
+A protected Kyoto return observed four inactive projectile registrations
+clear before the field changed and four different Actors register at the
+title. Two protected field runs resumed play and verified the Shooting
+input and charge timer. The copied save had Shooting disabled, so the input
+activated no projectile.
+[Projectile lifecycle evidence](milestones/M04-ownership.md#kyoto-projectile-registry)
+
+Reach Kyoto's Shooting unlock through a protected development save, then test active projectile removal.
 
 Machine state and prior consumer checkpoints remain in ignored records.
