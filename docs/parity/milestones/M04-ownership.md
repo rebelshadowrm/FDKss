@@ -206,3 +206,24 @@ name, and position reads and refused an altered Scene epoch. The Sky 2
 position comparison accommodates 0.0001 units of idle drift. Both runs
 verified original profile restoration. Same-address Actor reuse and
 general retained ownership remain open.
+
+## Kyoto monster table ownership
+
+On the pinned Kyoto build, the field initialization script loads the monster
+table through the game's resource cache. The loader publishes the cache
+result to the game-owned data-table holder. Original shutdown code invokes
+the holder's deleting destructor before clearing the Manager slot. The
+holder releases its resource through the cache, which can retain an entry
+at zero references for deferred reclamation.
+
+Two fresh protected RC9 runs observed an empty holder at title confirmation
+and six loaded records in the copied field. Each matched the stored names and
+Actor IDs to the source table. The holder, resource, and one-reference cache
+entry stayed the same across FDKss reload and detach. Two separate protected
+ordinary close runs observed the Manager clear the holder slot before the
+Manager root cleared. All four runs closed normally and restored the saves.
+
+These observations cover game-owned table membership and ordinary shutdown.
+The pinned Camp System Return to Title handler reaches the original title
+transition request after its confirmation. An in-field resource release and
+deferred Actor deletion remain open.

@@ -214,6 +214,11 @@ reference inspection. Both protected Sky profiles matched independent player
 reads and refused a stale epoch before and after reload.
 [Reference evidence](milestones/M04-ownership.md#sky-reference-invalidation-during-inspection)
 
-Identify a natural protected Kyoto field route that exercises deferred Actor deletion.
+Kyoto's game-owned monster table stayed attached across FDKss reload and
+detach. Two protected ordinary close runs observed the data-table Manager
+clear its holder slot before the Manager root cleared.
+[Table ownership evidence](milestones/M04-ownership.md#kyoto-monster-table-ownership)
+
+Verify Kyoto's Camp System Return to Title route on the protected desktop and check for deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
