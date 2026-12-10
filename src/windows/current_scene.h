@@ -122,7 +122,15 @@ inline const Profile *select(const char *sha) {
     if(sha)for(const auto &profile:profiles)if(std::strcmp(sha,profile.sha256)==0)return &profile;
     return nullptr;
 }
-struct Snapshot {bool available=false;const char *kind=nullptr;std::array<char,256> value{};};
+struct Snapshot {
+    bool available=false;
+    const char *kind=nullptr;
+    std::array<char,256> value{};
+    // A completed-load observation, independent of the stored scene identifier.
+    std::uint64_t load_sequence=0;
+
+    bool operator==(const Snapshot &) const = default;
+};
 inline bool address(std::uintptr_t base,std::size_t offset,std::size_t size,std::uintptr_t &at) {
     if(!base || !size || offset>UINTPTR_MAX-base)return false;
     at=base+offset;
@@ -207,6 +215,16 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const Profile
     Snapshot result{};result.available=true;result.kind=profile.kind;
     std::memcpy(result.value.data(),value,length);out=result;return true;
 }
+template<class ReadScene,class ReadLoad>
+inline bool copy_with_load_observation(Snapshot &out,ReadScene read_scene,ReadLoad read_load) {
+    out={};
+    Snapshot result{};
+    scene_loads::Snapshot before{},after{};
+    if(!read_load(before) || !read_scene(result) || !read_load(after) || before.sequence!=after.sequence)return false;
+    result.load_sequence=after.sequence;
+    out=result;
+    return true;
+}
 inline bool context_range(std::uintptr_t base,const application_state::Profile &app,const scene_loads::Profile &loader) {
     std::uintptr_t at=0;
     if(!address(base,app.root,sizeof(std::uintptr_t),at) ||
@@ -221,16 +239,11 @@ inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out) 
     if(!profile || !base || !owner || owner!=GetCurrentThreadId())return false;
     const auto *app=application_state::select(sha);const auto *loader=scene_loads::select(sha);
     if(!app || !loader || scene_loads::image!=base || !context_range(base,*app,*loader))return false;
-    // Reuse owned hook identity and complete unpatched tail/context validation.
-    // The returned historical completion is deliberately discarded.
-    scene_loads::Snapshot ignored{};
-    if(!scene_loads::snapshot(base,owner,sha,ignored) || !bodies(base,*profile))return false;
-    Snapshot result{};
-    auto read=[](std::uintptr_t at,void *destination,std::size_t size) {
-        return application_state::read(at,destination,size);
-    };
-    if(!copy_fields(base,*profile,result,read) ||
-       !scene_loads::snapshot(base,owner,sha,ignored) || scene_loads::image!=base)return false;
-    out=result;return true;
+    // Preserve hook and original-body validation around the stored field copy.
+    return copy_with_load_observation(out,[&](Snapshot &result) {
+        return bodies(base,*profile) && copy_fields(base,*profile,result,application_state::read);
+    },[&](scene_loads::Snapshot &observed) {
+        return scene_loads::snapshot(base,owner,sha,observed) && scene_loads::image==base;
+    });
 }
 }

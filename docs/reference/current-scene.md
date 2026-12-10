@@ -47,6 +47,8 @@ clearing. It therefore supplies no load-success, gameplay-readiness, ownership
 or retained-object guarantee. Repeated reads can detect changes observed during
 copying; they cannot exclude same-address reuse or every concurrent writer.
 Unreadable, malformed or observably changing native records refuse the query.
+The copy also refuses when the load journal advances between its two reads,
+including when a completed load uses the same identifier.
 Nil means checked absence or an empty identifier, rather than an error fallback.
 
 Each query uses bounded `ReadProcessMemory` copies on the verified Framework

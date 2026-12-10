@@ -94,8 +94,7 @@ template<class Visit> inline bool with_verified_scene(std::uintptr_t base,DWORD 
     for(const auto &pin:tree->bodies)if(!code_integrity::body(base,pin.rva,pin.size,pin.sha256))return false;
     if(!verify_bodies(base,*metadata))return false;
     auto read=[](auto at,void *destination,std::size_t size){return application_state::read(at,destination,size);};
-    return visit(*root,*tree,*metadata,read) && current_scene::copy(base,owner,sha,after) &&
-           before.available==after.available && before.value==after.value;
+    return visit(*root,*tree,*metadata,read) && current_scene::copy(base,owner,sha,after) && before==after;
 }
 
 inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out) {

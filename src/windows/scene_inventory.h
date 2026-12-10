@@ -278,7 +278,7 @@ inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out,b
     auto read=[](std::uintptr_t at,void *destination,std::size_t size){return application_state::read(at,destination,size);};
     if(!copy_fields(base,*root,*profile,result,read,include_tree,include_classes,group_copy) ||
        !current_scene::copy(base,owner,sha,after) ||
-       before.available!=after.available || before.value!=after.value)return false;
+       before!=after)return false;
     out=std::move(result);return true;
 }
 }

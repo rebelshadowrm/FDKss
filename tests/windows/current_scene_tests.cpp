@@ -214,9 +214,50 @@ void test_indirect(const Profile &profile) {
         IndirectFixture g(profile);g.memory.put(at,std::uintptr_t{0});assert(g.copy(out) && !out.available);
     }
 }
+void test_load_observation() {
+    Fixture fixture(current_scene::profiles[0]);
+    std::array<char,256> path{};
+    std::memcpy(path.data(),"scene/test",10);
+    scene_loads::Journal journal;
+    const auto read_load=[&](scene_loads::Snapshot &out) {
+        out=journal.last();
+        return true;
+    };
+    const auto read_scene=[&](Snapshot &out) {return fixture.copy(out);};
+
+    Snapshot before{},after{};
+    assert(current_scene::copy_with_load_observation(before,read_scene,read_load));
+    assert(before.available && before.load_sequence==0);
+    assert(current_scene::copy_with_load_observation(after,read_scene,read_load) && before==after);
+
+    // The storage stays identical while a same-path load completes.
+    fixture.memory.reads.clear();
+    fixture.memory.after=[&](std::uintptr_t at,unsigned n) {
+        if(at==fixture.record() && n==1)journal.append(path,true);
+    };
+    assert(!current_scene::copy_with_load_observation(after,read_scene,read_load) && after==Snapshot{});
+    fixture.memory.after={};
+
+    // Consumers that bracket a longer copy must refuse this pair too.
+    assert(current_scene::copy_with_load_observation(after,read_scene,read_load));
+    assert(after.available && after.kind==before.kind && after.value==before.value);
+    assert(after.load_sequence==1 && before!=after);
+
+    // A failed load still advances the journal even if the root stays absent.
+    fixture.memory.put(Fixture::base+fixture.profile.root,std::uintptr_t{0});
+    const auto failed_load=[&](Snapshot &out) {
+        const bool copied=fixture.copy(out);
+        journal.append(path,false);
+        return copied;
+    };
+    assert(!current_scene::copy_with_load_observation(after,failed_load,read_load) && after==Snapshot{});
+    assert(current_scene::copy_with_load_observation(after,read_scene,read_load));
+    assert(!after.available && after.load_sequence==2);
+}
 }
 int main() {
     using namespace current_scene;
+    test_load_observation();
     assert(select(nullptr)==nullptr && select("unknown")==nullptr);
     assert(std::size(profiles)==6);
     for(const auto &profile:profiles) {

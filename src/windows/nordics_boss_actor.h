@@ -126,7 +126,7 @@ inline bool copy(std::uintptr_t base,DWORD owner,const Profile &profile,std::opt
     std::optional<bool> value;
     if(!copy_fields(base,profile,*root,*inventory,application_state::read,value) ||
        !current_scene::copy(base,owner,profile.sha256,after) ||
-       before.available!=after.available || before.available!=value.has_value() || before.value!=after.value)return false;
+       before!=after || before.available!=value.has_value())return false;
     out=value;
     return true;
 }
