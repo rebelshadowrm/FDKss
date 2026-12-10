@@ -177,3 +177,16 @@ the original saves.
 
 The deferred deletion list stayed empty in all six observations per run. A
 natural field route through the deferred branch remains open.
+
+## Kyoto registration during Continue
+
+Three fresh protected Continue runs with the published RC8 package sampled
+both lists from title confirmation into the copied field. Each observed 12
+pending Actor registrations and an empty deferred deletion list. Two runs
+also copied the direct Scene slots and matched each queued Actor address to
+one settled slot. The pending list was empty when the field settled. The
+sessions closed normally and restored the original saves.
+
+The 1,023 accepted samples cover the Continue registration path. One sample
+was discarded when the field changed during the read. Natural deferred
+deletion in the field remains open.
