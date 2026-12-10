@@ -161,9 +161,12 @@ same-address Actor reuse remain open.
 
 On the pinned build, the Application publishes separate update callbacks for
 states 2 and 3. Its indexed dispatcher selects the callback, and both callbacks
-can reach the field Manager's Actor retirement routine. That routine holds the
-Manager lock while it moves queued entries to the retirement list and checks
-which entries can be removed before invoking the original deleting destructor.
+can reach the field Manager's update routine. Under the Manager lock, the
+routine appends pending registrations to the Scene and separately checks the
+deferred deletion list. A separate Manager removal routine can erase the Actor
+immediately or append it to the deferred deletion list. When the update finds a
+deferred entry whose Actor and linked-object flags permit deletion, it erases
+the Scene entry and invokes the original deleting destructor.
 
 The original ParallelUpdate replay verified the worker's Application dispatch
 and the failed-wait and stop paths. In two fresh protected RC8 runs, independent
@@ -172,5 +175,5 @@ native thread ID belonged to the owned game and differed from the Framework
 owner's ID before and after reload. Both sessions closed normally and restored
 the original saves.
 
-The retirement list stayed empty in all six observations per run. The actual
-producer and a natural retirement through this field path remain open.
+The deferred deletion list stayed empty in all six observations per run. A
+natural field route through the deferred branch remains open.

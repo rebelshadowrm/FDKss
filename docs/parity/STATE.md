@@ -201,6 +201,10 @@ that selects both field retirement callbacks. Two fresh RC8 runs confirmed the
 registered callbacks and the distinct worker thread in the copied field. The
 retirement list stayed empty in both generations. [Field dispatch evidence](milestones/M04-ownership.md#kyoto-field-retirement-dispatch)
 
-Trace the producer of Kyoto's pending Actor retirement list and establish a natural protected trigger.
+The pinned code identifies separate Actor registration and deferred deletion
+lists. The Manager removal routine can enqueue a deferred deletion, and the
+worker checks the entry before removing it from the Scene.
+
+Identify a natural protected Kyoto field route that exercises deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
