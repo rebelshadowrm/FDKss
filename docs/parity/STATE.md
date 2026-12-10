@@ -196,6 +196,15 @@ completion. The verified archive passed all eight protected core lifecycles
 and independently matched bounded Actor projections on the six copied
 adapters. [Release evidence](RELEASES.md#published-v080-rc8)
 
-Trace who dispatches Kyoto's two field retirement callbacks and pin a protected natural removal route.
+Kyoto's original ParallelUpdate worker calls the Application state dispatcher
+that selects both field retirement callbacks. Two fresh RC8 runs confirmed the
+registered callbacks and the distinct worker thread in the copied field. The
+retirement list stayed empty in both generations. [Field dispatch evidence](milestones/M04-ownership.md#kyoto-field-retirement-dispatch)
+
+The pinned code identifies separate Actor registration and deferred deletion
+lists. The Manager removal routine can enqueue a deferred deletion, and the
+worker checks the entry before removing it from the Scene.
+
+Identify a natural protected Kyoto field route that exercises deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
