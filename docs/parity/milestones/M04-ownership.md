@@ -138,6 +138,21 @@ first completed result followed the destructor's return. The Framework owner
 ran mod update callbacks between the first pending result and completion.
 Those updates alone cannot establish that the transition has finished.
 
-The tested handoff covers the pinned Continue job. Copied Actor queries still
-need an in-transition check. Retained references need a separate lifetime
-contract that covers concurrent retirement and replacement.
+The tested handoff covers the pinned Continue job. Retained references need a
+lifetime contract that covers concurrent retirement and replacement.
+
+## Kyoto Actor pages during Continue
+
+Two fresh protected runs compared the installed RC7 Actor page for the fourth
+root Scene slot with independent slot and path reads. Before Continue and
+again while the job was pending, the page copied the selected title Actor.
+After the destructor returned and before the game reported job completion,
+the same request returned an empty page. After the copied field settled it
+returned a field row with different class or name metadata.
+
+The helper preserved the original Actor vtable throughout each run and
+verified restoration of both observed function bodies before detach. A
+settled Lua query returned one field row after restoration. Both sessions
+closed normally and restored the original saves. These observations cover
+one copied page on the pinned Continue route. Other retirement paths and
+same-address Actor reuse remain open.
