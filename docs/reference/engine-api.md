@@ -57,7 +57,9 @@ covered collection excludes the Actor. A different observed vtable yields
 `type_changed`. An unreadable collection, vtable or unverified member type
 yields `unavailable`. Sky2 filters its collection by supported Actor type, so a
 type change can also remove a member. Each operation validates its receiver
-again. A successful status check grants no ownership across calls.
+again. An observed lifetime change during the Scene collection or vtable
+check reports `expired` before the next receiver read. A successful status
+check grants no ownership across calls.
 
 `actor:scene_locations(limit?)` copies the current direct slots occupied by a
 guarded Sky Actor. Each row has `direct_slot` and a root-to-owner `path` with

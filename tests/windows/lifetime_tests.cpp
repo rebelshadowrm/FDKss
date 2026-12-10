@@ -1,8 +1,11 @@
+#include "actor_reference.h"
 #include "lifetimes.h"
 #include <atomic>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
+#include <unordered_set>
 using namespace actor_lifetimes;
 namespace {
 std::atomic<unsigned> calls{0}, last_flags{0};
@@ -17,6 +20,46 @@ void *__fastcall other(void *object, unsigned flags) {
     ++calls; last_flags = flags;
     return reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(object) ^ flags);
 }
+
+void test_reference_invalidation_between_reads() {
+    constexpr std::uint64_t scene_epoch = 1;
+    constexpr std::uintptr_t address = 0x1000, table = 0x2000;
+    const std::unordered_set<std::uintptr_t> members{address};
+    unsigned pointer_reads = 0, type_reads = 0;
+    const auto read_table = [&](std::uintptr_t) { ++pointer_reads; return table; };
+    const auto read_type = [&](std::uintptr_t) { ++type_reads; return true; };
+    const auto refreshed = [] { return true; };
+    auto token = actor_reference::issue(scene_epoch, observe(address), address, table);
+    const auto current = actor_reference::inspect(token, scene_epoch, members, refreshed, read_table, read_type);
+    require(std::string_view(current.state) == "current" && current.address == address);
+    require(pointer_reads == 1 && type_reads == 1);
+
+    pointer_reads = type_reads = 0;
+    const auto retired_during_refresh = actor_reference::inspect(token, scene_epoch, members, [&] {
+        destructing(address, "Actor");
+        return true;
+    }, read_table, read_type);
+    require(std::string_view(retired_during_refresh.state) == "expired" && !retired_during_refresh.address);
+    if (pointer_reads || type_reads) throw std::runtime_error("inspected an Actor expired during collection refresh");
+
+    token = actor_reference::issue(scene_epoch, observe(address), address, table);
+    const auto retired_during_table_read = actor_reference::inspect(token, scene_epoch, members, refreshed,
+        [&](std::uintptr_t receiver) {
+            destructing(receiver, "Actor");
+            return read_table(receiver);
+        }, read_type);
+    require(std::string_view(retired_during_table_read.state) == "expired" && !retired_during_table_read.address);
+    if (pointer_reads != 1 || type_reads) throw std::runtime_error("checked the type of an Actor expired during its table read");
+
+    token = actor_reference::issue(scene_epoch, observe(address), address, table);
+    const auto retired_during_type_check = actor_reference::inspect(token, scene_epoch, members, refreshed, read_table,
+        [&](std::uintptr_t receiver) {
+            destructing(receiver, "Actor");
+            return false;
+        });
+    require(std::string_view(retired_during_type_check.state) == "expired" && !retired_during_type_check.address);
+    drain();
+}
 }
 int main() {
     try {
@@ -25,6 +68,7 @@ int main() {
         require(!install(std::span(&bad, 1)) && slot == reinterpret_cast<void *>(&original));
         Hook hooks[]{{&slot, &original, "Actor"}, {&second, &other, "OtherActor"}};
         require(install(hooks));
+        test_reference_invalidation_between_reads();
         auto thunk = reinterpret_cast<Destructor>(slot);
         auto second_thunk = reinterpret_cast<Destructor>(second);
         void *object = reinterpret_cast<void *>(0x12345678000ull);

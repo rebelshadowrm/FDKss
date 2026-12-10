@@ -45,13 +45,18 @@ Result inspect(std::string_view token, std::uint64_t scene_epoch,
     if (!address || !fields[4]) return {};
     const actor_lifetimes::Stamp stamp{fields[1],fields[2]};
     if (fields[0] != scene_epoch || !actor_lifetimes::valid(address,stamp)) return {"expired"};
-    if (!collection()) return {"unavailable"};
+    const bool available = collection();
+    // The Scene copy and table read can overlap retirement on an engine worker.
+    if (!actor_lifetimes::valid(address,stamp)) return {"expired"};
+    if (!available) return {"unavailable"};
     if (!members.contains(address)) return {"not_member"};
     const auto table = pointer(address);
+    if (!actor_lifetimes::valid(address,stamp)) return {"expired"};
     if (!table) return {"unavailable"};
     if (table != fields[4]) return {"type_changed"};
-    if (!known_type(address)) return {"unavailable"};
+    const bool supported = known_type(address);
     if (!actor_lifetimes::valid(address,stamp)) return {"expired"};
+    if (!supported) return {"unavailable"};
     return {"current",address};
 }
 
