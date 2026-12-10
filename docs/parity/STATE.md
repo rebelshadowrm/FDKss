@@ -12,7 +12,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.7`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.8`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -190,12 +190,12 @@ while the Continue job was pending. It then returned an empty page while the
 job was pending, and a field row after the load settled.
 [Copied query evidence](milestones/M04-ownership.md#kyoto-actor-pages-during-continue)
 
-The RC8 candidate adds an observed load-sequence check around copied Scene
-and Actor queries on the six copied adapters. A synthetic same-identifier
-completion now refuses the in-flight copy. Protected installation and final
-publication gates are pending. Kyoto Actor retirement outside Continue remains
-open.
+RC8 shipped the load-sequence check around copied Scene and Actor reads on
+six adapters. Synthetic checks verified the refusal across a same-identifier
+completion. The verified archive passed all eight protected core lifecycles
+and independently matched bounded Actor projections on the six copied
+adapters. [Release evidence](RELEASES.md#published-v080-rc8)
 
-Qualify the copied Scene load-sequence guard from the exact integrated RC8 candidate.
+Trace who dispatches Kyoto's two field retirement callbacks and pin a protected natural removal route.
 
 Machine state and prior consumer checkpoints remain in ignored records.

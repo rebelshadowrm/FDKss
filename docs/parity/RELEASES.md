@@ -175,3 +175,13 @@ The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag
 The archived protected Sky 1 runner recorded advancing title frames and verified restoration. The installed diagnostic matched independent title reads and returned an absent controller during the copied-save trial. All eight protected field regressions passed.
 
 `FDKss-windows-x64-9bb085237886d30e.zip` contains 963 files and 3,206,275 bytes. SHA-256 is `9c422f98aea9fc0a8c53f9723f4224e919a17abc925e5968df8be108121cd0a0`. The package audit SHA-256 is `b560f6afa4267e855314325c22623ccf196e7f4d678223330467b008a3131281`. Both assets matched after a fresh download.
+
+## Published v0.8.0-rc.8
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.8) tags `39d2457d06e3f2151f14da8caa57a13c3ecdd7c0` as GitHub release `476261037`. The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/48486382491) passed 208 public CTest groups and installed authoring. Sixty-four opt-in original-code checks passed from the same source commit.
+
+Six copied Scene adapters now refuse a copy when an observed load completes between the bracketing reads. Synthetic tests cover a completion under the same identifier and a failed completion with an absent root. Fresh protected runs from the archive passed all eight core lifecycles. The six copied adapters independently matched bounded Actor projections before and after reload, including the complete fixture counts. Each accepted run verified normal exit and original save restoration. [Copied Scene contract](../reference/current-scene.md)
+
+The fresh RC7 and RC8 Daybreak I full-export controls verified both generations' results. They exceeded the separate test's 30-second budget. The settled bounded projections passed the protected core acceptance check.
+
+`FDKss-windows-x64-39d2457d06e3f215.zip` contains 963 files and 3,207,575 bytes. Its SHA-256 is `5e66291d1e6e985385d8069615e3d441d4886e0d09af1844c465ad0a9344397e`. The protected matrix SHA-256 is `319d33cfe785025c1919cd9cbf65a6b64957c95018a2d6bcc2cd97f21de8464b`. Both release assets matched fresh GitHub downloads.
