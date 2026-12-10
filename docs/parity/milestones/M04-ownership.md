@@ -156,3 +156,21 @@ settled Lua query returned one field row after restoration. Both sessions
 closed normally and restored the original saves. These observations cover
 one copied page on the pinned Continue route. Other retirement paths and
 same-address Actor reuse remain open.
+
+## Kyoto field retirement dispatch
+
+On the pinned build, the Application publishes separate update callbacks for
+states 2 and 3. Its indexed dispatcher selects the callback, and both callbacks
+can reach the field Manager's Actor retirement routine. That routine holds the
+Manager lock while it moves queued entries to the retirement list and checks
+which entries can be removed before invoking the original deleting destructor.
+
+The original ParallelUpdate replay verified the worker's Application dispatch
+and the failed-wait and stop paths. In two fresh protected RC8 runs, independent
+reads matched both registered callbacks in the copied field. The worker's
+native thread ID belonged to the owned game and differed from the Framework
+owner's ID before and after reload. Both sessions closed normally and restored
+the original saves.
+
+The retirement list stayed empty in all six observations per run. The actual
+producer and a natural retirement through this field path remain open.
