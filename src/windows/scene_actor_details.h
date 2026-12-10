@@ -335,7 +335,7 @@ inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out,S
     Snapshot result{};
     auto read=[](std::uintptr_t at,void *destination,std::size_t size){return application_state::read(at,destination,size);};
     if(!copy_fields(base,*root,*tree,*metadata,*spatial,result,read,selection) || !current_scene::copy(base,owner,sha,after) ||
-       before.available!=after.available || before.value!=after.value)return false;
+       before!=after)return false;
     out=std::move(result);
     return true;
 }

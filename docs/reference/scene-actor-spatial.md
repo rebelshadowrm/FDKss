@@ -159,6 +159,8 @@ If the root is absent the call returns nil. A path that is missing in a
 present tree yields an empty page without a Scene or a Scene index. Each
 page resolves the path again. A path can select a replacement Scene after
 the tree changes. The path and returned index do not confer ownership.
+Each page refuses when the copied load journal advances during the query,
+even if both stored Scene identifiers match.
 On the pinned Kyoto Continue route, a page can still show the departing Actor
 while loading is pending and then return an empty page before the field
 settles. For work tied to a destination, corroborate the current Scene with

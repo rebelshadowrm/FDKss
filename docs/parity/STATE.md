@@ -190,6 +190,12 @@ while the Continue job was pending. It then returned an empty page while the
 job was pending, and a field row after the load settled.
 [Copied query evidence](milestones/M04-ownership.md#kyoto-actor-pages-during-continue)
 
-Trace Kyoto Actor retirement paths outside the protected Continue job.
+The RC8 candidate adds an observed load-sequence check around copied Scene
+and Actor queries on the six copied adapters. A synthetic same-identifier
+completion now refuses the in-flight copy. Protected installation and final
+publication gates are pending. Kyoto Actor retirement outside Continue remains
+open.
+
+Qualify the copied Scene load-sequence guard from the exact integrated RC8 candidate.
 
 Machine state and prior consumer checkpoints remain in ignored records.
