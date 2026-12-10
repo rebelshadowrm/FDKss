@@ -123,3 +123,21 @@ The protected runner verified save restoration and an unchanged foreground
 desktop. The evidence covers the selected title Actor on the pinned Continue
 route. A synchronization contract for retained Kyoto references and safe
 reacquisition after same-address Actor reuse remain open.
+
+## Kyoto Continue job completion
+
+The pinned Scene state saves the submitted job ID and polls for its removal
+from the original queue. The worker releases the queue lock before invoking
+the job callback. It reacquires the lock and removes the job after the
+callback returns.
+
+Protected tests matched the submitted job ID to the title Actor's destruction
+and the Scene state's pending and completed results. The Scene state polled on
+a third thread, separate from both the worker and the Framework owner. The
+first completed result followed the destructor's return. The Framework owner
+ran mod update callbacks between the first pending result and completion.
+Those updates alone cannot establish that the transition has finished.
+
+The tested handoff covers the pinned Continue job. Copied Actor queries still
+need an in-transition check. Retained references need a separate lifetime
+contract that covers concurrent retirement and replacement.
