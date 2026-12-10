@@ -224,6 +224,30 @@ ordinary close runs observed the Manager clear the holder slot before the
 Manager root cleared. All four runs closed normally and restored the saves.
 
 These observations cover game-owned table membership and ordinary shutdown.
-The pinned Camp System Return to Title handler reaches the original title
-transition request after its confirmation. An in-field resource release and
-deferred Actor deletion remain open.
+The protected Return to Title test below covers the field unload separately.
+
+## Kyoto protected Return to Title
+
+Two fresh protected RC9 sessions continued to the copied field and used
+Camp System to return to the title. The test delivered six bounded game
+keyboard inputs on the unswitched Windows desktop and verified each key
+release. The Framework owner held each press until the original frame
+timestamp advanced. Kyoto's own input and menu updates selected Return
+to Title and accepted the affirmative response.
+
+In both sessions independent reads observed the monster-table resource
+pointer clear while the original data-table Manager and holder stayed
+present. The second run confirmed the cache entry held one reference
+before the choice, matched the original field unload body, and observed an
+advancing title controller. The original field unload calls the cache
+release routine before clearing the resource pointer. The final timing of
+cache reclamation remains open.
+
+The two runs accepted 6,260 samples and discarded four samples that changed
+during the read. The deferred Actor list was empty in the accepted samples.
+This leaves the deferred deletion path open. Both games detached, closed
+normally, and restored the original saves.
+
+The original projectile-effects cleanup reaches the Manager's Actor removal
+routine. A protected field action that satisfies the deferred branch
+conditions still needs to be verified.
