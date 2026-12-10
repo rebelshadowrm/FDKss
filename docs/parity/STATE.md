@@ -205,6 +205,10 @@ The pinned code identifies separate Actor registration and deferred deletion
 lists. The Manager removal routine can enqueue a deferred deletion, and the
 worker checks the entry before removing it from the Scene.
 
+During protected Continue, the copied Kyoto field queued 12 pending Actor
+registrations. Two runs matched each queued entry to a direct Scene slot
+after the field settled. [Registration evidence](milestones/M04-ownership.md#kyoto-registration-during-continue)
+
 Identify a natural protected Kyoto field route that exercises deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
