@@ -159,6 +159,10 @@ If the root is absent the call returns nil. A path that is missing in a
 present tree yields an empty page without a Scene or a Scene index. Each
 page resolves the path again. A path can select a replacement Scene after
 the tree changes. The path and returned index do not confer ownership.
+On the pinned Kyoto Continue route, a page can still show the departing Actor
+while loading is pending and then return an empty page before the field
+settles. For work tied to a destination, corroborate the current Scene with
+the [copied load observation](scene-loads.md#kyoto-field-manager-completions).
 CurrentSceneObserver's `browse_scene_actors` accepts either a path or a
 copied numeric index. Check `engine.scene_actor_page_by_path` with
 `fdk.binding_kind` before supplying a path.

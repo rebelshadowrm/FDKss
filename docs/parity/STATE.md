@@ -185,6 +185,11 @@ The Kyoto Scene state polled the original Continue job on a third thread.
 The Framework owner continued running update callbacks while the job was
 pending. [Completion evidence](milestones/M04-ownership.md#kyoto-continue-job-completion)
 
-Check the installed Kyoto copied Actor queries while the protected Continue job is pending.
+The installed Kyoto Actor page still copied the title Actor before destruction
+while the Continue job was pending. It then returned an empty page while the
+job was pending, and a field row after the load settled.
+[Copied query evidence](milestones/M04-ownership.md#kyoto-actor-pages-during-continue)
+
+Trace Kyoto Actor retirement paths outside the protected Continue job.
 
 Machine state and prior consumer checkpoints remain in ignored records.
