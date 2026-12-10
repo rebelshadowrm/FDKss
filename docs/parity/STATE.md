@@ -12,7 +12,7 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.8`. All eight
+- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.9`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -219,6 +219,11 @@ detach. Two protected ordinary close runs observed the data-table Manager
 clear its holder slot before the Manager root cleared.
 [Table ownership evidence](milestones/M04-ownership.md#kyoto-monster-table-ownership)
 
-Verify Kyoto's Camp System Return to Title route on the protected desktop and check for deferred Actor deletion.
+Two protected RC9 Camp System returns reached the Kyoto title. In both
+runs, the field monster-table resource cleared while the same Manager and
+holder remained. The deferred Actor list stayed empty in the accepted
+samples. [Return to Title evidence](milestones/M04-ownership.md#kyoto-protected-return-to-title)
+
+Trace Kyoto's projectile cleanup to a protected field action that can enqueue deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
