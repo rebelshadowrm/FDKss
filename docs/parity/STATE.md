@@ -209,6 +209,11 @@ During protected Continue, the copied Kyoto field queued 12 pending Actor
 registrations. Two runs matched each queued entry to a direct Scene slot
 after the field settled. [Registration evidence](milestones/M04-ownership.md#kyoto-registration-during-continue)
 
+The published RC9 package adds intermediate lifetime checks to Sky Actor
+reference inspection. Both protected Sky profiles matched independent player
+reads and refused a stale epoch before and after reload.
+[Reference evidence](milestones/M04-ownership.md#sky-reference-invalidation-during-inspection)
+
 Identify a natural protected Kyoto field route that exercises deferred Actor deletion.
 
 Machine state and prior consumer checkpoints remain in ignored records.
