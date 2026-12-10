@@ -339,6 +339,29 @@
       "limits": "The staged tests matched one destructor event per run and independent Scene membership. The replacement occupied a different address. Same-address Actor reuse, other Actor classes and retained ownership remain open."
     },
     {
+      "id": "P03.sky-guarded-reference-stage-invalidation",
+      "operation": "Refuse a guarded Sky Actor reference when its lifetime stamp expires during inspection",
+      "profiles": [
+        "sky1",
+        "sky2"
+      ],
+      "states": "Pinned copied-save fields and fresh Lua generations around reload",
+      "status": "partial",
+      "validation": [
+        "synthetic-verified",
+        "live-verified",
+        "installed-verified"
+      ],
+      "release": "published",
+      "present_in": "v0.8.0-rc.9",
+      "evidence": [
+        "../reference/engine-api.md",
+        "milestones/M04-ownership.md#sky-reference-invalidation-during-inspection",
+        "RELEASES.md#published-v080-rc9"
+      ],
+      "limits": "Synthetic tests vary the stamp during membership, vtable and type checks. Protected runs cover current Actor reads and stale-epoch refusal. Natural same-address reuse and general ownership remain open."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

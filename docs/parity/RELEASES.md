@@ -185,3 +185,11 @@ Six copied Scene adapters now refuse a copy when an observed load completes betw
 The fresh RC7 and RC8 Daybreak I full-export controls verified both generations' results. They exceeded the separate test's 30-second budget. The settled bounded projections passed the protected core acceptance check.
 
 `FDKss-windows-x64-39d2457d06e3f215.zip` contains 963 files and 3,207,575 bytes. Its SHA-256 is `5e66291d1e6e985385d8069615e3d441d4886e0d09af1844c465ad0a9344397e`. The protected matrix SHA-256 is `319d33cfe785025c1919cd9cbf65a6b64957c95018a2d6bcc2cd97f21de8464b`. Both release assets matched fresh GitHub downloads.
+
+## Published v0.8.0-rc.9
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.9) tags `7695f300c06b14a58ca14f4267470e89bc115e3f` as GitHub release `476317500`. The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/48496262066) passed 208 public CTest groups and installed authoring. 60 opt-in checks passed from the same source commit.
+
+Sky Actor reference inspection now refuses an observed lifetime invalidation before continuing to the next receiver read. Protected runs from the exact archive passed core checks for all eight profiles. Both Sky profiles verified current Actor reads and stale epoch refusal before and after reload. Six copied adapters independently matched bounded spatial projections. [Ownership evidence](milestones/M04-ownership.md#sky-reference-invalidation-during-inspection)
+
+`FDKss-windows-x64-7695f300c06b14a5.zip` contains 3,208,608 bytes. Its SHA-256 is `c275618181fccc7c4ecef6547dde3a497bac5e9eda19b7c4527dec7eb0532c28`. The protected matrix SHA-256 is `58f33f6a9fd40d17d3b4475e7c4d7e70147788b2a614e96d9622be0869c6d4d7`. Both release assets matched fresh GitHub downloads.

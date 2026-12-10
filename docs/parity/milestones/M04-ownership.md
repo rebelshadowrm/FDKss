@@ -190,3 +190,19 @@ sessions closed normally and restored the original saves.
 The 1,023 accepted samples cover the Continue registration path. One sample
 was discarded when the field changed during the read. Natural deferred
 deletion in the field remains open.
+
+
+## Sky reference invalidation during inspection
+
+The Sky reference inspector returns `expired` when it observes invalidation
+after the membership refresh, vtable read, or type check. The Windows
+regression expires the stamp during each stage. Expiration during membership
+refresh skips the vtable read. Expiration during the vtable read skips
+the next type check.
+
+Fresh protected runs from RC9 verified both Sky profiles before and after
+reload. Each compared the held player Actor against independent class,
+name, and position reads and refused an altered Scene epoch. The Sky 2
+position comparison accommodates 0.0001 units of idle drift. Both runs
+verified original profile restoration. Same-address Actor reuse and
+general retained ownership remain open.
