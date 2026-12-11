@@ -242,6 +242,18 @@ player Actor. One child address reappeared after it cleared from the
 Scene. The deferred deletion list stayed empty in the accepted samples.
 [Costume evidence](milestones/M04-ownership.md#kyoto-costume-actor-rebuild)
 
-Identify a natural Kyoto field action that queues an Actor for deferred deletion, then compare the queued Actor with its Scene slot before and after retirement.
+A protected Kyoto prologue replay observed asset loads and direct Scene
+registration changes across both boss phases. Both old registrations
+cleared before another Actor took the second boss selector. The deferred
+deletion list stayed empty in the accepted samples.
+[Prologue evidence](milestones/M04-ownership.md#kyoto-prologue-boss-actor-replacement)
+
+A protected Kyoto WaveBattle replay matched the original active and
+completed dispatch states and observed ordinary enemy and boss defeats.
+The deferred list stayed empty through combat and in the sampled
+return to the dungeon.
+[WaveBattle evidence](milestones/M04-ownership.md#kyoto-wavebattle-actor-removal)
+
+Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.
