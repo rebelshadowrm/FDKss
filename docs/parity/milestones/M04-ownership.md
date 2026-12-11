@@ -282,6 +282,22 @@ The first pool entry's active ID changed from 0 to 10 and back to 0 over
 nine field ticks. The registry, its four entries and their Actor addresses
 remained stable. The deferred deletion list stayed empty in 17,226
 accepted samples. This verifies retirement of the shot within the pool.
-An unload while a projectile is active remains open. The run passed
-the protected RC9 core lifecycle checks, closed normally and restored
-the original profile.
+The run passed the protected RC9 core lifecycle checks, closed normally
+and restored the original profile.
+
+In a separate fresh RC9 run, the Framework owner released the shot key
+and pressed Escape after the active ID appeared. The stock menu froze
+the field with ID 10 still active. The shot stayed active through the
+System menu, affirmative confirmation and the start of field unload.
+In the same registry, all four entries cleared while the dungeon scene
+was still current. The title scene then registered four different Actor
+addresses with inactive IDs. The deferred list stayed empty across
+216,503 accepted samples. Two changing snapshots were discarded.
+
+The original unload and Actor removal bodies matched their pinned hashes,
+and independent title-controller reads advanced after the transition.
+The original profile was restored after normal process exit. The generic
+RC9 lifecycle check timed out on its fixed dungeon-scene expectation
+after the intentional return to title. The transition verified removal
+from the pool. Per-Actor destruction timing and a natural deferred Actor
+deletion remain open.

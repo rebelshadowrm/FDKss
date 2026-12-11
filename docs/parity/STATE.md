@@ -230,9 +230,12 @@ title. A protected September 2 run unlocked Shooting at the second Soul
 Mirror. A fresh Continue from the dungeon entrance replayed the unlock
 and fired one stock shot. The active ID subsequently cleared while the
 same four pooled Actors remained in their slots. The deferred deletion list
-stayed empty.
+stayed empty. A separate trial kept a shot active through the stock
+Return to Title confirmation. The same registry emptied while the dungeon
+scene was still current, then refilled with four different Actors at
+the title. The deferred list stayed empty in the accepted samples.
 [Projectile lifecycle evidence](milestones/M04-ownership.md#kyoto-projectile-registry)
 
-Test whether Kyoto can unload a field while a stock projectile is active, and check the Actor registry and deferred deletion list.
+Identify a natural Kyoto field action that queues an Actor for deferred deletion, then compare the queued Actor with its Scene slot before and after retirement.
 
 Machine state and prior consumer checkpoints remain in ignored records.
