@@ -226,11 +226,13 @@ samples. [Return to Title evidence](milestones/M04-ownership.md#kyoto-protected-
 
 A protected Kyoto return observed four inactive projectile registrations
 clear before the field changed and four different Actors register at the
-title. Two protected field runs resumed play and verified the Shooting
-input and charge timer. The copied save had Shooting disabled, so the input
-activated no projectile.
+title. A protected September 2 run unlocked Shooting at the second Soul
+Mirror. A fresh Continue from the dungeon entrance replayed the unlock
+and fired one stock shot. The active ID subsequently cleared while the
+same four pooled Actors remained in their slots. The deferred deletion list
+stayed empty.
 [Projectile lifecycle evidence](milestones/M04-ownership.md#kyoto-projectile-registry)
 
-Reach Kyoto's Shooting unlock through a protected development save, then test active projectile removal.
+Test whether Kyoto can unload a field while a stock projectile is active, and check the Actor registry and deferred deletion list.
 
 Machine state and prior consumer checkpoints remain in ignored records.
