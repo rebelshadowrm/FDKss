@@ -324,3 +324,43 @@ Nine reads were discarded. The observation proves the membership gap
 and address reuse. Destructor timing and a natural deferred deletion
 remain open. The protected lifecycle passed, closed normally on the
 secondary desktop, and restored the original profile.
+
+## Kyoto prologue boss Actor replacement
+
+A protected RC9 replay entered the prologue boss scene and progressed
+through both original combat phases and the post-battle event. An
+independent observer copied the battle Manager's Monster entries, their
+Actor addresses and the matching Scene slots throughout the fight.
+
+The first and second Monster selectors initially occupied Scene slots
+72 and 73. Each Actor set and cleared its asset-work flag while
+registered. Both registrations later cleared. A different Actor used
+the second selector in slot 72 and completed another observed asset
+load. The Scene instance stayed the same during those changes.
+
+The deferred list stayed empty across 401,007 accepted reads of the
+boss scene. A second observer followed Scene changes from the Soul
+Accel lesson and also sampled an empty list. The lifecycle passed,
+closed normally on the secondary desktop and restored the original
+profile. Natural deferred deletion remains open.
+
+## Kyoto WaveBattle Actor removal
+
+A fresh RC9 replay took the stock monster door into the training arena
+from a copied save. Independent reads matched the original inactive,
+active and completed WaveBattle dispatches. The encounter recorded four
+regular enemy selectors and the boss selector reaching zero HP. Each
+selector showed an asset-work flag while registered during the run.
+
+The deferred list stayed empty across 446,499 accepted arena reads.
+Seventeen changing reads were discarded. A separate observer accepted
+142,601 reads after the original return to the training dungeon and
+also sampled an empty list. The game closed normally on the secondary
+desktop and restored the original profile. The scoped scenario stopped
+before the separate core reload check.
+
+The pinned event table maps EV_01_18_04 to the training dungeon. Its
+compiled script contains a character-release call candidate. The
+running game's command table matched the native removal handler for
+that command. Live reachability and the target Actor's lifetime remain
+open.
