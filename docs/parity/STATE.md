@@ -236,6 +236,12 @@ scene was still current, then refilled with four different Actors at
 the title. The deferred list stayed empty in the accepted samples.
 [Projectile lifecycle evidence](milestones/M04-ownership.md#kyoto-projectile-registry)
 
+In the protected September 2 training field, equipping and removing a
+stock costume each replaced seven option-child Actors under the same
+player Actor. One child address reappeared after it cleared from the
+Scene. The deferred deletion list stayed empty in the accepted samples.
+[Costume evidence](milestones/M04-ownership.md#kyoto-costume-actor-rebuild)
+
 Identify a natural Kyoto field action that queues an Actor for deferred deletion, then compare the queued Actor with its Scene slot before and after retirement.
 
 Machine state and prior consumer checkpoints remain in ignored records.
