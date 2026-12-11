@@ -301,3 +301,26 @@ RC9 lifecycle check timed out on its fixed dungeon-scene expectation
 after the intentional return to title. The transition verified removal
 from the pool. Per-Actor destruction timing and a natural deferred Actor
 deletion remain open.
+
+## Kyoto costume Actor rebuild
+
+A fresh protected RC9 Continue opened the September 2 training field
+from a copied save. The stock inventory granted Rei's blue Hirasaka
+Komachi costume from an installed add-on. The Protection menu equipped
+the costume, and Rei wore it after returning to the field. Removing it
+through the same menu restored Rei's academy uniform in the field.
+
+An independent observer followed the player's option-child collection
+and the Scene's direct registrations during both changes. The parent
+Actor address stayed the same. Each change reduced the Scene count from
+479 to 472 while all seven child registrations cleared. The replacement
+collection filled before the Scene returned to 479. One address from
+the equipped costume appeared again in the restored collection after
+an observed gap in Scene membership. A retained address alone cannot
+establish continuous membership through these changes.
+
+The deferred deletion list stayed empty across 130,764 accepted reads.
+Nine reads were discarded. The observation proves the membership gap
+and address reuse. Destructor timing and a natural deferred deletion
+remain open. The protected lifecycle passed, closed normally on the
+secondary desktop, and restored the original profile.
