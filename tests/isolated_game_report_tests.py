@@ -227,6 +227,31 @@ class IsolatedGameReportTests(unittest.TestCase):
         read = Mock(return_value=mode)
         sky_window_settings('sky1', original, primary, read)
         read.assert_called_once_with(current)
+        for invalid in ({}, {'display_name': None}, {'display_name': ''}, {'display_name': old+'\0extra'}):
+            with self.assertRaisesRegex(ValueError, 'display name'):
+                sky_window_settings('sky2', invalid, primary, read)
+        read.assert_called_once_with(current)
+
+    def test_malformed_sky_graphics_refused_before_isolation(self):
+        from run_isolated_game_test import prepare_storage
+        for game in ('sky1', 'sky2'):
+            for graphics in ([], [['display_name', r'\\.\DISPLAY1']]):
+                with self.subTest(game=game, graphics=graphics), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    base, source = root/'base', root/'source'
+                    base.mkdir()
+                    source.mkdir()
+                    original = write(base/'setting.json', dict(Graphics=graphics))
+                    desktop = Mock()
+                    with (patch.dict(sys.modules, game_test_desktop=desktop),
+                          patch('run_isolated_game_test.SaveIsolation') as isolate,
+                          self.assertRaisesRegex(ValueError, 'Graphics')):
+                        prepare_storage(game, base, source, root)
+                    desktop.primary_display.assert_not_called()
+                    desktop.display_mode.assert_not_called()
+                    isolate.assert_not_called()
+                    self.assertFalse((root/'fixture').exists())
+                    self.assertEqual(digest(base/'setting.json'), original)
 
     def test_display_observer_keeps_first_detected_change(self):
         timeline=dict(device='primary',samples=[])

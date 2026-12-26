@@ -21,7 +21,8 @@ The game directory comes from the running user's Windows Saved Games known
 folder. The test protects originals by rename, uses a private copy for the
 whole run, and checks original save and configuration hashes after exit.
 
-Sky 1 uses the current primary display name in its windowed copy. Sky 2
+Both Sky games require a JSON object for `Graphics`. Sky 1 uses the
+current primary display name in its windowed copy. Sky 2
 keeps a working configured device. If Windows can no longer read the
 mode for a saved display name after renumbering, the runner reads the
 current primary mode and substitutes its device name in the copy only.

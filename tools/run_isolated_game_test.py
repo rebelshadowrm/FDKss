@@ -122,14 +122,18 @@ def wait_for_identity(job, profile, executable, guard):
 
 def sky_window_settings(game, original, primary_display, display_mode):
     """Select a measurable display for the disposable windowed profile."""
-    graphics = dict(original)
-    device = primary_display() if game == 'sky1' else graphics['display_name']
+    if not isinstance(original, dict):
+        raise ValueError('Sky Graphics must be a JSON object')
+    graphics = original.copy()
+    device = primary_display() if game == 'sky1' else graphics.get('display_name')
+    if not isinstance(device, str) or not device or '\0' in device:
+        raise ValueError('Sky Graphics requires a display name')
     try:
         mode = display_mode(device)
     except OSError:
         # Windows can renumber display names. Keep Sky 2's stored display ID
         # and change only the device name in the copied graphics settings.
-        if game != 'sky2' or not isinstance(device, str) or not re.fullmatch(r'\\\\\.\\DISPLAY[1-9][0-9]*', device):
+        if game != 'sky2' or not re.fullmatch(r'\\\\\.\\DISPLAY[1-9][0-9]*', device):
             raise
         current = primary_display()
         if current == device:

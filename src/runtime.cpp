@@ -1521,10 +1521,10 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 end
                 actors[#actors+1]=row
             end
-            local nodes
+            local nodes,tree_count
             if indexed then
                 assert(type(v[6])=='string' and #v[6]==4*count,'invalid Scene index bytes')
-                nodes=decode_scene_nodes(scenes,v[7],page and max_tree_actors)
+                nodes,tree_count=decode_scene_nodes(scenes,v[7],page and max_tree_actors)
                 if locators then
                     assert(type(v[8])=='string' and #v[8]==4*count,'invalid matching Actor slot bytes')
                 end
@@ -1560,6 +1560,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 assert(hp>=0 and hp<=max_hp and ep>=0 and ep<=max_ep and cp>=0 and cp<=max_cp,
                        'invalid selected Actor resource values')
                 copy.selected_values=resource_copy(hp,max_hp,ep,max_ep,cp,max_cp)
+                -- The selected CP setter still uses the smaller, full traversal.
+                copy.resource_edit_scope=tree_count<=4096
             end
             return copy
         end
@@ -1635,7 +1637,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 if following==0 then following=count+1 end
             end
             return {scene_index=scene_index,scene=node,first_slot=first_slot,actors=copy.actors,
-                    next_slot=following<=count and following or nil,selected_values=copy.selected_values,atomic=false}
+                    next_slot=following<=count and following or nil,selected_values=copy.selected_values,
+                    resource_edit_scope=copy.resource_edit_scope,atomic=false}
         end
     )lua" R"lua(
         function fdk.scene_actor_page(scene_index,first_slot,limit,class_name,include_derived,...)
@@ -2866,11 +2869,13 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                         assert(select('#',...)==0,'property_schema takes no arguments')
                         local available=schema()
                         available[2].conditional_write=selected_position()
+                        local resource_edits=false
                         local names
                         if resources_capable then
                             local ok,page,actor=pcall(exact_page,resources)
                             if ok and actor and page.selected_values then
                                 names={'hp','max_hp','ep','max_ep','cp','max_cp'}
+                                resource_edits=page.resource_edit_scope
                             end
                         end
                         if not names then
@@ -2879,7 +2884,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                         end
                         if names then
                             for _,name in ipairs(names) do
-                                available[#available+1]={name=name,type=fields[name],writable=false,conditional_write=edits[name]~=nil}
+                                available[#available+1]={name=name,type=fields[name],writable=false,
+                                    conditional_write=resource_edits and edits[name]~=nil}
                             end
                         end
                         return available

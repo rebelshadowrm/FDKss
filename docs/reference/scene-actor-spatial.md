@@ -291,7 +291,9 @@ On supported builds, an exact named slot query supplies
 `query:set_property_if_current(name, expected, replacement)`. Check
 `conditional_write` in `query:property_schema()`. Sky can declare character
 HP, EP and CP, plus the selected player's position. Horizon can declare
-CP and position for its selected field Actor. The setter resolves the
+CP and position for its selected field Actor. In a tree with more than
+4,096 direct references, a selected Horizon slot can still report CP
+through a page, but its schema disables the CP edit. The setter resolves the
 slot again, checks the expected value and uses the same verified operation
 as the explicit resource or position API.
 

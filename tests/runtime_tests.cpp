@@ -4556,6 +4556,13 @@ void test_scene_actor_metadata_copy() {
             "unrelated slot cannot disclose selected resource properties");
     selected_resources.health_available=true;
     selected_resources.resources[4]=66;
+    // Two child Scenes hold one Actor each. Change only the root's count
+    // while reusing the same selected-slot query across the edit boundary.
+    const auto resource_nodes=selected_resources.nodes;
+    auto set_resource_root_count=[&](std::uint32_t count) {
+        std::memcpy(selected_resources.nodes.data()+4,&count,sizeof(count));
+    };
+    set_resource_root_count(4094);
     require(run(R"lua(
         local kind,stored='.?AVActor@chara@ed9@@',string.char(129,255)
         local path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
@@ -4576,6 +4583,11 @@ void test_scene_actor_metadata_copy() {
             return {state='applied'}
         end
         local q=fdk.scene_actor_slot_query(path,1,kind,stored)
+        function resource_schema_probe()
+            local cp=q:property_schema()[11]
+            assert(cp.name=='cp' and not cp.writable)
+            return cp.conditional_write,q:copy_properties({'cp'}).values.cp
+        end
         local scope={}
         for _,field in ipairs(q:property_schema()) do scope[field.name]=field.conditional_write end
         assert(scope.cp and scope.position and not scope.hp and not scope.ep)
@@ -4588,6 +4600,12 @@ void test_scene_actor_metadata_copy() {
         fdk.binding_kind,fdk.controlled_character_slot,fdk.set_scene_actor_resource_if_current=old_kind,old_slot,old_edit
         return true
     )lua")=="true","copied query edits require a named selected slot and own the original locator");
+    require(run("return resource_schema_probe()")=="true\t66","CP editable at 4096 tree references");
+    set_resource_root_count(4095);
+    require(run("return resource_schema_probe()")=="false\t66","CP remains readable but not editable at 4097 references");
+    selected_resources.nodes=resource_nodes;
+    require(run("local editable=resource_schema_probe();resource_schema_probe=nil;return editable")=="true",
+            "CP edit availability is recomputed after returning to a smaller tree");
     state.mode=1;
     require(run("local r=slot_query:copy_properties({'position'});return r.state,r.count,r.values")==
             "absent\t0\tnil","slot query absent root");
