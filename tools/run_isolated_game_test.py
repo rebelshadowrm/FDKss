@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import sys
 from threading import Event, Thread
@@ -119,6 +120,30 @@ def wait_for_identity(job, profile, executable, guard):
         time.sleep(.05)
 
 
+def sky_window_settings(game, original, primary_display, display_mode):
+    """Select a measurable display for the disposable windowed profile."""
+    if not isinstance(original, dict):
+        raise ValueError('Sky Graphics must be a JSON object')
+    graphics = original.copy()
+    device = primary_display() if game == 'sky1' else graphics.get('display_name')
+    if not isinstance(device, str) or not device or '\0' in device:
+        raise ValueError('Sky Graphics requires a display name')
+    try:
+        mode = display_mode(device)
+    except OSError:
+        # Windows can renumber display names. Keep Sky 2's stored display ID
+        # and change only the device name in the copied graphics settings.
+        if game != 'sky2' or not re.fullmatch(r'\\\\\.\\DISPLAY[1-9][0-9]*', device):
+            raise
+        current = primary_display()
+        if current == device:
+            raise
+        device = current
+        mode = display_mode(device)
+    graphics.update(GRAPHICS, display_name=device)
+    return graphics, mode
+
+
 def prepare_storage(game, base, source, output):
     from game_test_desktop import display_mode, primary_display
 
@@ -135,12 +160,9 @@ def prepare_storage(game, base, source, output):
             raise ValueError('Original game save data changed during preparation')
         return isolation,device,mode
     settings = json.loads((base/'setting.json').read_text('utf8'))
-    if game == 'sky1':
-        # Sky1 stores a display device name without Sky2's separate display ID.
-        settings['Graphics']['display_name'] = primary_display()
-    device = settings['Graphics']['display_name']
-    mode = display_mode(device)
-    settings['Graphics'].update(GRAPHICS)
+    graphics, mode = sky_window_settings(game, settings['Graphics'], primary_display, display_mode)
+    settings['Graphics'] = graphics
+    device = graphics['display_name']
     fixture.mkdir()
     shutil.copytree(source, fixture/'savedata')
     (fixture/'scene').mkdir()

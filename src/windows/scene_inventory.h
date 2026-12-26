@@ -9,6 +9,10 @@
 
 namespace scene_inventory {
 inline constexpr std::size_t max_actors=4096,max_scenes=128,max_depth=16,max_classes=32,max_capacity=1<<20;
+// Counts and small pages can inspect a larger tree without packing every
+// Actor. Individual vectors and complete record copies still use max_actors.
+inline constexpr std::size_t max_tree_actors=8192;
+enum class Projection { records,counts,page };
 inline constexpr std::size_t max_groups=4096;
 enum class GroupCopy { none,directory,members,actors };
 struct Record {std::uint32_t count=0;std::array<char,128> class_name{};};
@@ -76,9 +80,12 @@ inline std::size_t actor_ancestry(const Profile &profile,const Type &type,Ancest
 template<class Reader,class ActorCopy,class BeginScene=std::nullptr_t> inline bool copy_fields_with_actors(std::uintptr_t base,const current_scene::Profile &root,
                                                const Profile &profile,Snapshot &out,Reader &&read,ActorCopy &&actor_copy,
                                                bool include_tree=false,BeginScene begin_scene=nullptr,bool include_classes=false,
-                                               GroupCopy group_copy=GroupCopy::none,unsigned secondary_scene_root=0) {
+                                               GroupCopy group_copy=GroupCopy::none,unsigned secondary_scene_root=0,
+                                               Projection projection=Projection::records) {
     out={};
     const bool include_groups=group_copy!=GroupCopy::none;
+    const auto slot_limit=!include_groups && (projection==Projection::counts || projection==Projection::page)
+        ? max_tree_actors : max_actors;
     if(((include_classes || include_groups) && !include_tree) || (include_groups && !profile.groups) ||
        !current_scene::pointer(base) || !profile.scenes || !profile.actors ||
        !profile.scene_types || profile.scene_types>max_scenes ||
@@ -158,7 +165,8 @@ template<class Reader,class ActorCopy,class BeginScene=std::nullptr_t> inline bo
         const auto data=static_cast<std::uintptr_t>(descriptor[0]);
         const auto count=descriptor[1],capacity=descriptor[2];
         const auto checked_slots=direct_total+(group_copy==GroupCopy::actors ? group_member_total : 0);
-        if(count>capacity || capacity>max_capacity || count>max_actors-checked_slots ||
+        if(count>capacity || capacity>max_capacity || count>max_actors ||
+           checked_slots>slot_limit || count>slot_limit-checked_slots ||
            (capacity ? !current_scene::pointer(data) : data!=0))return false;
         direct_total+=static_cast<std::size_t>(count);
         if(include_tree) {
@@ -259,7 +267,8 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
                                                const Profile &profile,Snapshot &out,Reader &&read,bool include_tree=false,
                                                bool include_classes=false,GroupCopy group_copy=GroupCopy::none) {
     auto ignore=[](auto,const char *,auto &,std::uint32_t){return true;};
-    return copy_fields_with_actors(base,root,profile,out,read,ignore,include_tree,nullptr,include_classes,group_copy);
+    return copy_fields_with_actors(base,root,profile,out,read,ignore,include_tree,nullptr,include_classes,
+                                   group_copy,0,Projection::counts);
 }
 
 inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out,bool include_tree=false,

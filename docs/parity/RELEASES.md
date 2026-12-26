@@ -7,6 +7,20 @@ The [Windows workflow](https://github.com/rebelshadowrm/FDKss/actions/runs/47951
 passed on that exact SHA. The release notes record 207 public and opt-in
 CTest groups and the installed authored eight-profile matrix.
 
+## Planned v0.8.0-rc.10
+
+The next Windows candidate targets bounded discovery on the six copied
+Scene adapters. [Kyoto training dungeon evidence](milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement)
+covers a tree above the old aggregate limit. Five other copied adapters
+have ordinary field controls. Both Sky builds keep their guarded readers.
+The isolated Sky 2 runner can use a measured primary display in the
+windowed copy when the saved display name is unavailable. No existing
+Lua signatures or export formats change.
+
+The integrated commit, exact Windows archive, installed authoring and
+protected regression checks remain publication gates. RC9 is the latest
+verified public release.
+
 ## Publication rehearsal
 
 The [trusted candidate run](https://github.com/rebelshadowrm/FDKss/actions/runs/48001121079)

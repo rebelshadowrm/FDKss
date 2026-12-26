@@ -50,8 +50,9 @@ own vector routine. Private numerical checks compare that routine with
 `q * vector_quaternion * conjugate(q)`, including nonunit scaling. This does not
 approve a whole transform matrix, every writer or a live native call.
 
-The [inventory bounds](scene-inventory.md) apply:4096 stored Actor references,
-128 Scenes, depth16, exact build/type/collection pins, Framework owner,
+Full spatial copies use the [full record limits](scene-inventory.md) of
+4,096 stored Actor references, 128 Scenes and depth 16. They require
+exact build/type/collection pins, Framework owner,
 application/Scene context and parent-first source rereads. Only12 translation
 bytes and16 quaternion bytes are consumed; adjacent fields stay private.
 Unknown builds/classes, nonfinite data, unreadable or observably changing sources
@@ -154,6 +155,12 @@ the Actor page. Use a path from `query:containing_scenes()`. Each segment gives
 an exact Scene class and its one-based ordinal among siblings of that class.
 Pass the returned `next_slot` to continue in direct Actor slot order, including
 with an exact Actor class filter.
+
+Both index and path pages check up to 8,192 references across the tree,
+with at most 4,096 direct slots in each Scene and 64 returned rows per
+page. Use `fdk.scene_paths_snapshot()` to get a path when the tree exceeds
+the full detail limit. A slot query rechecks the current occupant. The
+same class and stored name can appear again after removal.
 
 If the root is absent the call returns nil. A path that is missing in a
 present tree yields an empty page without a Scene or a Scene index. Each
@@ -284,7 +291,9 @@ On supported builds, an exact named slot query supplies
 `query:set_property_if_current(name, expected, replacement)`. Check
 `conditional_write` in `query:property_schema()`. Sky can declare character
 HP, EP and CP, plus the selected player's position. Horizon can declare
-CP and position for its selected field Actor. The setter resolves the
+CP and position for its selected field Actor. In a tree with more than
+4,096 direct references, a selected Horizon slot can still report CP
+through a page, but its schema disables the CP edit. The setter resolves the
 slot again, checks the expected value and uses the same verified operation
 as the explicit resource or position API.
 

@@ -170,8 +170,18 @@ Actor slot+0x40/child slot+0x38; this API reads no flags and invokes no game met
 A separate removal path is retained as rejected append evidence. These selected
 paths do not establish all producers, exceptional paths or receiver lifetime.
 
-Limits are 4096 Actor references, 128 Scene nodes, depth16 and a primary array
-capacity of1048576. Duplicate references, repeated/cyclic Scenes and invalid
+On the six copied adapters, inventory, ungrouped tree and path snapshots
+can inspect **8,192 direct references across the tree**. Each Scene can
+hold up to 4,096 direct references. To browse a larger tree, take a path
+from `fdk.scene_paths_snapshot()` and request [Actor pages](scene-actor-spatial.md#browse-a-scene-by-path)
+of up to 64 rows. Each page checks the entire tree, including unselected
+registrations. A later page can see different occupants.
+
+Full Actor, metadata, spatial and detail copies, unpaged searches and
+queries that include groups still require at most 4,096 direct references
+across the tree. A class filter on a full copy does not reduce that cost.
+All these operations retain the limits of 128 Scene nodes, depth 16 and
+primary array capacity 1,048,576. Duplicate references, repeated/cyclic Scenes and invalid
 descriptor bounds refuse. Parent-first rereads check consumed descriptors,
 pointer arrays, vtables and RTTI data. Queries also require the established
 Framework owner, exact application context, owned scene-hook context and pinned

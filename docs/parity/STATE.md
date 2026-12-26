@@ -254,6 +254,20 @@ The deferred list stayed empty through combat and in the sampled
 return to the dungeon.
 [WaveBattle evidence](milestones/M04-ownership.md#kyoto-wavebattle-actor-removal)
 
-Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
+Kyoto's training dungeon exceeded the direct Actor traversal limit in RC9.
+The [large Scene decision](DECISIONS.md#large-scene-discovery) records the
+prerequisite for comparing copied locators across replacements. The stock
+EV_01_18_04 character release and the deferred list remain open.
+
+The installed development build [copied the larger tree](milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement)
+and distinguished an empty slot between two occupants with identical
+locators. Before and after reload, the installed direct-slot consumer
+matched independent field reads on all eight profiles. Thirteen protected
+controls passed. Seven unsuccessful attempts were excluded, including
+two Sky 2 preflight refusals before launch. In both subsequent Sky 2
+controls the windowed copy used a measurable display, preserved the
+stored ID and restored the original settings.
+
+Integrate the large Scene reader, then verify the exact RC10 Windows package on all eight profiles and replay Kyoto's training portal before publication.
 
 Machine state and prior consumer checkpoints remain in ignored records.

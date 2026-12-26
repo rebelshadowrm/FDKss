@@ -123,6 +123,31 @@ class InventoryTests(unittest.TestCase):
                 m.array(parent+m.children,0x41000000+n*0x1000,[at],1);parent=at
             with self.assertRaises(ValueError):capture_from(m,m.profile)
 
+    def test_large_tree_counts_keep_direct_and_full_record_limits(self):
+        m=Memory('kyoto')
+        dense=0x50000000
+        m.add(dense,8192*8)
+        m.write(dense,struct.pack('<Q',m.pointer(m.actors[0]))*8192)
+        for i,node in enumerate((m.main,m.child)):
+            m.array(node+m.primary,0x60000000+i*0x10000,
+                    [dense+(i*4096+j)*8 for j in range(4096)],4096)
+        result=capture_from(m,m.profile)
+        self.assertEqual(validate(result,m.profile)['classes'],[dict(class_name='.?AVActor@fdk@@',count=8192)])
+        self.assertEqual([n['actor_count'] for n in capture_from(m,m.profile,include_tree=True)['nodes']],[4096,4096])
+        with self.assertRaises(ValueError):validate(dict(result,scene_count=1),m.profile)
+        with self.assertRaises(ValueError):validate(dict(result,scene_count=3,actor_count=8193,
+            classes=[dict(class_name='.?AVActor@fdk@@',count=8193)]),m.profile)
+        with self.assertRaisesRegex(ValueError,'count/capacity'):
+            capture_from(m,m.profile,actor_copy=lambda *args:None)
+        m.put(0x60010000+4095*8,dense)
+        with self.assertRaisesRegex(ValueError,'duplicate'):capture_from(m,m.profile)
+        m.put(0x60010000+4095*8,dense+8191*8)
+        third=0x21000000
+        m.add(third,0x300);m.put(third,m.pointer(m.child))
+        m.array(m.child+m.children,0x61000000,[third],1)
+        m.array(third+m.primary,0x61001000,m.actors[:1],1)
+        with self.assertRaisesRegex(ValueError,'count/capacity'):capture_from(m,m.profile,include_tree=True)
+
     def test_both_own_child_layouts_and_tree_class_aggregation(self):
         expected=dict(actor_count=3,scene_count=2,classes=[dict(class_name='.?AVActor@fdk@@',count=2),dict(class_name='.?AVBasicActor@fdk@@',count=1)],atomic=False)
         for game in ('ysx','ysxpn','daybreak1','daybreak2','horizon','kyoto'):

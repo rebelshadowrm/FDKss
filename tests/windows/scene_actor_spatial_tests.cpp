@@ -106,6 +106,38 @@ void combined_records() {
         require(!scene_actor_details::copy_fields(Fixture::base,f.root,f.profile,*metadata,other,out,reader));
         require(!scene_actor_details::copy(Fixture::base,0,spatial.sha256,out));
     }
+    stage="a bounded page still verifies every unselected registration";{
+        Fixture f(0x170,0x158);f.full_tree();
+        const auto &spatial=scene_actor_spatial::profiles[0];
+        const auto &metadata=*scene_actor_metadata::select(spatial.sha256);
+        populate(f,spatial,first,1);
+        const auto last=Fixture::slots+8191*8;
+        f.memory.word(last,first);
+        scene_actor_details::Snapshot out{};
+        const auto copy_selection=[&](scene_actor_details::Selection selection) {
+            return scene_actor_details::copy_fields(Fixture::base,f.root,f.profile,metadata,spatial,out,
+                [&](auto at,void *bytes,std::size_t size){return f.memory.read(at,bytes,size);},selection);
+        };
+        const std::array<scene_actor_details::ScenePathPart,2> path{{{f.scenes[0].name,1},{f.scenes[1].name,1}}};
+        scene_actor_details::Selection selection{};
+        selection.include_tree=true;
+        selection.page=scene_actor_details::Page{0,4096,64,path};
+        require(copy_selection(selection) && out.actors.size()==1 && out.nodes.size()==2 &&
+                out.scene_indices==std::vector<std::uint32_t>{2} && out.actors.front().translation==translation);
+        selection.class_name=f.actors[1].name;
+        selection.page=scene_actor_details::Page{2,1,1};
+        require(copy_selection(selection) && out.matched_slots==std::vector<std::uint32_t>{4096});
+        auto full=selection;full.page.reset();
+        require(!copy_selection(full) && !out.available && out.actors.empty());
+        f.memory.word(last,Fixture::dense);
+        require(!copy_selection(selection) && !out.available);
+        f.memory.word(last,first);
+        f.memory.calls.clear();
+        f.memory.mutate=[&](auto at,unsigned n) {
+            if(at==Fixture::slots && n==2)f.memory.word(at,first);
+        };
+        require(!copy_selection(selection) && !out.available && out.actors.empty() && f.memory.calls[Fixture::slots]==2);
+    }
     stage="derived details share the guarded copy and stored-name filter";
     const auto &spatial=scene_actor_spatial::profiles[0];
     const auto &metadata=*scene_actor_metadata::select(spatial.sha256);

@@ -364,3 +364,25 @@ compiled script contains a character-release call candidate. The
 running game's command table matched the native removal handler for
 that command. Live reachability and the target Actor's lifetime remain
 open.
+
+## Large Kyoto Scene and slot replacement
+
+The protected training dungeon exceeded RC9's aggregate traversal limit.
+The installed development runtime copied 42 Scenes with 4,290 direct
+references before the portal crossing and 4,296 after runtime reload.
+Both exports covered 174 page requests across two sweeps. Independent
+reads around each export matched the hierarchy, counts, concrete classes,
+direct slots and first-name bytes. The installed filter and exact-slot
+inspector matched the selected records. The five full projections still
+refused this tree. Index and path pages agreed on a filtered 64-row page,
+its continuation and the last match in Scenes 34 and 42.
+
+The root's slot 480 held a named Actor, became missing on exit and
+matched the same name and class at a different address on re-entry.
+The stored Scene and observed load sequence did not change. Wrong-name
+reads returned missing. The independent inventory discarded a changing
+read during re-entry. The selector observer accepted 153,438 samples
+and rejected two, with an empty deferred list in the accepted samples.
+The original profile and display mode verified after normal exit.
+Same-slot replacement remains a limitation of saved locators. Deferred
+deletion, retained Kyoto references and general ownership remain open.

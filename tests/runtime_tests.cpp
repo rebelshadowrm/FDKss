@@ -4320,6 +4320,18 @@ void test_scene_actor_metadata_copy() {
     require(run("local p=fdk.scene_actor_page(2,1,2,'.?AVFixture@fdk@@');return p.actors[1].slot,p.actors[2].slot,p.next_slot")==
             "1\t3\t4","filtered Actor slots must preserve gaps and next match");
     run("path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}");
+    const auto small_tree=state.nodes;
+    state.nodes[5]=16;state.nodes[136+4]=0;state.nodes[136+5]=16;state.nodes[272+4]=0;
+    require(run("local p=fdk.scene_actor_slots_by_path(path,4095,2);"
+                "return p.slot_count,p.slots[2].direct_slot,p.next_slot")=="4096\t4096\tnil",
+            "copied locator page at the direct tree limit");
+    require(run("return pcall(fdk.scene_actor_tree_details_snapshot)").starts_with("false\t"),
+            "full details accepted a tree over its record limit");
+    state.nodes[272+4]=1;
+    require(run("return pcall(fdk.scene_actor_page,2,1,2)").starts_with("false\t"),"page accepted 8193 references");
+    state.nodes[5]=0;state.nodes[136+4]=1;
+    require(run("return pcall(fdk.scene_actor_page,2,1,2)").starts_with("false\t"),"page accepted 4097 direct slots");
+    state.nodes=small_tree;
     require(run("local p=fdk.scene_actor_page_by_path(path,1,2,'.?AVFixture@fdk@@');"
                 "return p.scene_index,p.actors[1].slot,p.actors[2].slot,p.next_slot")=="2\t1\t3\t4",
             "Scene path page continuation");
@@ -4544,6 +4556,13 @@ void test_scene_actor_metadata_copy() {
             "unrelated slot cannot disclose selected resource properties");
     selected_resources.health_available=true;
     selected_resources.resources[4]=66;
+    // Two child Scenes hold one Actor each. Change only the root's count
+    // while reusing the same selected-slot query across the edit boundary.
+    const auto resource_nodes=selected_resources.nodes;
+    auto set_resource_root_count=[&](std::uint32_t count) {
+        std::memcpy(selected_resources.nodes.data()+4,&count,sizeof(count));
+    };
+    set_resource_root_count(4094);
     require(run(R"lua(
         local kind,stored='.?AVActor@chara@ed9@@',string.char(129,255)
         local path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
@@ -4564,6 +4583,11 @@ void test_scene_actor_metadata_copy() {
             return {state='applied'}
         end
         local q=fdk.scene_actor_slot_query(path,1,kind,stored)
+        function resource_schema_probe()
+            local cp=q:property_schema()[11]
+            assert(cp.name=='cp' and not cp.writable)
+            return cp.conditional_write,q:copy_properties({'cp'}).values.cp
+        end
         local scope={}
         for _,field in ipairs(q:property_schema()) do scope[field.name]=field.conditional_write end
         assert(scope.cp and scope.position and not scope.hp and not scope.ep)
@@ -4576,6 +4600,12 @@ void test_scene_actor_metadata_copy() {
         fdk.binding_kind,fdk.controlled_character_slot,fdk.set_scene_actor_resource_if_current=old_kind,old_slot,old_edit
         return true
     )lua")=="true","copied query edits require a named selected slot and own the original locator");
+    require(run("return resource_schema_probe()")=="true\t66","CP editable at 4096 tree references");
+    set_resource_root_count(4095);
+    require(run("return resource_schema_probe()")=="false\t66","CP remains readable but not editable at 4097 references");
+    selected_resources.nodes=resource_nodes;
+    require(run("local editable=resource_schema_probe();resource_schema_probe=nil;return editable")=="true",
+            "CP edit availability is recomputed after returning to a smaller tree");
     state.mode=1;
     require(run("local r=slot_query:copy_properties({'position'});return r.state,r.count,r.values")==
             "absent\t0\tnil","slot query absent root");
@@ -5804,6 +5834,30 @@ void test_scene_inventory_copy() {
     state.bytes.clear();state.actors=0;state.scenes=1;require(run("local s=fdk.scene_inventory_snapshot();return s.actor_count,s.scene_count,#s.classes")=="0\t1\t0","inventory available empty");
     state.scenes=0;require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"inventory invalid Scene count");
 
+    state.scenes=2;state.actors=8192;state.bytes=row(8192,"Alpha");
+    require(run("return fdk.scene_inventory_snapshot().classes[1].count")=="8192","large inventory class total");
+    state.scenes=1;
+    require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"impossible single Scene count");
+    state.scenes=3;state.actors=8193;state.bytes=row(8193,"Alpha");
+    require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"oversized inventory");
+    state.scenes=2;state.actors=8192;state.bytes=tree_node(0,4096,"Root")+tree_node(1,4096,"Child");
+    require(run(R"lua(
+        local invoke=fdk.invoke
+        fdk.invoke=function(name,...)
+            local actors,scenes,tree=invoke('engine.scene_tree')
+            if name=='engine.scene_tree' then
+                return actors,scenes,tree,string.pack('<I4c128',8192,'Alpha'),string.pack('<I2I2',4096,4096)
+            end
+            return actors,scenes,tree,string.pack('<I4I4',0,0)
+        end
+        local copy=fdk.scene_tree_snapshot(true)
+        assert(copy.actor_count==8192 and copy.nodes[2].classes[1].count==4096)
+        assert(not pcall(fdk.scene_tree_snapshot,false,true))
+        fdk.invoke=invoke
+        return true
+    )lua")=="true","large tree class matrix and unchanged grouped bound");
+    state.bytes=tree_node(0,4095,"Root")+tree_node(1,4097,"Child");
+    require(run("return pcall(fdk.scene_tree_snapshot)").starts_with("false\t"),"oversized direct node");
     state.scenes=2;state.actors=3;state.bytes=valid;
     run("events={};token=fdk.observe_scene_actor_class('.?AVAlpha@fdk@@',.01,function(current,previous,initial) "
         "events[#events+1]={current and current.count or -1,previous and previous.count or -1,initial,"

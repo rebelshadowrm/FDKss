@@ -204,6 +204,55 @@ class IsolatedGameReportTests(unittest.TestCase):
             self.assertEqual(started_prefix(log,SKY2,require_unavailable=True),
                              dict(bytes=log.stat().st_size,sha256=digest(log)))
 
+    def test_sky_window_uses_measured_display_only_in_copy(self):
+        from run_isolated_game_test import GRAPHICS, sky_window_settings
+        old, current = r'\\.\DISPLAY1', r'\\.\DISPLAY24'
+        original = dict(display_name=old, display_id=123, window_mode=2, hdr=True)
+        before = deepcopy(original)
+        mode = dict(bits=32, width=2560, height=1440, flags=0, frequency=144)
+        primary = Mock(return_value=current)
+        copied, measured = sky_window_settings('sky2', original, primary, Mock(return_value=mode))
+        self.assertEqual((copied['display_name'], measured), (old, mode))
+        primary.assert_not_called()
+        read = Mock(side_effect=[OSError('disconnected'), mode])
+        copied, measured = sky_window_settings('sky2', original, primary, read)
+        self.assertEqual(read.call_args_list, [call(old), call(current)])
+        self.assertEqual(copied, dict(original, **GRAPHICS, display_name=current))
+        self.assertEqual((measured, original), (mode, before))
+        for stored, active in ((old, old), ('invalid', current), (old, current)):
+            read = Mock(side_effect=OSError('unmeasurable'))
+            with self.assertRaises(OSError):
+                sky_window_settings('sky2', dict(original, display_name=stored), lambda: active, read)
+            self.assertEqual(read.call_count, 2 if (stored, active)==(old, current) else 1)
+        read = Mock(return_value=mode)
+        sky_window_settings('sky1', original, primary, read)
+        read.assert_called_once_with(current)
+        for invalid in ({}, {'display_name': None}, {'display_name': ''}, {'display_name': old+'\0extra'}):
+            with self.assertRaisesRegex(ValueError, 'display name'):
+                sky_window_settings('sky2', invalid, primary, read)
+        read.assert_called_once_with(current)
+
+    def test_malformed_sky_graphics_refused_before_isolation(self):
+        from run_isolated_game_test import prepare_storage
+        for game in ('sky1', 'sky2'):
+            for graphics in ([], [['display_name', r'\\.\DISPLAY1']]):
+                with self.subTest(game=game, graphics=graphics), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    base, source = root/'base', root/'source'
+                    base.mkdir()
+                    source.mkdir()
+                    original = write(base/'setting.json', dict(Graphics=graphics))
+                    desktop = Mock()
+                    with (patch.dict(sys.modules, game_test_desktop=desktop),
+                          patch('run_isolated_game_test.SaveIsolation') as isolate,
+                          self.assertRaisesRegex(ValueError, 'Graphics')):
+                        prepare_storage(game, base, source, root)
+                    desktop.primary_display.assert_not_called()
+                    desktop.display_mode.assert_not_called()
+                    isolate.assert_not_called()
+                    self.assertFalse((root/'fixture').exists())
+                    self.assertEqual(digest(base/'setting.json'), original)
+
     def test_display_observer_keeps_first_detected_change(self):
         timeline=dict(device='primary',samples=[])
         mode=dict(bits=32,width=1920,height=1080,flags=0,frequency=60)

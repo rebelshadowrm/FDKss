@@ -80,7 +80,9 @@ reads the Scene hierarchy and follows `next_slot` through pages of 64 direct
 slots, including pages with zero locators. Two traversals must agree before
 the export succeeds. The stored Scene identifier is checked before, between,
 and after the traversals. Each traversal examines up to 4,096 slots per Scene
-within a total physical bound of 16,384 slots. `slot_count` records the true
+within the export format's total physical bound of 16,384 slots. The six
+copied adapters also enforce a limit of 8,192 direct references across the
+tree. The Sky adapters keep their own traversal limits. `slot_count` records the true
 per-Scene size and `skipped_slots` counts examined slots without a locator.
 The result preserves Scene order, direct slot order, and duplicate names.
 

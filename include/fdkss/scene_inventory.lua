@@ -3,8 +3,8 @@
 ---@field count integer Stored references with this class in the sampled tree.
 
 ---@class FDKSceneInventory
----@field actor_count integer Total stored Actor references, including inactive pools; at most4096.
----@field scene_count integer Sampled main/child Scene nodes, at most128.
+---@field actor_count integer Total stored Actor references including inactive pools, up to 8192.
+---@field scene_count integer Sampled main/child Scene nodes, at most 128.
 ---@field classes FDKSceneClassCount[] Independent owned records sorted by class name.
 ---@field atomic false No liveness, identity, gameplay-readiness or retained-reference guarantee.
 
@@ -15,14 +15,14 @@ function fdk.scene_inventory_snapshot() end
 ---@field class_name string Decorated Scene class name.
 ---@field parent_index? integer One-based parent in this copy. Absent for the main Scene.
 ---@field depth integer The main Scene has depth zero.
----@field actor_count integer References stored directly in this Scene.
+---@field actor_count integer References stored directly in this Scene, up to 4096.
 ---@field classes? FDKSceneClassCount[] Direct Actor counts by class when requested.
 ---@field actor_group_count? integer Stored Actor group directory entries when requested on a supported build.
 ---@field actor_group_member_counts? integer[] Stored member slot counts for typed SceneGrid objects, in group directory order.
 
 ---@class FDKSceneTree
 ---@field nodes FDKSceneTreeNode[] Scenes in breadth-first order.
----@field actor_count integer Total stored Actor references across all nodes.
+---@field actor_count integer Up to 8192 direct references across all nodes, or 4096 when groups are requested.
 ---@field scene_count integer Number of copied nodes.
 ---@field atomic false
 

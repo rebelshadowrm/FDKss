@@ -11,6 +11,7 @@ import struct
 from application_state import ObservationTransition
 
 MAX_ACTORS=4096
+MAX_TREE_ACTORS=8192
 MAX_SCENES=128
 MAX_DEPTH=16
 MAX_CAPACITY=1<<20
@@ -38,8 +39,8 @@ def validate(value,profile):
     if not isinstance(value,dict) or set(value)!={'actor_count','scene_count','classes','atomic'}:
         raise ValueError('Invalid Scene inventory copy shape')
     count=value['actor_count'];scenes=value['scene_count'];rows=value['classes']
-    if (type(count) is not int or not 0<=count<=MAX_ACTORS or type(scenes) is not int or
-            not 1<=scenes<=MAX_SCENES or value['atomic'] is not False or not isinstance(rows,list) or
+    if (type(count) is not int or not 0<=count<=MAX_TREE_ACTORS or type(scenes) is not int or
+            not 1<=scenes<=MAX_SCENES or count>scenes*MAX_ACTORS or value['atomic'] is not False or not isinstance(rows,list) or
             len(rows)>len(own['actor_classes'])):
         raise ValueError('Invalid Scene inventory copy bounds')
     names=set(own['actor_classes'].values());previous=None;total=0;copies=[]
@@ -48,7 +49,7 @@ def validate(value,profile):
             raise ValueError('Invalid Scene inventory class record')
         name=row['class_name'];amount=row['count']
         if (not isinstance(name,str) or name not in names or type(amount) is not int or
-                not 1<=amount<=MAX_ACTORS or (previous is not None and name<=previous)):
+                not 1<=amount<=count or (previous is not None and name<=previous)):
             raise ValueError('Invalid or unordered Scene inventory class/count')
         previous=name;total+=amount;copies.append(dict(class_name=name,count=amount))
     if total!=count:raise ValueError('Scene inventory class sum differs from Actor count')
@@ -141,13 +142,17 @@ def capture_from(process,profile,*,actor_copy=None,include_tree=False):
     require(pointer(scene)==base+own['root_scene_table'],'Unexpected main Scene type')
     queue=[(scene,0,None)];visited_scenes=set();visited_actors=set();classes=Counter()
     nodes=[]
+    # Callbacks build complete record arrays. Only inventory and tree counts
+    # can span more than one full vector without exceeding the record budget.
+    limit=MAX_TREE_ACTORS if actor_copy is None else MAX_ACTORS
     while queue:
         current,depth,parent=queue.pop(0)
         require(depth<=MAX_DEPTH and len(visited_scenes)<MAX_SCENES,'Scene inventory tree bound exceeded')
         require(current not in visited_scenes,'Duplicate or cyclic Scene inventory node')
         visited_scenes.add(current);scene_class=identify(current,own['scene_tables'])
         data,count,capacity=struct.unpack('<QQQ',raw(current+own['actor_offset'],24))
-        require(count<=capacity<=MAX_CAPACITY and count<=MAX_ACTORS-len(visited_actors),'Scene inventory Actor count/capacity differs')
+        require(count<=capacity<=MAX_CAPACITY and count<=MAX_ACTORS and count<=limit-len(visited_actors),
+                'Scene inventory Actor count/capacity differs')
         require((_pointer(data) if capacity else data==0),'Scene inventory Actor storage differs')
         if include_tree:
             nodes.append(dict(class_name=scene_class,parent_index=parent,depth=depth,actor_count=count))

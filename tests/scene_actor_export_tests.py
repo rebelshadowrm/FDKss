@@ -71,6 +71,36 @@ class ExportTests(unittest.TestCase):
         spec['where']['stored_string']={'slot':1,'hash_equals':1}
         with self.assertRaises(ValueError):query(exported,spec)
 
+    def test_direct_slot_export_through_large_copied_tree(self):
+        from export_scene_actor_slots import capture as export_slots
+
+        # Only the low-level typed records are synthetic. Exercise the public
+        # tree, path, Actor page and locator decoders on both export sweeps.
+        self.query('''
+            fdk.scene_identity=function() return {kind='path',value='scene/large.json',atomic=false} end
+            local root=string.pack('<I1s1',1,'Root')
+            local child=root..string.pack('<I1s1',1,'Child')
+            local nodes=string.pack('<I4I4c128I4I4c128',0,4096,'Root',1,4096,'Child')
+            local bytes=string.pack('<I4c128I4I4c32I4I4c32fffffff',
+                7,'.?AVActor@fdk@@',1,0,'a',0,0,'',0,0,0,0,0,0,1)
+            fdk.binding_kind=function(name)
+                if name=='engine.scene_tree' or name=='engine.scene_actor_page_by_path' then return 'typed' end
+            end
+            fdk.invoke=function(name,path,first,limit)
+                if name=='engine.scene_tree' then return 8192,2,nodes end
+                assert(name=='engine.scene_actor_page_by_path' and (path==root or path==child))
+                assert(first>=1 and first<=4033 and limit==64)
+                local index=path==root and 1 or 2
+                return 64,2,1,0,bytes:rep(64),string.pack('<I4',index):rep(64),nodes
+            end
+        ''')
+        exported=export_slots(self.query,self.profile)
+        self.assertEqual(exported['transfer']['pages'],256)
+        self.assertEqual(exported['snapshot']['actor_count'],8192)
+        actors=exported['snapshot']['actors']
+        self.assertEqual([(r['scene_index'],r['direct_slot']) for r in actors[4095:4097]],[(1,4096),(2,1)])
+        self.assertEqual(actors[-1],dict(scene_index=2,direct_slot=4096,class_name='.?AVActor@fdk@@',name_hex='61'))
+
     def test_direct_slot_export_refuses_wrong_continuation_and_changing_rows(self):
         from export_scene_actor_slots import capture as export_slots
 

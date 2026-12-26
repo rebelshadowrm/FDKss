@@ -51,7 +51,8 @@ advancing independent/API comparisons at startup and on both sides of reload.
 The report auditor checks all six packets, owner/progress and case declaration.
 The independent reader is `tools/scene_actors.py`. The console retains its16KiB
 text-result bound: a large status serialization refuses rather than truncating.
-Direct Lua copies support the inventory maximum4096 references. Live acceptance
+Full Lua Actor copies support up to 4,096 references. For larger trees, use
+[inventory counts and direct pages](scene-inventory.md). Live acceptance
 uses the recorded title and selected save states; recursive paths also have
 original-code and synthetic coverage, not every live Scene layout.
 
