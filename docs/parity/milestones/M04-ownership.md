@@ -386,3 +386,36 @@ and rejected two, with an empty deferred list in the accepted samples.
 The original profile and display mode verified after normal exit.
 Same-slot replacement remains a limitation of saved locators. Deferred
 deletion, retained Kyoto references and general ownership remain open.
+
+The [published RC10 package](../RELEASES.md#published-v080-rc10) repeated
+the portal crossing on a fresh copied save. Independent reads confirmed
+the 42 Scenes and both totals. Each export made 174 page requests over two
+sweeps. All five full projections refused the tree. The class filter and
+index and path pages agreed on the first 64 matches, continuation and
+final row in Scenes 34 and 42. The installed query and slot inspector
+matched the independent reads. The reader refused a changed load sequence,
+slot 4,097 and a 65-row request.
+
+Slot 480 was empty on exit and held a different Actor with the same
+locator on re-entry. The Scene and load sequence stayed constant.
+The selector observer accepted 142,410 samples and discarded three.
+The deferred list stayed empty in the accepted samples. All nine input
+steps had verified captures. Two unavailable startup captures were
+excluded. The game closed normally on the secondary desktop and the
+original profile and settings verified after exit.
+
+## Kyoto training event prerequisites
+
+The protected portal replay landed nearest the first of three R1 entrances
+in the pinned Scene.
+The map script sends all three monster doors to the same entry event.
+The clear routine tests three door flags and has a branch that sets the
+flag referenced by the next training event, `EV_01_09_00`. Two table rows
+share the clear event code and reference different sets of flags. The
+earlier WaveBattle clear alone cannot establish this later transition.
+
+The target `EV_01_18_04` follows a separate sequence that includes another
+field. Its main function calls the character-release wrapper with selector
+`1`. The script checks matched the calling function, return offset,
+argument, callee and wrapper command. Live event
+selection, command dispatch and retirement of the selected Actor remain open.
