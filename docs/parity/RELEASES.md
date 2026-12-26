@@ -7,20 +7,6 @@ The [Windows workflow](https://github.com/rebelshadowrm/FDKss/actions/runs/47951
 passed on that exact SHA. The release notes record 207 public and opt-in
 CTest groups and the installed authored eight-profile matrix.
 
-## Planned v0.8.0-rc.10
-
-The next Windows candidate targets bounded discovery on the six copied
-Scene adapters. [Kyoto training dungeon evidence](milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement)
-covers a tree above the old aggregate limit. Five other copied adapters
-have ordinary field controls. Both Sky builds keep their guarded readers.
-The isolated Sky 2 runner can use a measured primary display in the
-windowed copy when the saved display name is unavailable. No existing
-Lua signatures or export formats change.
-
-The integrated commit, exact Windows archive, installed authoring and
-protected regression checks remain publication gates. RC9 is the latest
-verified public release.
-
 ## Publication rehearsal
 
 The [trusted candidate run](https://github.com/rebelshadowrm/FDKss/actions/runs/48001121079)
@@ -207,3 +193,31 @@ The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag
 Sky Actor reference inspection now refuses an observed lifetime invalidation before continuing to the next receiver read. Protected runs from the exact archive passed core checks for all eight profiles. Both Sky profiles verified current Actor reads and stale epoch refusal before and after reload. Six copied adapters independently matched bounded spatial projections. [Ownership evidence](milestones/M04-ownership.md#sky-reference-invalidation-during-inspection)
 
 `FDKss-windows-x64-7695f300c06b14a5.zip` contains 3,208,608 bytes. Its SHA-256 is `c275618181fccc7c4ecef6547dde3a497bac5e9eda19b7c4527dec7eb0532c28`. The protected matrix SHA-256 is `58f33f6a9fd40d17d3b4475e7c4d7e70147788b2a614e96d9622be0869c6d4d7`. Both release assets matched fresh GitHub downloads.
+
+## Published v0.8.0-rc.10
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.10)
+tags `ee3aca21934f4e02f162bdb585d4b62626d46148` as GitHub release
+`498936736`. The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52016586464)
+passed 208 public CTest groups and installed authoring. The same source
+commit passed 85 opt-in checks.
+
+Six copied Scene adapters support counts, paths and bounded Actor pages
+across up to 8,192 direct references. That boundary has synthetic coverage.
+[Kyoto's training dungeon](milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement)
+exercised 4,290 and 4,296 references. The other five copied adapters
+passed ordinary field checks. Full and grouped traversals and individual
+Scene vectors retain their 4,096 limit. Both Sky builds keep their guarded
+readers. Existing Lua signatures and export formats are unchanged.
+
+Thirteen protected runs of the exact archive covered all eight profiles
+before and after reload. Two earlier Daybreak I attempts were excluded.
+One exceeded the timing budget and the other lacked verified Present
+progress. Fresh runs passed the original gates.
+The isolated Sky 2 tests used a measured display for the disposable
+windowed copy, kept the original display ID and restored the settings.
+
+`FDKss-windows-x64-ee3aca21934f4e02.zip` contains 3,213,617 bytes.
+Its SHA-256 is `ae93bb2d2314213f8634ce880119f7dacaf3350d4f1da585fed9c1588766cbba`.
+The protected matrix SHA-256 is `2a0101887b2310578f8c3958ef623b8e66ce0614e25d838531fabbcdc67273b4`.
+Fresh GitHub downloads of the ZIP and package receipt matched the verified files.

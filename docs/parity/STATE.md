@@ -1,6 +1,6 @@
 # FDKss parity state
 
-December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
+December 26, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 - Active work is [M04 native lifetime and general-object prerequisites](milestones/M04-ownership.md).
   Scoped [M03 typed inspection and watch evidence](milestones/M03-typed-inspection-and-watches.md)
@@ -12,14 +12,14 @@ December 8, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md) is `v0.8.0-rc.9`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc10) is `v0.8.0-rc.10`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
   scoped historical live acceptance from installed-package and fresh evidence.
   The [crosswalk](CROSSWALK.md) and [decisions](DECISIONS.md) retain later dependencies.
 
-The clean Windows run passed 207 public CTest groups. NativeClock rebuilt
+The publication rehearsal passed 207 public CTest groups. NativeClock rebuilt
 against the installed SDK in the published baseline and the extracted local
 ZIP. The standalone host verified copied publications, native and Lua
 reload, create-only data persistence, and shutdown. Wrong-commit and
@@ -268,6 +268,22 @@ two Sky 2 preflight refusals before launch. In both subsequent Sky 2
 controls the windowed copy used a measurable display, preserved the
 stored ID and restored the original settings.
 
-Integrate the large Scene reader, then verify the exact RC10 Windows package on all eight profiles and replay Kyoto's training portal before publication.
+[PR #46](https://github.com/rebelshadowrm/FDKss/pull/46) merged at
+`ee3aca21934f4e02f162bdb585d4b62626d46148`. The published RC10 Windows
+package passed protected field, reload and direct-slot checks on all eight
+profiles. Its [Kyoto portal replay](milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement)
+again found a different Actor behind the same locator. The deferred list
+remained empty in the accepted samples. Retained Kyoto references stay open.
+
+The [training event script](milestones/M04-ownership.md#kyoto-training-event-prerequisites)
+links the next dungeon objective to the R1 monster doors. In a separate
+[protected replay](milestones/M04-ownership.md#kyoto-moving-platform-and-enemy-removal),
+the first enemy cleared from slot 480. The installed inspector matched
+the range of independent platform readings in all 60 samples. An ordinary
+jump stopped short of the platform and flag `6805` stayed clear at both
+checks. Test a timed eastward jump on a fresh copy, verify both keys
+release, and check the door flags before crossing the next event box.
+
+Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.
