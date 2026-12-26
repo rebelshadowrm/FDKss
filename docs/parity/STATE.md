@@ -276,8 +276,13 @@ again found a different Actor behind the same locator. The deferred list
 remained empty in the accepted samples. Retained Kyoto references stay open.
 
 The [training event script](milestones/M04-ownership.md#kyoto-training-event-prerequisites)
-links the next dungeon objective to the R1 monster doors. Verify the
-door and event flags on the copied save before crossing the event box.
+links the next dungeon objective to the R1 monster doors. In a separate
+[protected replay](milestones/M04-ownership.md#kyoto-moving-platform-and-enemy-removal),
+the first enemy cleared from slot 480. The installed inspector matched
+the range of independent platform readings in all 60 samples. An ordinary
+jump stopped short of the platform and flag `6805` stayed clear at both
+checks. Test a timed eastward jump on a fresh copy, verify both keys
+release, and check the door flags before crossing the next event box.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

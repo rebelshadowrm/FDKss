@@ -419,3 +419,25 @@ field. Its main function calls the character-release wrapper with selector
 `1`. The script checks matched the calling function, return offset,
 argument, callee and wrapper command. Live event
 selection, command dispatch and retirement of the selected Actor remain open.
+
+## Kyoto moving platform and enemy removal
+
+After publication, a separate protected RC10 replay reached the first R1
+room. Selector `60000` occupied direct slot 480 before the enemy's defeat
+and disappeared from the Scene. The observer accepted 39,343 samples.
+The deferred list stayed empty in those samples. This establishes a
+change in registration. The Actor's lifetime remains unknown.
+
+With input idle, the installed inspector read the moving platform
+`Move_r1_a_01` at direct slot 212. All 60 reported heights fell between
+independent reads taken immediately before and after each query. All
+three values agreed in 32 samples. The inspector returned 32 distinct
+heights from −21.5 through −17.5. A wrong name returned `missing` and a
+stale load sequence returned `scene-changed`. The reads were sequential
+and provide no atomic snapshot guarantee.
+
+An ordinary jump on clear ground rose 3.24 units without moving east.
+Jumps below the platform rose less. Flags `6802` and `12064` were set at
+entry and at the end. The three door flags, `6805` and `12065` stayed
+clear at both checks. The game closed normally on the secondary desktop.
+The original profile and display settings verified after exit.
