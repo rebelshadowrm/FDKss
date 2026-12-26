@@ -334,6 +334,32 @@ int contracts() {
         f.memory.put(Fixture::main+0x30,header.data(),sizeof(header));
         require(f.copy(out) && out.actor_count==scene_inventory::max_actors && out.class_count==1 && out.classes[0].count==scene_inventory::max_actors);
     }
+    stage="direct tree aggregate and grouped limits";{
+        Fixture f;f.full_tree();scene_inventory::Snapshot out{};
+        require(f.copy(out) && out.actor_count==8192 && out.class_count==1 && out.classes[0].count==8192);
+        require(f.copy(out,true,true) && out.nodes.size()==2 &&
+                out.node_class_counts==std::vector<std::uint16_t>{4096,4096});
+        for(const auto &profile:scene_inventory::profiles)if(profile.groups) {
+            f.profile.groups=profile.groups;
+            for(auto groups:{GroupCopy::directory,GroupCopy::members,GroupCopy::actors})
+                require(!f.copy(out,true,false,groups) && !out.available);
+            f.memory.word<std::uint64_t>(Fixture::child+f.profile.primary+8,0);
+            require(f.copy(out,true,false,GroupCopy::members) && out.actor_count==4096);
+            f.memory.word<std::uint64_t>(Fixture::child+f.profile.primary+8,4096);
+        }
+        const auto third=Fixture::child+0x1000;
+        f.memory.add(third,0x300);f.memory.word(third,Fixture::base+f.scenes[1].table);
+        f.array(Fixture::child+f.profile.children,0x40003000,{third},1);
+        f.array(third+f.profile.primary,0x40004000,{0x30000000},1);
+        require(!f.copy(out,true,true) && !out.available && out.nodes.empty());
+        f.memory.word<std::uint64_t>(Fixture::child+f.profile.primary+8,4095);
+        require(f.copy(out,true) && out.actor_count==8192 && out.nodes.size()==3);
+        f.memory.word<std::uint64_t>(Fixture::child+f.profile.primary+8,4094);
+        f.memory.word<std::uint64_t>(Fixture::main+f.profile.primary+8,4097);
+        f.memory.word<std::uint64_t>(Fixture::main+f.profile.primary+16,4097);
+        f.memory.calls.clear();
+        require(!f.copy(out) && !f.memory.calls.contains(Fixture::slots));
+    }
     stage="maximum Scenes";{
         Fixture f;scene_inventory::Snapshot out{};std::vector<std::uintptr_t> nodes;
         for(std::size_t i=0;i<scene_inventory::max_scenes-1;++i) {

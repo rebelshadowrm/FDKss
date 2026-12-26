@@ -4320,6 +4320,18 @@ void test_scene_actor_metadata_copy() {
     require(run("local p=fdk.scene_actor_page(2,1,2,'.?AVFixture@fdk@@');return p.actors[1].slot,p.actors[2].slot,p.next_slot")==
             "1\t3\t4","filtered Actor slots must preserve gaps and next match");
     run("path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}");
+    const auto small_tree=state.nodes;
+    state.nodes[5]=16;state.nodes[136+4]=0;state.nodes[136+5]=16;state.nodes[272+4]=0;
+    require(run("local p=fdk.scene_actor_slots_by_path(path,4095,2);"
+                "return p.slot_count,p.slots[2].direct_slot,p.next_slot")=="4096\t4096\tnil",
+            "copied locator page at the direct tree limit");
+    require(run("return pcall(fdk.scene_actor_tree_details_snapshot)").starts_with("false\t"),
+            "full details accepted a tree over its record limit");
+    state.nodes[272+4]=1;
+    require(run("return pcall(fdk.scene_actor_page,2,1,2)").starts_with("false\t"),"page accepted 8193 references");
+    state.nodes[5]=0;state.nodes[136+4]=1;
+    require(run("return pcall(fdk.scene_actor_page,2,1,2)").starts_with("false\t"),"page accepted 4097 direct slots");
+    state.nodes=small_tree;
     require(run("local p=fdk.scene_actor_page_by_path(path,1,2,'.?AVFixture@fdk@@');"
                 "return p.scene_index,p.actors[1].slot,p.actors[2].slot,p.next_slot")=="2\t1\t3\t4",
             "Scene path page continuation");
@@ -5804,6 +5816,30 @@ void test_scene_inventory_copy() {
     state.bytes.clear();state.actors=0;state.scenes=1;require(run("local s=fdk.scene_inventory_snapshot();return s.actor_count,s.scene_count,#s.classes")=="0\t1\t0","inventory available empty");
     state.scenes=0;require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"inventory invalid Scene count");
 
+    state.scenes=2;state.actors=8192;state.bytes=row(8192,"Alpha");
+    require(run("return fdk.scene_inventory_snapshot().classes[1].count")=="8192","large inventory class total");
+    state.scenes=1;
+    require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"impossible single Scene count");
+    state.scenes=3;state.actors=8193;state.bytes=row(8193,"Alpha");
+    require(run("return pcall(fdk.scene_inventory_snapshot)").starts_with("false\t"),"oversized inventory");
+    state.scenes=2;state.actors=8192;state.bytes=tree_node(0,4096,"Root")+tree_node(1,4096,"Child");
+    require(run(R"lua(
+        local invoke=fdk.invoke
+        fdk.invoke=function(name,...)
+            local actors,scenes,tree=invoke('engine.scene_tree')
+            if name=='engine.scene_tree' then
+                return actors,scenes,tree,string.pack('<I4c128',8192,'Alpha'),string.pack('<I2I2',4096,4096)
+            end
+            return actors,scenes,tree,string.pack('<I4I4',0,0)
+        end
+        local copy=fdk.scene_tree_snapshot(true)
+        assert(copy.actor_count==8192 and copy.nodes[2].classes[1].count==4096)
+        assert(not pcall(fdk.scene_tree_snapshot,false,true))
+        fdk.invoke=invoke
+        return true
+    )lua")=="true","large tree class matrix and unchanged grouped bound");
+    state.bytes=tree_node(0,4095,"Root")+tree_node(1,4097,"Child");
+    require(run("return pcall(fdk.scene_tree_snapshot)").starts_with("false\t"),"oversized direct node");
     state.scenes=2;state.actors=3;state.bytes=valid;
     run("events={};token=fdk.observe_scene_actor_class('.?AVAlpha@fdk@@',.01,function(current,previous,initial) "
         "events[#events+1]={current and current.count or -1,previous and previous.count or -1,initial,"

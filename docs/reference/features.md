@@ -243,6 +243,9 @@ held Quartz for a slot. Mods can read each selected Quartz's element and
 ordered character list from its loaded definition. [Inspect Quartz choices](engine-api.md#watch-a-characters-quartz-loadout)
 
 Mods on the six non-Sky builds can browse a Scene by direct Actor slot.
+Inventories, ungrouped trees and pages inspect up to 8,192 stored references
+across the tree and up to 4,096 in each Scene. Full Actor copies still
+require at most 4,096 across the tree.
 CurrentSceneObserver displays a page of classes and positions and returns
 the next slot. [Browse a Scene](scene-inventory.md)
 

@@ -40,8 +40,8 @@ hashes can describe an untruncated setter input and supply no persistent identit
 Flags are opaque; counts and class presence include pools and imply no active,
 party, gameplay-ready or loading-success predicate.
 
-The existing [inventory bounds and context checks](scene-inventory.md) apply:
-4096 stored references,128 Scenes, depth16, exact executable/type/collection pins,
+Full metadata copies use the [full record limits](scene-inventory.md) of
+4,096 stored references, 128 Scenes and depth 16. They require exact executable/type/collection pins,
 Framework owner, application/Scene context and parent-first source rereads.
 Nordics reuses its own five stored-field body pins. Each Daybreak has four own
 complete constructor, initializer and teardown pins. Daybreak I initializer call

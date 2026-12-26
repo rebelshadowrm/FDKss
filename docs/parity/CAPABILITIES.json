@@ -125,6 +125,18 @@
       "limits": "Two advancing observations per generation verified sampled pages, terminal cursors, duplicate names, exact-slot class and position, and path, class and name refusals. This release verified sampled pages."
     },
     {
+      "id": "P02.large-copied-scene-pages",
+      "operation": "Inspect up to 8192 direct references using ungrouped Scene counts, paths and bounded Actor pages",
+      "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected copied-save fields before and after reload. Kyoto additionally exercised the training dungeon and same-slot replacement.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.10",
+      "evidence": ["../reference/scene-inventory.md", "../reference/actor-export-query.md", "milestones/M04-ownership.md#large-kyoto-scene-and-slot-replacement"],
+      "limits": "The 8192 boundary is synthetic. Kyoto exercised 4290 and 4296 references. Five other adapters have ordinary field controls. Each node and full record traversal remains limited to 4096, with at most 64 rows per page. Locators can select a replacement."
+    },
+    {
       "id": "P02.protected-direct-slot-export",
       "operation": "Export paginated copied Scene and Actor locators and save all matches for a class, Scene path, or first stored-name byte predicate",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],

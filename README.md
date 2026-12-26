@@ -1,10 +1,15 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.9).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.10).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+On the six copied Scene adapters, [inventory and direct Actor pages](docs/reference/scene-inventory.md)
+can now inspect up to 8,192 direct references across a Scene tree. For larger
+fields, use `fdk.scene_paths_snapshot()` and follow the returned slot pages
+or run the [installed direct-slot exporter](docs/reference/actor-export-query.md).
 
 FDKss is an experimental Lua and C++ modding runtime for Falcom's Development Kit.
 It aims for [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS)-comparable modding utility:

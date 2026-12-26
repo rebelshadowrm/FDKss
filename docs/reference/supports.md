@@ -1,7 +1,15 @@
 # Supports
 
-Updated November 24, 2026. Support is per capability and exact build. Build hashes are recorded in
+Updated December 26, 2026. Support is per capability and exact build. Build hashes are recorded in
 [installation](installation.md).
+
+Kyoto, both Nordics builds, both Daybreak games and Horizon share the
+[copied Scene reader](scene-inventory.md). Inventory, ungrouped trees and
+direct pages can inspect up to 8,192 direct references across a tree.
+Kyoto's training dungeon exercised 4,290 and 4,296 references in 42 nodes.
+The other five builds have ordinary field coverage and synthetic bounds
+checks. The Sky adapters use separate guarded readers. Full record arrays,
+group limits and the conditions for writes are unchanged.
 
 The shared [game-test orchestrator](game-tests.md) has fresh-process acceptance
 for core lifecycle scenarios on all eight pinned builds and for Sky2's

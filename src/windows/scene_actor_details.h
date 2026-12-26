@@ -269,8 +269,9 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
             result.matched_slots.push_back(direct_slot);
         return true;
     };
+    const auto projection=selection.page ? scene_inventory::Projection::page : scene_inventory::Projection::records;
     if(!scene_inventory::copy_fields_with_actors(base,root,tree,inventory,read,copy_actor,
-            selection.include_tree,begin_scene))return false;
+            selection.include_tree,begin_scene,false,scene_inventory::GroupCopy::none,0,projection))return false;
     if(player && (!controlled_character::read_field_player_context(base,*player,root,player_after,read) ||
                   player_before!=player_after))return false;
     if(nordics && (nordics_selected_found!=(nordics_before.selected!=0) ||

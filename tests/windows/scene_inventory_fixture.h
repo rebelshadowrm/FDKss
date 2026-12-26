@@ -61,6 +61,19 @@ struct Fixture {
         memory.add(data,std::max<std::size_t>(8,capacity*8));memory.put(data,values.begin(),values.size()*8);
         const std::array<std::uint64_t,3> header{data,values.size(),capacity};memory.put(descriptor,header.data(),sizeof(header));
     }
+    // Two full direct vectors. Only the type pointer of each Actor is readable.
+    static constexpr std::uintptr_t dense=0x50000000,slots=0x60000000;
+    void full_tree() {
+        constexpr std::size_t count=4096;
+        memory.add(dense,2*count*8);memory.add(slots,2*count*8);
+        for(std::size_t i=0;i<2*count;++i) {
+            memory.word(dense+i*8,base+actors[0].table);
+            memory.word(slots+i*8,dense+i*8);
+        }
+        const std::array<std::uint64_t,3> first{slots,count,count},second{slots+count*8,count,count};
+        memory.put(main+profile.primary,first.data(),sizeof(first));
+        memory.put(child+profile.primary,second.data(),sizeof(second));
+    }
     bool copy(scene_inventory::Snapshot &out,bool tree=false,bool classes=false,
               scene_inventory::GroupCopy groups=scene_inventory::GroupCopy::none) {
         auto read=[&](auto at,void *data,std::size_t size){return memory.read(at,data,size);};

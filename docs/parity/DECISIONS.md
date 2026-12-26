@@ -15,3 +15,20 @@
   runner passed with an advancing phase-3 controller and the independently
   matched title scene. Initial phase-4-only controls timed out before attachment
   and restored the profile. Phase 4 remains a separate navigation gate.
+
+## Large Scene discovery
+
+December 26, 2026. In Kyoto's training dungeon, RC9 refused both Scene paths
+and a single root slot. Repeated independent reads with a larger aggregate
+budget agreed on 42 nodes with 4,290 or 4,296 direct references. No individual
+node needed more than 485 slots. A portal crossing cleared a registration
+and later repopulated the same slot and selector at a different address.
+The observed Scene identity and load sequence stayed unchanged.
+
+Prioritize bounded inventory and page traversal before continuing the M04
+release investigation. Keep the per-node and full result limits, validate
+the entire tree and recheck membership even outside a requested page. Use
+the existing copied save and portal route to test slot disappearance and
+replacement across a reload. Then return to EV_01_18_04 and compare stock
+character release with the deferred list. These observations alone cannot
+support retained Kyoto references.

@@ -1334,7 +1334,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             end
             return false
         end
-        local function decode_scene_nodes(scenes,bytes)
+        local max_tree_actors=8192
+        local function decode_scene_nodes(scenes,bytes,max_total)
             assert(type(bytes)=='string' and #bytes==136*scenes,'invalid Scene node bytes')
             local nodes,total,last_parent={},0,0
             for i=1,scenes do
@@ -1346,7 +1347,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                        and parent>=last_parent,'invalid Scene class or parent')
                 local depth=parent==0 and 0 or nodes[parent].depth+1
                 total=total+count
-                assert(depth<=16 and total<=4096,'invalid Scene depth or Actor count')
+                assert(depth<=16 and count<=4096 and total<=(max_total or 4096),'invalid Scene depth or Actor count')
                 nodes[i]={class_name=name,parent_index=parent~=0 and parent or nil,depth=depth,actor_count=count}
                 last_parent=parent
             end
@@ -1474,7 +1475,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                    'invalid scene actor metadata arity')
             local count,scenes,fields,mask,bytes=table.unpack(v,1,5)
             local stride=with_spatial and 240 or 212
-            assert(math.type(count)=='integer' and count>=0 and count<=4096 and
+            local record_limit=page and select(3,...) or 4096
+            assert(math.type(count)=='integer' and count>=0 and count<=record_limit and
                    math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and
                    math.type(fields)=='integer' and fields>=1 and fields<=2 and
                    math.type(mask)=='integer' and mask>=0 and mask<(1<<fields) and
@@ -1522,7 +1524,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local nodes
             if indexed then
                 assert(type(v[6])=='string' and #v[6]==4*count,'invalid Scene index bytes')
-                nodes=decode_scene_nodes(scenes,v[7])
+                nodes=decode_scene_nodes(scenes,v[7],page and max_tree_actors)
                 if locators then
                     assert(type(v[8])=='string' and #v[8]==4*count,'invalid matching Actor slot bytes')
                 end
@@ -2012,7 +2014,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 assert(zero and zero>1 and name:sub(zero):match('^%z+$'),'invalid scene inventory class padding')
                 name=name:sub(1,zero-1)
                 for i=1,#name do local byte=name:byte(i);assert(byte>=32 and byte<=126,'invalid scene inventory class text') end
-                assert(count>=1 and count<=4096 and (not last or last<name),'invalid scene inventory class count/order')
+                assert(count>=1 and count<=actors and (not last or last<name),'invalid scene inventory class count/order')
                 total=total+count;last=name;classes[#classes+1]={class_name=name,count=count}
             end
             assert(total==actors,'scene inventory class sum differs')
@@ -2024,8 +2026,9 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             if values.n==1 and values[1]==nil then return nil end
             assert(values.n==3,'invalid scene inventory arity')
             local actors,scenes,bytes=table.unpack(values,1,3)
-            assert(math.type(actors)=='integer' and actors>=0 and actors<=4096 and
-                   math.type(scenes)=='integer' and scenes>=1 and scenes<=128,'invalid scene inventory bounds')
+            assert(math.type(actors)=='integer' and actors>=0 and actors<=max_tree_actors and
+                   math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and actors<=4096*scenes,
+                   'invalid scene inventory bounds')
             local classes=decode_actor_classes(bytes,actors)
             return {actor_count=actors,scene_count=scenes,classes=classes,atomic=false}
         end
@@ -2053,10 +2056,11 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local actors,scenes,bytes=table.unpack(values,1,3)
             local group_index=with_classes and 6 or 4
             local expected=group_index-1+(with_members and 2 or with_groups and 1 or 0)
-            assert(values.n==expected and math.type(actors)=='integer' and actors>=0 and actors<=4096 and
+            local max_total=with_groups and 4096 or max_tree_actors
+            assert(values.n==expected and math.type(actors)=='integer' and actors>=0 and actors<=max_total and
                    math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and
                    type(bytes)=='string' and #bytes==136*scenes,'invalid Scene tree bounds')
-            local nodes,total=decode_scene_nodes(scenes,bytes)
+            local nodes,total=decode_scene_nodes(scenes,bytes,max_total)
             assert(total==actors,'direct Scene Actor counts differ from total')
             if with_classes then
                 local classes=decode_actor_classes(values[4],actors)
