@@ -167,8 +167,8 @@
       "states": "Protected copied-save fields on the eight pinned builds, before and after Lua reload, with a matching attached module and Scene",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.12",
+      "release": "published",
+      "present_in": "v0.8.0-rc.12",
       "evidence": ["../reference/actor-export-query.md", "milestones/M04-ownership.md#inspect-several-exported-slots", "milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order"],
       "limits": "Sequential current-occupant copies. An observed load sequence is available in version 3 exports. Version 2 checks the stored Scene identifier. A group preserves neither Actor identity nor a single point in time."
     },

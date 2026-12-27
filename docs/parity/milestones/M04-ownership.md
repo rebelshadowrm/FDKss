@@ -586,6 +586,8 @@ Scene failure discards the earlier copies. If an occupant is missing,
 the other rows remain available. Those rows can come from different
 moments.
 
+### Development checks
+
 Each protected field check exported the Scene, selected eight ordinals in
 descending order and compared the installed results with independent
 reads around the command. All 128 positions matched bit for bit. All 16
@@ -628,3 +630,21 @@ names, late failures, absent and missing rows, and the original
 single-record output. A separate host test caught a signed-zero conversion
 in the original position decoder. Both output formats now preserve the
 sign bit. These checks leave Actor retention and atomic snapshots open.
+
+### RC12 package verification
+
+We repeated the checks in the table with the
+[published ZIP](../RELEASES.md#published-v080-rc12). All 13 processes
+completed on separate Windows desktops. The runner verified restoration
+of the original saves, settings and display after each exit. No run in
+this set required a replacement.
+
+Before and after Lua reload, each build passed a single-record query,
+an ordered eight-record query and a refusal with no rows. The 128 fixed
+positions matched bit for bit. In Sky 2, the additional six character
+positions matched independent samples during the two commands. A moving
+character can have several positions during a command, so this check
+compares each row with its own observations.
+
+The packaged client also passed 30 synthetic checks, including the
+64-record limit and signed zero. Live groups used eight fixed positions.

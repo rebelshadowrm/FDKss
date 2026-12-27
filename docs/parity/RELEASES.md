@@ -248,3 +248,31 @@ Its SHA-256 is `ce631896b8991fa994e3d346220d6a90128a62bfa0b328fa318050772eeeb490
 The `package.json` SHA-256 is `a32e3029fd6c7c39b2690cf5b99b8428a60295bd2bc7c658d04e9caad5a72a32`.
 The protected matrix SHA-256 is `057d96dca750a99d454bcd3a643a24f4ffc952d315da4deda9681f328edc06d0`.
 Both GitHub downloads matched the verified files.
+
+## Published v0.8.0-rc.12
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.12)
+is GitHub release `499331496`. Its annotated tag resolves to
+`dc828a59c5f35e0b9c39f68f2decc7f00e864863`.
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52079145684)
+checked the requested tag against the installed and archived README and
+capability ledger. All 209 public CTest groups passed. The same commit
+passed all 209 groups with private evidence enabled. The extracted ZIP
+passed Lua and native mod authoring and includes the M04 ownership guide.
+
+The [slot inspector](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+accepts up to 64 distinct record numbers from one export. It returns the
+current occupants in request order and discards the group if a Scene
+check fails. Slots can change occupants between reads.
+
+The [packaged checks](milestones/M04-ownership.md#inspect-several-exported-slots)
+covered all eight pinned builds before and after Lua reload. All 128 fixed
+positions matched independent reads. All 16 altered exports returned no
+rows. Six additional Sky 2 character positions matched observations made
+during the commands.
+
+`FDKss-windows-x64-dc828a59c5f35e0b.zip` contains 964 files in 3,240,561 bytes.
+Its SHA-256 is `2731cee5ede34d692306caaa1acab9e0578e9fae94ecfaed771ab462b3d64a51`.
+The `package.json` SHA-256 is `0cca2dec51114a0fa1cf618f8dd5eef60c4487a24b4793118a2a16eab7c02ab7`.
+The protected matrix SHA-256 is `326fbd74ab843d555b1fac0694b5ebb179473eca6d89380b9a22d76026f3f411`.
+Both public downloads matched the tested files byte for byte.
