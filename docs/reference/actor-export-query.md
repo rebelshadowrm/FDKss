@@ -132,6 +132,7 @@ different moments even if all checks pass.
 | `complete` | Every row matched. Exit 0. |
 | `incomplete` | At least one row was `missing` or `absent`. Those rows have null values. Other results remain available. Exit 1. |
 | `scene-changed` or `scene-unavailable` | The tool stops at the first failed Scene check and discards all rows. Exit 1. |
+| `slot-count-changed` | With `--check-slot-count`, an observed count differs from the export. No rows. Exit 1. |
 | `rejected` | No records. Inspect `reason` for a selection, artifact, identity, timeout or response error. Exit 1. |
 
 The tool validates the full selection before opening the process and
@@ -175,3 +176,33 @@ five matching locators all resolved to different addresses. A separate
 repeated an Actor address, selector and slot with a different linked
 combat unit. Even consecutive successful reads can miss a replacement
 between samples.
+
+### Check the owning Scene's slot count
+
+Use `--check-slot-count` when a change to the list of direct slots would
+invalidate your comparison. It works with one record or a group.
+
+```powershell
+python tools/inspect_exported_actor_slot.py captures/slots.json --record 42 --record 19 --check-slot-count
+```
+
+For each record, the inspector reads the full slot count at that record's
+Scene path before and after copying the properties. It compares both
+counts with the exported Scene's `slot_count`. The count includes empty slots
+and slots beyond the 4,096-slot page range. Each check applies only to
+the record's own Scene, even when a group spans several Scenes.
+
+With the option active, single and group responses include
+`slot_count_guard: true` unless the request is rejected.
+A different count returns `slot-count-changed` and exit code 1.
+A single record has null `values`.
+A group has an empty `records` list, including when an earlier record
+matched. An unavailable page returns `scene-unavailable`. Capture a new
+export before choosing the next ordinals.
+
+For example, [crossing the lower passage in Kyoto](../parity/milestones/M04-ownership.md#kyoto-lower-passage)
+changed the root count while the load sequence, class and name at two
+slots stayed the same. The check can detect that size change. A different
+Actor can still occupy a slot when the count matches, and changes between
+samples can go unseen. Omitting the option keeps the current-occupant
+lookup and its original response format.

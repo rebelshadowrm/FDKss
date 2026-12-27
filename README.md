@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.12).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.13).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -8,9 +8,12 @@ and [per-game support matrix](docs/reference/supports.md).
 
 On all eight pinned builds, the [slot inspector](docs/reference/actor-export-query.md#export-and-filter-direct-actor-slots)
 can compare up to 64 current occupants from one export. Repeat `--record`
-to choose their order. Each read checks the recorded Scene. If that
-check fails, the inspector discards the whole group. The copies can
-describe different moments, and a slot can change occupants within a load.
+to choose their order. Each read checks the recorded Scene. Add
+[`--check-slot-count`](docs/reference/actor-export-query.md#check-the-owning-scenes-slot-count)
+to check the owning Scene's direct slot count around each read.
+A failed check discards the whole group. The copies can describe
+different moments, and a slot can change occupants without changing
+the count.
 
 On the six copied Scene adapters, [Scene and Actor watchers](docs/reference/scene-loads.md#scene-observer-baselines)
 start a fresh comparison after an observed load, even when the path stays

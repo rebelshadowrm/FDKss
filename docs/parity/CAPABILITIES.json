@@ -173,6 +173,18 @@
       "limits": "Sequential current-occupant copies. An observed load sequence is available in version 3 exports. Version 2 checks the stored Scene identifier. A group preserves neither Actor identity nor a single point in time."
     },
     {
+      "id": "P02.saved-slot-count-check",
+      "operation": "Check each selected Scene's direct slot count against an export before and after copying the current occupant. Discard the selection on a detected count change.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected copied-save fields on the eight pinned builds, before and after Lua reload. One record or up to 64 distinct source ordinals from a single available export.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.13",
+      "evidence": ["../reference/actor-export-query.md#check-the-owning-scenes-slot-count", "milestones/M04-ownership.md#check-direct-slot-counts"],
+      "limits": "Optional per-record observations. Equal counts cannot detect every replacement, reordering or change between reads. The result does not establish Actor identity or lifetime."
+    },
+    {
       "id": "P04.copied-scene-watch-baselines",
       "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],

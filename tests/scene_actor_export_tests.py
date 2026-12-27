@@ -326,7 +326,7 @@ class ExportTests(unittest.TestCase):
             artifact.update(version=3, scene_load_sequence=7)
         return artifact
 
-    def inspect_cli(self, artifact, numbers, *, open_process=True, query=None):
+    def inspect_cli(self, artifact, numbers, *, open_process=True, query=None, check_slot_count=False):
         import hashlib
         import io
         from contextlib import redirect_stdout
@@ -343,6 +343,8 @@ class ExportTests(unittest.TestCase):
         source.write_text(json.dumps(artifact), encoding='utf8')
         output = io.StringIO()
         args = [str(source)] + [arg for n in numbers for arg in ('--record', str(n))]
+        if check_slot_count:
+            args.append('--check-slot-count')
         with patch.object(client, 'live', side_effect=live) as opened, redirect_stdout(output):
             code = client.main(args)
         self.assertEqual(opened.call_count, int(open_process))
@@ -387,6 +389,125 @@ class ExportTests(unittest.TestCase):
                 end}
             end
         """.replace('@SHA@',artifact['build_sha256']).replace('@KIND@',artifact['scene_identity']['kind']))
+
+    def counted_runtime(self, artifact):
+        self.slot_runtime(artifact)
+        self.query("""
+            pages=0; counts={Root=65,Child=2}; on_page=nil
+            fdk.scene_actor_slots_by_path=function(path,first,limit)
+                assert(first==1 and limit==1 and path[1].class_name=='Root' and path[1].ordinal==1)
+                pages=pages+1
+                local page={first_slot=first,slot_count=counts[path[#path].class_name],atomic=false}
+                if on_page then return on_page(page) end
+                return page
+            end
+        """)
+
+    def test_slot_count_guard_uses_each_saved_owner_on_all_profiles(self):
+        from export_scene_actor_slots import PROFILES as slot_profiles
+
+        for game in slot_profiles:
+            with self.subTest(game=game):
+                artifact = self.slot_artifact(game)
+                self.counted_runtime(artifact)
+                code, group = self.inspect_cli(artifact, [3, 1, 2], check_slot_count=True)
+                self.assertEqual((code, group['status'], group['slot_count_guard']), (0, 'complete', True))
+                self.assertEqual([r['values']['position'] for r in group['records']], [[2,2,1],[65,1,2],[1,2,3]])
+                self.assertEqual(self.query("return pages..'/'..reads"), '6/3')
+                self.query('counts.Root=64')
+                code, one = self.inspect_cli(artifact, [1], check_slot_count=True)
+                self.assertEqual((code, one['status'], one['values']), (1, 'slot-count-changed', None))
+                self.assertIs(one['slot_count_guard'], True)
+                self.assertEqual(self.query("return pages..'/'..reads"), '7/3')
+                code, legacy = self.inspect_cli(artifact, [1])
+                self.assertEqual((code, legacy['status']), (0, 'unique'))
+                self.assertNotIn('slot_count_guard', legacy)
+                self.assertEqual(self.query("return pages..'/'..reads"), '7/4')
+
+    def test_changed_slot_count_discards_the_group_before_or_after_a_copy(self):
+        artifact = self.slot_artifact('kyoto')
+        for page_number, reads in ((1,0), (2,1), (3,1), (4,2), (6,3)):
+            for changed, status in (('p.slot_count=0', 'slot-count-changed'),
+                                    ('p.slot_count=p.slot_count+1', 'slot-count-changed'),
+                                    ('p=nil', 'scene-unavailable'),
+                                    ("scene='other'", 'scene-changed'),
+                                    ('seq=8', 'scene-changed')):
+                with self.subTest(page=page_number, change=changed):
+                    self.counted_runtime(artifact)
+                    self.query(f'on_page=function(p) if pages=={page_number} then {changed} end return p end')
+                    code, group = self.inspect_cli(artifact, [2,1,3], check_slot_count=True)
+                    self.assertEqual((code, group['status'], group['records']), (1, status, []))
+                    self.assertEqual(self.query("return pages..'/'..reads"), f'{page_number}/{reads}')
+
+    def test_count_guard_uses_full_vector_including_skips_and_truncation(self):
+        from export_scene_actor_slots import page_count
+
+        artifact = self.slot_artifact()
+        snapshot = artifact['snapshot']
+        snapshot['scenes'][0].update(slot_count=4097, skipped_slots=4095)
+        artifact['transfer']['pages'] = 2 * page_count(snapshot)
+        self.counted_runtime(artifact)
+        self.query('counts.Root=4097')
+        code, result = self.inspect_cli(artifact, [1], check_slot_count=True)
+        self.assertEqual((code, result['status']), (0, 'unique'))
+        self.query('counts.Root=4096')
+        code, result = self.inspect_cli(artifact, [1], check_slot_count=True)
+        self.assertEqual((code, result['status'], result['values']), (1, 'slot-count-changed', None))
+        self.assertEqual(self.query('return reads'), '1')
+
+    def test_count_guard_cannot_identify_a_replacement_with_equal_size(self):
+        artifact = self.slot_artifact('kyoto')
+        self.counted_runtime(artifact)
+        for mode, status, xyz in (('normal','unique',[65,1,1]), ('empty-room','missing',None),
+                                  ('normal','unique',[65,1,3])):
+            self.query(f"mode='{mode}'")
+            code, row = self.inspect_cli(artifact, [1], check_slot_count=True)
+            self.assertEqual((code, row['status']), (int(xyz is None), status))
+            self.assertEqual(row['values'] and row['values']['position'], xyz)
+        self.assertEqual(self.query('return pages'), '6')
+
+    def test_count_guard_rejects_malformed_page_without_partial_values(self):
+        artifact = self.slot_artifact()
+        for change in ('p.slot_count=-1','p.slot_count=1.5','p.slot_count=true','p.slot_count=nil',
+                       'p.slot_count=16385','p.first_slot=2','p.atomic=true'):
+            with self.subTest(change=change):
+                self.counted_runtime(artifact)
+                self.query(f'on_page=function(p) if pages==3 then {change} end return p end')
+                code, result = self.inspect_cli(artifact, [1,2], check_slot_count=True)
+                self.assertEqual((code, result['status']), (1, 'rejected'))
+                self.assertNotIn('records', result)
+                self.assertIn('Invalid Scene slot count', result['reason'])
+                self.assertEqual(self.query('return reads'), '1')
+
+    def test_slot_count_guard_refuses_invalid_expectations_and_unsolicited_results(self):
+        from export_scene_actor_slots import PROFILES as slot_profiles
+        from inspect_exported_actor_slot import inspect
+
+        artifact = self.slot_artifact()
+        snapshot = artifact['snapshot']
+        query = unittest.mock.Mock()
+        for count in (True, 0, 64, 65.0, '65', 16385):
+            with self.subTest(count=count), self.assertRaisesRegex(ValueError, 'Invalid saved Scene slot count'):
+                inspect(query, slot_profiles[artifact['game']], timeout=1, scene=artifact['scene_identity'],
+                        path=snapshot['scenes'][0]['path'], locator=snapshot['actors'][0], expected_slot_count=count)
+        query.assert_not_called()
+        for enabled, reply in ((False,'["slot-count-changed",null]'), (True,'["slot-count-changed",{}]')):
+            code, result = self.inspect_cli(artifact, [1], check_slot_count=enabled, query=lambda source:reply)
+            self.assertEqual((code, result['status']), (1, 'rejected'))
+            self.assertNotIn('values', result)
+
+    def test_count_guard_keeps_the_group_deadline_and_selection_limit(self):
+        artifact = self.slot_artifact(count=65)
+        self.counted_runtime(artifact)
+        self.query('counts.Child=64')
+        code, group = self.inspect_cli(artifact, range(64,0,-1), check_slot_count=True)
+        self.assertEqual((code, len(group['records']), self.query('return pages')), (0, 64, '128'))
+        code, group = self.inspect_cli(artifact, range(65,0,-1), check_slot_count=True, open_process=False)
+        self.assertEqual((code, group['status']), (1, 'rejected'))
+        with patch('inspect_exported_actor_slot.time.monotonic', side_effect=[0,1,2,3,21]):
+            code, group = self.inspect_cli(artifact, [1,2,3], check_slot_count=True)
+        self.assertEqual((code, group['status'], self.query('return pages')), (1, 'rejected', '132'))
+        self.assertNotIn('records', group)
 
     def test_inspect_export_records_preserves_order_for_all_profiles_and_single_result(self):
         from export_scene_actor_slots import PROFILES as slot_profiles

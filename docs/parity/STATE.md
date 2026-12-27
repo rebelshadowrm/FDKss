@@ -350,8 +350,22 @@ rejected both stale lookups. Both lifecycle traces and restoration passed.
 [Continuing from the isolated autosave](milestones/M04-ownership.md#continuing-from-the-cleared-door)
 preserved the player position and all five changed flags. The new process
 exported the same 4,292 stored records, but the two selectors occupied
-different slots. Flag `12065` stayed clear. Next, verify the open menu
-and its exit before moving toward the next training event.
+different slots. Flag `12065` stayed clear.
+[PR #55](https://github.com/rebelshadowrm/FDKss/pull/55) merged the
+revisit checks at `bb62c108fcbfa70fbb161308a0d6e07d143b2cdf`.
+
+Two further RC10 runs verified the menu exit and the
+[lower passage](milestones/M04-ownership.md#kyoto-lower-passage).
+The root slot count changed from 481 to 479 and then 480 during
+one load. The exports still matched the class and name in two slots
+where the original selectors were no longer observed. The event was
+active and flag `12065` remained clear at the last check.
+
+The [optional count check](milestones/M04-ownership.md#check-direct-slot-counts)
+passed on the local Windows install for all eight pinned builds. A fresh
+Kyoto passage confirmed the change of occupants and matched the fourth
+dialogue entry of `EV_01_09_00`. RC13 is the planned candidate. Verify
+the integrated package and repeat the installed checks before publication.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
