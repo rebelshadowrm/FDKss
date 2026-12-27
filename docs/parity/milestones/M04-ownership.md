@@ -759,3 +759,70 @@ All 33 field and 119 arena inputs had confirmed releases. The controller
 stopped there because its equipment exit covered a different arena. The
 lifecycle scenario timed out waiting for the dungeon. Normal exit and
 restoration passed. The stock `EV_01_18_04` release remains unobserved.
+
+## Kyoto return to identical dungeon slots
+
+A fresh protected RC10 run returned from the first R1 challenge. It
+started on the pinned Kyoto build with a copied save. The Scene load
+sequence advanced from 1 in `scene/d0200.json` to 2 in `scene/b0101.json`
+and 3 on return. The manager and Scene addresses stayed the same across
+all three loads.
+
+Two dungeon locators matched the same Scene path, slot number, class,
+stored name and position on both visits. Both Actor addresses changed.
+
+| Direct slot | Selector on load 1 | Selector on load 3 |
+| --- | ---: | ---: |
+| 480 | 60002 | 60000 |
+| 481 | 60005 | 60001 |
+
+Independent reads around each inspection confirmed 16 positions on each
+visit. The arena refused both dungeon locators. Back in the dungeon, 32
+rounds per slot produced the following results.
+
+| Query on load 3 | Results | Values |
+| --- | --- | --- |
+| First visit, sequence 1 | 64 `scene-changed` | Null |
+| Current visit, sequence 3 | 64 `unique` | Same coordinates as on load 1 |
+| Current visit with the wrong stored name | 64 `missing` | Null |
+| Arena boss, sequence 2 | 64 `scene-changed` | Null |
+
+During battle, an enemy and the later boss occupied direct slot 68 with
+the same Actor and combat unit addresses. Their selectors were `60000`
+and `61100`, and their maximum HP values were 573 and 4,268. Between
+appearances, 4,298 samples of the enemy list omitted the Actor address.
+Thirteen intervening controller checks found neither address among
+the combatants. This leaves object destruction and allocation unresolved.
+
+The independent observer accepted 88,215 samples and refused 21. No
+accepted sample showed selector 1 or a deferred entry. At the equipment
+screen, 64 observations confirmed the menu state before one Back input.
+The dungeon flags `6805`, `6807`, `6808`, `6809` and `8801` were set
+after the return. Flag `12065` remained clear.
+
+All 33 field and 125 arena inputs had confirmed releases. The two
+lifecycle traces passed, with 4,290 and 4,292 direct locators across
+42 Scenes. Only the isolated autosave changed. The game closed normally
+and the original profile, display and hooks were restored.
+
+### Continuing from the cleared door
+
+A second protected RC10 process loaded that autosave with three stock
+Continue inputs. The player returned to the same coordinates in
+`scene/d0200.json` with the menu open. All five flags persisted and
+`12065` remained clear. The controller sent no field input.
+
+The new process started at load sequence 1. Both exports matched the
+previous process's final snapshot, including all 4,292 stored records
+and their order. The independent selector lookup found `60000` and
+`60001` at direct slots 468 and 469. They had occupied 480 and 481
+on the previous return. The positions still matched. All 48 fresh
+inspections agreed with independent reads across 12 samples before
+and 12 after mod reload.
+
+In each generation, the inspector refused the prior process identity,
+an altered creation time and an altered module base before sending a
+query. Both lifecycle traces passed. The copied saves were unchanged,
+and normal exit restored the original profile, display and hooks.
+Neither generation showed selector 1 or a queued release. The stock
+`EV_01_18_04` release and Actor lifetime remain open.
