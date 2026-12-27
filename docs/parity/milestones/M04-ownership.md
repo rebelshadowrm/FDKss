@@ -1019,3 +1019,26 @@ All three processes exited and restored the original files. We kept
 the movement limits, reduced the polling frequency and started the
 watches only on the final approach. Polling costs under other workloads
 and the later character release remain open.
+
+#### RC14 package checks
+
+We repeated the settled-field checks with the [published RC14 package](../RELEASES.md#published-v080-rc14)
+on all eight pinned builds. Each game ran in a fresh process on a
+separate desktop. The root and nested slot counts matched the
+development table in both generations.
+
+We checked 13 Scene paths before and after Lua reload. Across the 26
+samples, including ten in nested Scenes, the watches matched all 182
+independently read position and quaternion components.
+All 26 wrong-name checks reported `missing`. All 52
+stale-count checks reported one interruption and delivered no sample.
+The 26 watches without a count kept their original behavior. After
+cancellation all 130 watches stayed quiet for at least seven more
+timer ticks.
+
+Each process exited normally. We verified both NativeClock generations,
+hook restoration and the original display, saves and preferences.
+Daybreak I, Daybreak II and Horizon updated only their isolated copies.
+These checks used deliberately stale counts in settled fields.
+The live count changes at the Kyoto barrier remain development evidence.
+The later character release and Actor lifetime remain open.
