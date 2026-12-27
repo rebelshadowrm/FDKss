@@ -12,7 +12,7 @@ December 26, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc10) is `v0.8.0-rc.10`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc11) is `v0.8.0-rc.11`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -286,14 +286,12 @@ verified both key releases. Selector `60004` left the proximity list and
 returned while its registration stayed in slot 481. Flag `6805` stayed
 clear. The next route test targets platform 215 at its low pause.
 
-An RC10 host reproduction showed that Scene observers could compare values
-across loads of the same path. The [planned RC11](RELEASES.md#planned-v080-rc11)
-resets their baselines and adds optional recovery for refused Actor copies.
-Six subscriptions per build spanned protected startup and the copied field
-on all six loader adapters. Both Daybreak games, Horizon and Kyoto exposed
-the field identifier before the first completion. The observers delivered
-fresh initial samples when it completed. Finish the [candidate checks](GOAL.md#102-candidate-gates)
-on the integrated package before resuming the dungeon route.
+[RC11](RELEASES.md#published-v080-rc11) resets six Scene and Actor observer
+baselines after an observed load. All 36 subscriptions in the six packaged
+startup checks produced fresh initial samples after field completion. On
+both Daybreak games, Horizon and Kyoto, all six had already observed the
+field identifier. The eight field checks covered 100 subscriptions across
+Lua reloads. Retained Actor identity remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

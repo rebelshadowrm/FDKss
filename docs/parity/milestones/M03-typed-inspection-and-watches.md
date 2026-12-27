@@ -192,6 +192,24 @@ Where supported, the class count, stored name count and named transform
 also matched. All 100 subscriptions cancelled while updates continued.
 The eight processes closed normally and restored the original profiles.
 
+We repeated the eight field checks with 100 subscriptions using the
+[published RC11 package](../RELEASES.md#published-v080-rc11). In six
+additional starts, each observer delivered an initial sample before and
+after field completion. All six observers on both Daybreak builds, Horizon and
+Kyoto saw the final field identifier before the first completion. The
+earlier identifier alone could not establish readiness.
+
+A callback can run after the loader advances. A separate protected Kyoto
+start recorded the sequence at the end of each copy and again on callback
+entry. All 54 pairs agreed. A synthetic host test advanced the sequence
+between those reads. The observer delivered the stable sample, then treated
+the next identical sample as initial. Five independent runs of the installed
+history command delivered seven completions with none missed. All 20
+accepted processes passed their cancellation, hook restoration, normal
+close and profile restoration checks. An additional Daybreak I run closed
+cleanly but lacked verified renderer progress. A fresh run passed the same
+checks.
+
 Consecutive completions at the same path, a failed completion and forced
 sequence drift during a read have synthetic coverage. A sampled Actor can
 be replaced between reads without an observed load.

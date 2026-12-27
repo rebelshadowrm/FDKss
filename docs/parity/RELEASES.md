@@ -7,21 +7,6 @@ The [Windows workflow](https://github.com/rebelshadowrm/FDKss/actions/runs/47951
 passed on that exact SHA. The release notes record 207 public and opt-in
 CTest groups and the installed authored eight-profile matrix.
 
-## Planned v0.8.0-rc.11
-
-The Windows candidate targets `P04.copied-scene-watch-baselines`. On the
-six copied Scene builds, paths, slot poses, query properties, class and name
-counts, and named transforms start a fresh comparison after an observed
-load. Actor count, transform and query observers can opt into recovery
-after a refused copy. [Startup and regression evidence](milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions)
-distinguishes a field name visible before its first completion from a
-second load of the same path.
-
-Before tagging, verify the integrated commit, clean Release tests and the
-actual Windows archive. Check installed declarations, all eight protected
-field lifecycles, fresh starts on all six copied builds, cancellation, hook
-restoration and storage cleanup. Retained Actor identity remains open.
-
 ## Publication rehearsal
 
 The [trusted candidate run](https://github.com/rebelshadowrm/FDKss/actions/runs/48001121079)
@@ -236,3 +221,30 @@ windowed copy, kept the original display ID and restored the settings.
 Its SHA-256 is `ae93bb2d2314213f8634ce880119f7dacaf3350d4f1da585fed9c1588766cbba`.
 The protected matrix SHA-256 is `2a0101887b2310578f8c3958ef623b8e66ce0614e25d838531fabbcdc67273b4`.
 Fresh GitHub downloads of the ZIP and package receipt matched the verified files.
+
+## Published v0.8.0-rc.11
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.11) is GitHub release
+`499114754`. Its annotated tag resolves to `fe006fcfd9765e1137a83b85bedb508019cbbf7f`.
+The [trusted Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52045421391) passed all 208
+public CTest groups and installed Lua and native mod authoring. The same
+commit passed all 208 groups with private evidence enabled.
+
+On the six copied Scene builds, [Scene and Actor observers](../reference/scene-loads.md#scene-observer-baselines)
+start a new comparison after an observed completion. If a load finishes
+during a read, they skip the sample. Class counts, stored-name counts,
+named transforms and query properties can recover from refused copies
+when the author opts in. Both Sky builds retain their guarded readers.
+
+The [packaged runtime checks](milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions)
+covered all eight fields before and after Lua reload, six startup
+transitions and five independent history runs. A separate Kyoto check
+compared the loader sequence at the end of a read and in its callback.
+Consecutive loads of the same path and failed completions have
+synthetic coverage. A copied locator cannot establish Actor lifetime.
+
+`FDKss-windows-x64-fe006fcfd9765e11.zip` contains 3,225,346 bytes.
+Its SHA-256 is `ce631896b8991fa994e3d346220d6a90128a62bfa0b328fa318050772eeeb490`.
+The `package.json` SHA-256 is `a32e3029fd6c7c39b2690cf5b99b8428a60295bd2bc7c658d04e9caad5a72a32`.
+The protected matrix SHA-256 is `057d96dca750a99d454bcd3a643a24f4ffc952d315da4deda9681f328edc06d0`.
+Both GitHub downloads matched the verified files.
