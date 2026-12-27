@@ -27,6 +27,57 @@ Native workers copy into a locked cache without invoking Lua. Reload preserves
 that cache; detach disables observation, verifies original bytes, clears the
 cache and retains the pinned forwarding trampoline for late calls.
 
+## Scene observer baselines
+
+On the six builds above, these observers check the latest completion
+sequence before and after each sample.
+
+| Observer | If a completion arrives during the read |
+|---|---|
+| [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
+| [Actor query](scene-actor-spatial.md) (`query:observe_properties`) | Skip the sample and call the optional interruption handler with no arguments. |
+| [Class count](scene-inventory.md), [name count](scene-actor-metadata.md) and [named transform](scene-actor-spatial.md) | Skip the sample and report `scene_changed` to the optional interruption callback. |
+
+After an interruption or a change in sequence between samples, the next
+stable sample has `initial=true` and `previous=nil`. This also applies when
+the same path loads again, when all copied values remain equal, and when
+the loader returns `false`. A mod that computes a delta should start over
+whenever `initial` is true.
+
+Before the first observed completion the empty cache is a valid starting
+point. An unreadable sequence interrupts sampling. Handlers that take a
+reason receive `read_failed` in that case. Interruption handlers run once
+per consecutive gap. The sequence stays internal to the comparison.
+
+For class counts, name counts and named transforms, pass a final
+`on_interruption` function to resume after a failed copy. Without it, a
+reader error with a stable sequence still stops the timer. A change in
+the stored Scene identifier during a read reports `scene_changed` to the
+handler. The handler may also receive `read_failed` during startup while
+the inventory is unavailable. A failure inside either callback stops
+the subscription.
+
+For `query:observe_properties`, the fourth argument is the existing
+zero-argument interruption handler. Add `true` as the fifth argument
+to resume after a failed property copy on the six copied builds.
+An existing four-argument call retains its error behavior.
+
+```lua
+local token = fdk.observe_scene_actor_class('.?AVTerrainActor@field@ysX@@', 0.1,
+    function(current, previous, initial)
+        if initial then print("New baseline") end
+        if current then print(current.count) end
+    end, false, function(reason)
+        print("Waiting for a stable sample", reason)
+    end)
+-- Call fdk.cancel_timer(token) when the display closes.
+```
+
+Only observed completions provide this boundary. A matching sequence cannot
+prove that an Actor survived or that the scene stayed unchanged. Use
+`observe_scene_loads` for completion records. The Sky builds keep their
+separate identity and guarded Actor checks.
+
 ## Bounded completion history
 
 `fdk.scene_load_history()` copies the last 32 observed completions in
@@ -80,6 +131,10 @@ path, then verifies the restored loader and Framework bodies.
 The protected Proud Nordics callback check delivered both completions once,
 reported no missed entry, and verified cancellation while owner updates
 continued.
+The same installed history command on Daybreak I, Daybreak II and Horizon
+verified one completion each. The final loader path matched the fixture
+exactly, and independent reads of the native name agreed before and after
+the query. A visible field name alone cannot establish completion.
 [Protected live tests](isolated-game-tests.md#verify-a-candidate-native-build)
 
 ## Independent contract and acceptance
@@ -152,10 +207,12 @@ post-attachment Edith loads compared `scene/c0000.json` against independently
 copied native `c0000`, exercised the Lua journal across reload, and verified full
 loader/frame restoration, isolated saves and normal exits in two fresh processes.
 
-The copied fixture's `-latest` path loads Edith before attachment. It therefore
-does not provide this scene-observation test; nil can be legitimate until a new
-load occurs. Normal Continue/confirmation UI supplied the natural accepted
-trigger. Private preparation records support repeating that route; see
+On the earlier `-latest` runs, attachment after field readiness missed the
+Edith load. The snapshot can stay nil until another completion. The protected
+history command attaches before field readiness and observed the first
+Edith completion on the same resume path. The earlier journal checks used
+the normal Continue and confirmation inputs. Private preparation records
+support repeating that route. See
 [game tests](game-tests.md#repeatable-local-matrices). Version2 independently
 checks title phases before both inputs; version1 retains an explicit calibrated
 wait assumption. Neither supplies a native save-load API.

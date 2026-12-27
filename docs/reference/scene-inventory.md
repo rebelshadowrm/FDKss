@@ -227,15 +227,19 @@ for a class outside that catalog. The lookup uses the original compiler
 metadata for each build, so it can describe a class with no live instances.
 The returned names describe ancestry and grant no receiver or cast operation.
 
-`fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived)`
+`fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived, on_interruption)`
 watches a class count on those same pinned builds. The default counts the
 exact class. Pass `true` as the fourth argument to include classes whose
 pinned ancestry contains the requested name. The callback receives owned
 current and previous values and an `initial` flag. An available Scene with
 zero matching records reports `count = 0`. An absent inventory reports nil.
 The copied Scene identifier brackets the inventory. A change between those
-reads skips the sample. Equal samples do not repeat the callback. Cancel the
-returned token with `fdk.cancel_timer`.
+reads skips the sample. Equal samples within a baseline do not repeat the
+callback. A new [observed load](scene-loads.md#scene-observer-baselines)
+starts a fresh baseline, even for an unchanged count. Pass a fifth argument
+to receive `scene_changed` or `read_failed` once per interruption and resume
+after a failed copy. With no handler, a failed copy in a stable load stops
+the timer. Cancel the returned token with `fdk.cancel_timer`.
 The protected Proud Nordics test checked one Terrain match and an empty
 class during advancing owner updates, then verified both cancellations.
 

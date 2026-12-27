@@ -174,6 +174,13 @@ def prepare_storage(game, base, source, output):
     return isolation, device, mode
 
 
+def record_field_audio(write, packet):
+    """Retain partial samples and stop the trial before any further native checks."""
+    write('audio',packet)
+    if packet['status']!='recorded':
+        raise RuntimeError('Field audio observation failed: '+packet['error']['message'])
+
+
 def observe(job, profile, renderer, contract, window_class, write, report, guard, *, audio=None, startup_audio=None, identity=None, journal_log=None):
     capture_field = scene_field.capture_from if profile['id'] in scene_field.FIELDS else sky_field.capture_from
     journal_phase = journal_log is not None
@@ -253,7 +260,7 @@ def observe(job, profile, renderer, contract, window_class, write, report, guard
                 measured = usage.result()
                 write('resources', measured)
                 if audio_capture is not None:
-                    write('audio', audio_capture.result())
+                    record_field_audio(write,audio_capture.result())
                 if gpu_capture is not None:
                     gpu_capture.result()
             finally:
@@ -633,7 +640,7 @@ def run_owned(game, window_state, executable, source, contract_path, output, *, 
 
         if (game not in GAMES or native_bin is None or window_state!='unminimized' or
                 native_class_observer or native_character_pose or native_character_health or native_actor_methods or native_authored_script):
-            raise ValueError('Scene history requires the unminimized Nordics startup stage as the sole native check')
+            raise ValueError('Scene history requires a supported unminimized startup stage as the sole native check')
     if type(read_only_station) is not bool:
         raise ValueError('Read-only window station selection must be boolean')
     if type(clock_only) is not bool:
@@ -643,8 +650,8 @@ def run_owned(game, window_state, executable, source, contract_path, output, *, 
     if paired and (not read_only_station or audio_input is None):
         raise ValueError('This isolated trial requires read-only station and audio evidence')
     if config.get('external_only') and native_bin is not None and not (
-            core_lifecycle or native_class_observer or native_character_pose or native_character_health):
-        raise ValueError('This protected field requires an explicit native class or selected-character operation')
+            core_lifecycle or native_class_observer or native_character_pose or native_character_health or native_scene_history):
+        raise ValueError('This protected field requires an explicit lifecycle, Actor, character or Scene history operation')
     if paired and (native_actor_methods or native_authored_script or (native_bin is not None and window_state!='unminimized')):
         raise ValueError('Native Actor details require an unminimized window and their own copied-field operations')
     authored = None
@@ -861,7 +868,7 @@ def main():
             options.add_argument('--with-native-character-pose',action='store_true',help='compare the selected character pose with independent memory')
             options.add_argument('--with-native-character-health',action='store_true',
                                  help='compare controlled-character health and callback on a pinned Nordics stage')
-            options.add_argument('--with-native-scene-history',action='store_true',help='verify Scene-load history during protected Nordics startup')
+            options.add_argument('--with-native-scene-history',action='store_true',help='verify Scene-load history at protected startup on Nordics, Daybreak or Horizon')
             options.add_argument('--with-native-time-scale',action='store_true',help='verify a conditional Sky time-scale edit and detach restoration')
             options.add_argument('--with-native-placement',action='store_true',help='verify a protected Sky2 X adjustment and restoration')
             options.add_argument('--with-native-resource-edit',action='store_true',help='verify a guarded Sky2 CP edit and restoration')

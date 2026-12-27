@@ -669,7 +669,7 @@ class IsolatedGameReportTests(unittest.TestCase):
         from live_actor_query_report import AuditError
 
         expected = 'scene/mp_s0001.json'
-        contract = dict(scene_path=expected)
+        contract = dict(game='ysx',scene_path=expected)
         native = dict(path=expected,atomic=False)
         response = ('false\tfalse\t2\t1\tscene/intro.json\tfalse\t2\t'+expected+
                     '\ttrue\t2\t'+expected+'\ttrue')
@@ -684,6 +684,85 @@ class IsolatedGameReportTests(unittest.TestCase):
                 check_observation(dict(observation,history=decode(changed)),contract)
         with self.assertRaises(AuditError):
             decode(response+'\t')
+
+    def test_named_scene_history_rejects_receipts_without_callback_evidence(self):
+        from isolated_scene_history import FORMAT, audit
+        from live_actor_query_report import AuditError
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for game in ('daybreak1','daybreak2','horizon'):
+                with self.subTest(game=game):
+                    row = dict(format=FORMAT,version=1,status='passed',game=game,identity={})
+                    sha = write(folder/'scene-history.json',row)
+                    with self.assertRaisesRegex(AuditError,'callback evidence'):
+                        audit(folder,sha,dict(id=game),{},'a'*64,dict(game=game),(1,2),(3,4))
+
+    def test_early_field_visibility_waits_for_the_expected_successful_load(self):
+        from isolated_scene_history import wait_for_completion
+
+        path = 'scene/c0000.json'
+        query = Mock(side_effect=['false','scene/title.json','false',path])
+        guard = Mock()
+        with patch('isolated_scene_history.time.sleep') as sleep:
+            wait_for_completion(path,query,guard)
+        self.assertEqual((guard.call_count,query.call_count,sleep.call_count),(4,4,3))
+        with (patch('isolated_scene_history.time.monotonic',side_effect=[0,1,11]),
+              self.assertRaisesRegex(TimeoutError,'did not complete')):
+            wait_for_completion(path,lambda _:path,guard)
+        query.reset_mock()
+        with self.assertRaisesRegex(RuntimeError,'stopped'):
+            wait_for_completion(path,query,Mock(side_effect=RuntimeError('stopped')))
+        query.assert_not_called()
+
+    def test_startup_readiness_retries_only_transient_read_timeouts_within_budget(self):
+        from isolated_scene_history import wait_for_completion
+
+        path = 'scene/c0000.json'
+        busy = OSError('busy')
+        busy.winerror = 231
+        query = Mock(side_effect=[TimeoutError('read timed out'),busy,path])
+        guard = Mock()
+        with (patch('isolated_scene_history.time.sleep'),
+              patch('isolated_scene_history.time.monotonic',side_effect=[0,0,1,2,9,9.75,9.8])):
+            wait_for_completion(path,query,guard)
+        self.assertEqual(query.call_args_list,[call(1000),call(1000),call(250)])
+        self.assertEqual(guard.call_count,3)
+        for error in (RuntimeError('invalid sample'),OSError('lost connection')):
+            query = Mock(side_effect=error)
+            with self.assertRaisesRegex(type(error),str(error)):
+                wait_for_completion(path,query,guard)
+            query.assert_called_once()
+        query = Mock()
+        with self.assertRaisesRegex(TimeoutError,'trial expired'):
+            wait_for_completion(path,query,Mock(side_effect=TimeoutError('trial expired')))
+        query.assert_not_called()
+
+    def test_named_scene_history_requires_both_exact_loader_path_and_independent_name(self):
+        from isolated_scene_history import check_observation,decode
+        from live_actor_query_report import AuditError
+
+        for game,name in (('daybreak1','c0000'),('daybreak2','c0000'),('horizon','d6010')):
+            contract = dict(game=game,scene_name=name)
+            field = dict(native_name=name,atomic=False)
+            if game=='horizon':
+                field['name_policy']='horizon'
+            path = 'scene/'+name+'.json'
+            def observation(path):
+                entry = '1\t'+path+'\ttrue'
+                history = decode('false\tfalse\t1\t'+entry+'\t'+entry)
+                return dict(before=field,after=field,history=history)
+            good = observation(path)
+            with self.subTest(game=game):
+                self.assertEqual(check_observation(good,contract)['scene_path'],path)
+                for bad in (observation('other/'+name+'.json'),observation('scene/'+name+'.bak'),
+                            dict(good,before=dict(field,native_name='other')),
+                            dict(good,after=dict(field,native_name='other'))):
+                    with self.assertRaises(AuditError):
+                        check_observation(bad,contract)
+                for wrong in (dict(contract,scene_name='other'),dict(contract,game='sky1')):
+                    with self.assertRaises(AuditError):
+                        check_observation(good,wrong)
 
     def test_nordics_native_details_compare_exact_class_amid_other_movement(self):
         from application_state import ObservationTransition
@@ -977,6 +1056,20 @@ class IsolatedGameReportTests(unittest.TestCase):
             receipt['artifacts']['native-copy-search'] = write(link,packet)
             with self.assertRaisesRegex(ValueError,'Authored result discard'):
                 verify_success(receipt,folder)
+
+    def test_failed_field_audio_preserves_partial_samples_and_reports_the_deadline(self):
+        from run_isolated_game_test import record_field_audio
+
+        packet = dict(status='failed',samples=[{}]*4,
+                      error=dict(type='TimeoutError',message='owned audio series exceeded its deadline'))
+        save = Mock()
+        with self.assertRaisesRegex(RuntimeError,'owned audio series exceeded its deadline'):
+            record_field_audio(save,packet)
+        save.assert_called_once_with('audio',packet)
+        self.assertEqual(len(packet['samples']),4)
+        complete = dict(status='recorded',samples=[{}]*5)
+        record_field_audio(save,complete)
+        save.assert_called_with('audio',complete)
 
     def test_audio_replay_requires_created_identity_bounds_and_tool_hash(self):
         with tempfile.TemporaryDirectory() as directory:

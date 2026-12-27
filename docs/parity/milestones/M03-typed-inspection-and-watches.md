@@ -124,3 +124,74 @@ Sky 2 regression still passed its existing startup audio gate and
 matched the `mp2000` resource baseline.
 
 The [ownership milestone](M04-ownership.md) tracks guarded references and invalidation.
+
+## Scene observers across loader completions
+
+An RC10 host reproduction kept the same Scene path and slot count across
+an observed completion. The hierarchy watcher suppressed the first sample
+of the new load. When a later read spanned a completion, it compared the
+new slot count with the old baseline.
+
+The updated runtime checks the observed completion sequence around each
+sample on the six copied Scene adapters. It resets the comparison even if
+the load failed, the identifier stayed the same or both values were absent.
+The runtime fixtures cover those cases, unreadable markers, cancellation,
+reader and callback failures, and the three optional Actor interruption
+handlers. See the [observer contract](../../reference/scene-loads.md#scene-observer-baselines).
+
+In an initial protected Proud Nordics startup a refused inventory copy
+stopped the class watcher. Class, stored-name and transform watchers now
+accept an optional handler to report a failed copy and resume sampling.
+On Daybreak II the field name was already visible when only two of
+fourteen Scene nodes were present. A property query then refused a page
+read. Passing `true` after its interruption handler opts into recovery.
+An observer using the original arguments keeps its reader error behavior.
+The regression tests also check identifier drift without a handler and
+unchanged absence across a completion.
+
+Two fresh protected starts per Nordics build exercised six subscriptions
+from the empty completion cache through the logo and the copied field.
+The field terrain became visible while the stored Scene still named the
+logo. Both games delivered a new initial sample after the field completion
+even when the terrain count was already one. One Nordics class copy
+reported `read_failed` on update 92 and resumed on update 93. A Proud
+Nordics repeat recovered from two class gaps and a name-count gap.
+All four runs verified timer cancellation, loader and Framework restoration,
+normal exit and original storage.
+
+The revised build passed 14 protected starts, three per Daybreak build
+and two apiece on Kyoto, Horizon and both Nordics builds. All 84
+subscriptions delivered an initial sample before field completion and
+a fresh one after it. Each trial checked cancellation, restored hooks,
+normal exit and original storage. The field
+identifier on both Daybreak games, Horizon and Kyoto was already visible
+before the first completion. The class-count watcher delivered these
+equal counts with an empty previous value after the boundary.
+
+| Build | Stored identifier | Count before | Count after |
+| --- | --- | ---: | ---: |
+| Daybreak I | `c0000` | 39 | 39 |
+| Daybreak II | `c0000` | 1 | 1 |
+| Horizon | `d6010` | 17 | 17 |
+| Kyoto | `scene/d0052.json` | 37 | 37 |
+
+One additional Horizon trial cancelled immediately after an interrupted
+query. Its history and restoration checks passed, but it did not prove
+recovery. The repeat waited for all six field observations before cancelling.
+The installed [history command](../../reference/isolated-game-tests.md#verify-a-candidate-native-build)
+also ran separately on the five supported resume fixtures. It delivered
+seven completions across five processes, matched each final path and
+independent stored value, and stopped delivery on cancellation.
+
+The installed development build also passed eight protected field runs.
+Each of the six copied adapters exercised the six observers and a wrong-name
+slot control before and after Lua reload. Both Sky builds exercised hierarchy,
+slot pose, wrong-name refusal and query properties with their existing guarded
+readers. Independent reads agreed on the tree, selected slot and position.
+Where supported, the class count, stored name count and named transform
+also matched. All 100 subscriptions cancelled while updates continued.
+The eight processes closed normally and restored the original profiles.
+
+Consecutive completions at the same path, a failed completion and forced
+sequence drift during a read have synthetic coverage. A sampled Actor can
+be replaced between reads without an observed load.

@@ -47,7 +47,7 @@ def build_tools(directory):
 def check_live_options(config, *, external_only, actor_methods, audio_sessions, authored_script, read_only_station,
                        class_observer=False,scene_history=False,startup_audio=False,time_scale=False,placement=False,
                        resource_edit=False,character_health=False,character_pose=False):
-    if ((config.get('external_only') and not (external_only or class_observer or character_pose or character_health)) or
+    if ((config.get('external_only') and not (external_only or class_observer or character_pose or character_health or scene_history)) or
             (external_only and (actor_methods or authored_script))):
         raise ValueError('External-only acceptance requires a compatible protected profile and no native operations')
     if class_observer and (external_only or 'preferences_directory' not in config):
@@ -67,7 +67,7 @@ def check_live_options(config, *, external_only, actor_methods, audio_sessions, 
 
         if (config['game'] not in GAMES or config['window_state']!='unminimized' or
                 external_only or class_observer or character_pose or character_health or actor_methods or authored_script):
-            raise ValueError('Scene history acceptance requires the unminimized Nordics startup stage as the sole native check')
+            raise ValueError('Scene history acceptance requires a supported unminimized startup stage as the sole native check')
     if startup_audio and not (audio_sessions and read_only_station):
         raise ValueError('Startup audio requires the read-only station and exact audio probe')
     if 'preferences_directory' in config:
@@ -90,7 +90,8 @@ def live_selection(game, window_state, executable, fixture, contract, actor_meth
     if not all(supplied):
         raise ValueError('Live acceptance requires --game, --executable, --fixture and --field-contract')
     config = plan(game,window_state)
-    external_only = external_only or (config.get('external_only',False) and not (class_observer or character_pose or character_health))
+    external_only = external_only or (config.get('external_only',False) and
+                                      not (class_observer or character_pose or character_health or scene_history))
     check_live_options(config,external_only=external_only,actor_methods=actor_methods,audio_sessions=audio_sessions,
                        authored_script=authored_script,read_only_station=read_only_station,class_observer=class_observer,
                        scene_history=scene_history,startup_audio=startup_audio,time_scale=time_scale,placement=placement,
@@ -303,7 +304,7 @@ def main():
     parser.add_argument('--with-native-character-pose',action='store_true',help='compare the selected character pose with independent memory')
     parser.add_argument('--with-native-character-health',action='store_true',
                         help='compare controlled-character health and callback on a pinned Nordics stage')
-    parser.add_argument('--with-native-scene-history',action='store_true',help='verify Scene-load history during protected Nordics startup')
+    parser.add_argument('--with-native-scene-history',action='store_true',help='verify Scene-load history at protected startup on Nordics, Daybreak or Horizon')
     parser.add_argument('--with-native-time-scale',action='store_true',help='verify a conditional Sky time-scale edit and detach restoration')
     parser.add_argument('--with-native-placement',action='store_true',help='verify a protected Sky2 X adjustment and restoration')
     parser.add_argument('--with-native-resource-edit',action='store_true',help='verify a guarded Sky2 CP edit and restoration')

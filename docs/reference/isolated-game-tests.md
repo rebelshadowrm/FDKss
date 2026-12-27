@@ -286,8 +286,9 @@ Use `--external-only` to run the protected observation after building,
 testing and staging Release. In that mode the owned game runs without an
 FDKss attachment. Daybreak I and Horizon use this mode by default and require
 the read-only station and audio options. Select `--with-native-class-observer`
-to opt into their staged native check with an unminimized window. The receipt
-identifies whether the staged DLL was exercised in the live step.
+or `--with-native-scene-history` to run the corresponding staged check in
+an unminimized window. The receipt identifies whether the staged DLL was
+exercised in the live step.
 
 Add `--clock-only` in either runner for a test that only requires game-clock
 movement. The test still records and verifies the Present series and allows
@@ -336,15 +337,28 @@ check the combined records by class and stored name against separate memory
 reads. Daybreak I and Horizon preserve both matching `FieldTerrain` rows.
 Earlier Daybreak II class-only receipts remain auditable.
 
-With either pinned Nordics fixture, select `--with-native-scene-history`
-to stage the probe before the field loads. This option requires the
-unminimized condition, read-only station, audio evidence and the known
-Adamas fixture. It runs as the sole native probe. The receipt links the
-candidate module used during clock, Present and audio sampling. It checks
-the observed loader completion against independent field reads, checks that
-the Lua subscriber delivered each retained completion once, and verifies
-both original hook bodies before the owned process exits.
+With a pinned Nordics, Proud Nordics, Daybreak I, Daybreak II or Horizon
+fixture, select `--with-native-scene-history` as the sole native probe.
+Use an unminimized window, the read-only station and audio evidence.
+The probe attaches early and waits for a successful completion at the
+exact fixture path. The stored name can appear before the loader returns.
+The wait lasts at most ten seconds within the existing trial budget.
 
+The receipt links the candidate module used during clock, Present and
+audio sampling. Independent reads bracket the history query. They check
+the Adamas path on Nordics, `c0000` on Daybreak and `d6010` on Horizon.
+For those stored names, the loader must still report the full path
+(`scene/c0000.json` or `scene/d6010.json`). The audit verifies that the
+Lua subscriber delivered each retained completion once, that cancellation
+stopped delivery and that both original hook bodies were restored before
+the owned process exited.
+Daybreak and Horizon require a version 2 history receipt with callback
+evidence. The report reader still accepts older version 1 snapshots for
+the two Nordics games. Only the read-only readiness query retries a
+temporary console timeout or busy pipe within the startup window.
+
+If the field audio sampler fails, the runner saves the partial observation,
+reports the cause and proceeds to cleanup.
 The saved report checks the staged binary hashes, copied-value comparison and
 linked restoration evidence. Keep the entire output directory for replay.
 The Sky trial uses each pinned build's own saved-field contract.

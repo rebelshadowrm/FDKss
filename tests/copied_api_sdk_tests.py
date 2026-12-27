@@ -89,6 +89,15 @@ class CatalogTests(unittest.TestCase):
                 self.assertTrue(op['values_owned']);self.assertFalse(op['atomic']);self.assertFalse(op['retained_references']);self.assertFalse(op['native_receiver_calls'])
                 self.assertEqual(hashlib.sha256(assets[op['annotation']]).hexdigest(),op['annotation_sha256'])
                 self.assertEqual(assets[op['annotation']],(ROOT/'include/fdkss'/Path(op['annotation']).name).read_bytes())
+                signature = {
+                    'scene_inventory': 'observe_scene_actor_class(class_name, seconds, callback, include_derived, on_interruption)',
+                    'scene_actor_metadata': 'observe_scene_actor_name_count(slot, name, seconds, callback, class_name, on_interruption)',
+                    'scene_actor_details': 'observe_scene_actor_transform(slot, name, seconds, callback, class_name, on_interruption)',
+                }.get(op['capability'])
+                if signature:
+                    declaration = assets[op['annotation']].decode('utf-8')
+                    self.assertIn("---@param on_interruption? fun(reason:'scene_changed'|'read_failed')", declaration)
+                    self.assertIn(f'function fdk.{signature} end', declaration)
                 if op['capability']=='scene_actor_spatial':spatial.append(game)
                 if op['capability']=='scene_inventory':
                     self.assertIn('fdk.observe_scene_actor_class',op['lua_functions'])
@@ -97,6 +106,8 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(op.get('actor_group_member_count_binding'),
                         'engine.scene_tree_group_members' if game in ('ysx','ysxpn') else None)
                 if op['capability']=='scene_actor_details':
+                    self.assertIn(b'on_interruption?:fun(),resume_on_read_failure?:boolean',
+                                  assets[op['annotation']])
                     health = op.get('selected_actor_health_properties')
                     resources = op.get('selected_actor_resource_properties')
                     if game in ('horizon','daybreak1','daybreak2','kyoto'):

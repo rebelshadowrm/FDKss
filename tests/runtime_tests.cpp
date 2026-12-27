@@ -2693,6 +2693,12 @@ void test_property_snapshot() {
     kind="actor";
     run(R"lua(
         query_seen,query_gaps={},0
+        local function unused() end
+        local function subscribe(extra)
+            return sky_slot:observe_properties({'position'},.02,unused,unused,extra)
+        end
+        assert(not pcall(subscribe,true) and not pcall(subscribe,false) and not pcall(subscribe,nil),
+               'guarded slot observers must retain their original arity')
         query_timer=sky_slot:observe_properties({'position'},.02,function(now,previous,initial)
             assert(now.scene_kind=='map_id' and now.atomic==false and now.count==1 and now.values.token==nil)
             query_seen[#query_seen+1]={initial,previous and previous.values.position[1]}
@@ -3990,6 +3996,27 @@ void test_scene_load_history_copy() {
     tick();
     require(run("return fdk.cancel_timer(bad_token)")=="false","Scene load observer callback failure cancels timer");
 }
+struct SceneLoadFixture {
+    std::int64_t sequence=0;
+    bool drifting=false, succeeded=true;
+    int fail_on_read=0;
+
+    static int FDKSS_CALL read(void *u,const fdkss_value *,size_t count,fdkss_result_fn emit,void *sink,char *,size_t) {
+        if(count)return 1;
+        auto &marker=*static_cast<SceneLoadFixture *>(u);
+        if(marker.fail_on_read>0 && --marker.fail_on_read==0)return 1;
+        if(marker.drifting)++marker.sequence;
+        fdkss_value value{};
+        if(!marker.sequence)return emit(sink,&value);
+        value.type=FDKSS_INTEGER;value.integer=marker.sequence;
+        if(emit(sink,&value))return 1;
+        value.type=FDKSS_STRING;value.string="fixture";value.string_size=7;
+        if(emit(sink,&value))return 1;
+        value.type=FDKSS_BOOLEAN;value.boolean=marker.succeeded;
+        return emit(sink,&value);
+    }
+};
+
 void test_scene_actor_metadata_copy() {
     Fixture f;f.script("Metadata","");f.script("CombatObservation","");
     std::ifstream example(FDKSS_COMBAT_OBSERVATION,std::ios::binary);
@@ -4170,20 +4197,7 @@ void test_scene_actor_metadata_copy() {
         bool by_id=false,controlled=false;
         HealthState *first_member=nullptr;
     } health,party_health,other_health;
-    struct SceneLoad {std::int64_t sequence=0;bool drifting=false;} load;
-    auto scene_load=+[](void *u,const fdkss_value *,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
-        if(count)return 1;
-        auto &marker=*static_cast<SceneLoad *>(u);
-        if(marker.drifting)++marker.sequence;
-        fdkss_value value{};
-        if(!marker.sequence)return emit(sink,&value);
-        value.type=FDKSS_INTEGER;value.integer=marker.sequence;
-        if(emit(sink,&value))return 1;
-        value.type=FDKSS_STRING;value.string="fixture";value.string_size=7;
-        if(emit(sink,&value))return 1;
-        value.type=FDKSS_BOOLEAN;value.boolean=true;
-        return emit(sink,&value);
-    };
+    SceneLoadFixture load;
     other_health.by_id=true;
     other_health.party_id=2;
     party_health.party_id=2;
@@ -4245,7 +4259,7 @@ void test_scene_actor_metadata_copy() {
             fdkss_register_typed_native(f.runtime,"engine.controlled_character_health",controlled_health,&health)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.controlled_party_member",controlled_health,&party_health)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.party_member",controlled_health,&other_health)==FDKSS_OK &&
-            fdkss_register_typed_native(f.runtime,"engine.scene_load",scene_load,&load)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.scene_load",SceneLoadFixture::read,&load)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_tree_details",native,&state)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_slot_matches",native,&state)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_page",native,&state)==FDKSS_OK &&
@@ -4389,6 +4403,63 @@ void test_scene_actor_metadata_copy() {
         local sample=slot_query:copy_properties({'class','position','scene_index'})
         return sample.state,sample.values.class,1/sample.values.position[1],sample.values.scene_index
     )lua")=="unique\t.?AVFixture@fdk@@\t-inf\t2","direct slot class and raw-name guards");
+    run(R"lua(
+        local path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
+        local function callbacks(events,kind)
+            return function(current,previous,initial)
+                assert(initial and previous==nil and (not current or current.sequence==nil))
+                events[#events+1]=current and (current.state or 'tree') or 'absent'
+            end,function(...)
+                if kind=='query' then assert(select('#',...)==0) end
+                events[#events+1]=(...) or 'gap'
+            end
+        end
+        loads_pose,loads_query={},{}
+        load_timers={
+            fdk.observe_scene_actor_at_path(path,1,'.?AVFixture@fdk@@',string.char(129,255),.01,
+                                            callbacks(loads_pose,'pose')),
+            slot_query:observe_properties({'position'},.01,callbacks(loads_query,'query'))
+        }
+    )lua");
+    const auto sample_load=[&]{require(fdkss_tick(f.runtime,.02)==FDKSS_OK,"same-Scene load observation");};
+    sample_load();sample_load();
+    load.sequence=1;sample_load();sample_load();
+    load.succeeded=false;load.sequence=2;sample_load();
+    load.drifting=true;sample_load();sample_load();
+    load.drifting=false;sample_load();
+    load.sequence=-1;sample_load();sample_load();
+    load.sequence=1;load.succeeded=true;sample_load();
+    state.mode=1;scene.label=nullptr;sample_load();sample_load();
+    load.sequence=2;sample_load();
+    require(run(R"lua(
+        for _,token in ipairs(load_timers) do assert(fdk.cancel_timer(token)) end
+        return table.concat(loads_pose,','),table.concat(loads_query,',')
+    )lua")=="present,present,present,scene_changed,present,read_failed,present,absent,absent\t"
+            "unique,unique,unique,gap,unique,gap,unique,absent,absent",
+            "same-name loads, gaps or absent roots crossed Scene observer baselines");
+    load={};state.mode=3;scene.label="fixture";
+    run(R"lua(
+        property_log={}
+        local function receive(current,previous,initial)
+            assert(current.state=='unique' and previous==nil and initial)
+            property_log[#property_log+1]='copy'
+        end
+        local function gap(...)
+            assert(select('#',...)==0)
+            property_log[#property_log+1]='gap'
+        end
+        local fields={'position'}
+        retry_query=slot_query:observe_properties(fields,.01,receive,gap,true)
+        legacy_query=slot_query:observe_properties(fields,.01,function() end,gap)
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,nil,true))
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,gap,'yes'))
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,gap,true,1))
+    )lua");
+    sample_load();sample_load();
+    state.bytes.clear();sample_load();sample_load();
+    state.bytes=first;sample_load();sample_load();
+    require(run("return table.concat(property_log,','),fdk.cancel_timer(retry_query),fdk.cancel_timer(legacy_query)")==
+            "copy,gap,copy\ttrue\tfalse","query recovery must be explicit and restart the comparison once");
     run(R"lua(
         local p={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
         local kind,name='.?AVFixture@fdk@@',string.char(129,255)
@@ -4853,7 +4924,30 @@ void test_scene_actor_metadata_copy() {
     state.mode=1;tick();
     require(run("return #events,events[3][1],events[4][1],events[4][2],events[5][1],events[5][2]")==
             "5\tambiguous\tmissing\tambiguous\tabsent\tmissing","transform selection transitions differ");
+    state.mode=0;state.count=1;state.bytes=first;tick();
+    load.sequence=1;tick();tick();
+    load.drifting=true;tick();tick();load.drifting=false;tick();
+    require(run("return #events,events[7][5],events[7][4],events[8][5],events[8][4]")==
+            "8\ttrue\tnil\ttrue\tnil","named transform reused a baseline across loads");
+    scene.drifting=true;tick();tick();scene.drifting=false;tick();tick();
+    require(run("return #events,events[9][5],events[9][4]")=="9\ttrue\tnil",
+            "named transform kept a stale baseline after Scene drift without a handler");
+    state.mode=1;tick();tick();++load.sequence;tick();tick();
+    require(run("return #events,events[10][5],events[11][1],events[11][2],events[11][5]")==
+            "11\tfalse\tabsent\tabsent\ttrue","unchanged absent transform missed a new load");
+    load={};state.mode=0;
     require(run("return fdk.cancel_timer(token),fdk.cancel_timer(token)")=="true\tfalse","transform timer cancellation");
+    run(R"lua(
+        recovered={}
+        token=fdk.observe_scene_actor_transform(1,name,.01,function(v,old,initial)
+            assert(v.state=='unique' and not old and initial)
+            recovered[#recovered+1]=v.state
+        end,class,function(reason) recovered[#recovered+1]=reason end)
+        assert(not pcall(fdk.observe_scene_actor_transform,1,name,.01,print,class,false))
+    )lua");
+    tick();state.bytes.clear();tick();tick();state.bytes=first;tick();tick();
+    require(run("return table.concat(recovered,','),fdk.cancel_timer(token)")=="unique,read_failed,unique\ttrue",
+            "transform did not resume after an unreadable copy");
     const auto cancelled=state.calls;
     tick();
     require(run("return pcall(fdk.scene_actor_transform_snapshot,0,name,class)").starts_with("false\t") &&
@@ -5605,6 +5699,7 @@ void test_scene_actors_copy() {
 }
 void test_scene_inventory_copy() {
     Fixture f;f.script("Inventory","");f.create();
+    SceneLoadFixture load;
     auto row=[](std::uint32_t count,const std::string &name) {
         std::string bytes(132,'\0');for(unsigned i=0;i<4;++i)bytes[i]=static_cast<char>((count>>(i*8))&255);
         std::memcpy(bytes.data()+4,name.data(),std::min<std::size_t>(128,name.size()));return bytes;
@@ -5662,6 +5757,7 @@ void test_scene_inventory_copy() {
     };
     require(fdkss_register_typed_native(f.runtime,"engine.scene_inventory",snapshot,&state)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_tree",snapshot,&state)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.scene_load",SceneLoadFixture::read,&load)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.current_scene",current_scene,&scene)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_class_ancestry",class_ancestry,&malformed_ancestry)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_name_count",name_count,&names)==FDKSS_OK &&
@@ -5712,6 +5808,26 @@ void test_scene_inventory_copy() {
     require(run("return table.concat(paths_seen,','),table.concat(path_gaps,','),fdk.cancel_timer(paths_token)")==
         "entry/1/-/true,entry/2/1/false,new-scene/2/-/true,new-scene/2/-/true,-/-/-/true,new-scene/1/-/true"
         "\tscene_changed,read_failed\ttrue","Scene path scope, ownership and absence across interrupted reads");
+    run(R"lua(
+        path_loads={}
+        paths_token=fdk.observe_scene_paths(.01,function(current,previous,initial)
+            assert(initial and previous==nil and (not current or current.sequence==nil))
+            path_loads[#path_loads+1]=current and 'tree' or 'absent'
+        end,function(why) path_loads[#path_loads+1]=why end)
+    )lua");
+    tick_paths();load.sequence=1;tick_paths();tick_paths();
+    state.mode=3;load.drifting=true;tick_paths();tick_paths();
+    state.mode=0;load.drifting=false;tick_paths();
+    state.mode=1;tick_paths();load.succeeded=false;++load.sequence;tick_paths();
+    load.fail_on_read=2;tick_paths();
+    const auto skipped=state.calls;
+    load.fail_on_read=1;tick_paths();
+    require(state.calls==skipped,"unavailable load marker did not stop the Scene path copy");
+    tick_paths();tick_paths();
+    require(run("return table.concat(path_loads,','),fdk.cancel_timer(paths_token)")==
+            "tree,tree,scene_changed,tree,absent,absent,read_failed,absent\ttrue",
+            "hierarchy compared across same-identifier loads");
+    state.mode=0;load={};
     const auto after_cancel=state.calls;tick_paths();
     require(state.calls==after_cancel,"cancelled Scene path observer sampled again");
     scene.name="entry";
@@ -5924,6 +6040,62 @@ void test_scene_inventory_copy() {
     const auto cancelled_reads=names.calls;
     tick();
     require(names.calls==cancelled_reads,"cancelled Actor name observer read the Scene");
+
+    names.absent=false;
+    run(R"lua(
+        count_loads={classes=0,names=0}
+        local function count(which)
+            return function(current,previous,initial)
+                assert(initial and not previous and current and current.sequence==nil)
+                count_loads[which]=count_loads[which]+1
+            end
+        end
+        class_token=fdk.observe_scene_actor_class(class,.01,count('classes'))
+        name_token=fdk.observe_scene_actor_name_count(1,name,.01,count('names'),class)
+    )lua");
+    tick();tick();load.sequence=1;tick();tick();
+    load.drifting=true;tick();tick();load.drifting=false;tick();
+    scene.transition=true;tick();tick();scene.transition=false;tick();tick();
+    require(run("return count_loads.classes,count_loads.names,fdk.cancel_timer(class_token),fdk.cancel_timer(name_token)")==
+            "4\t4\ttrue\ttrue","Actor counts compared across a load or identifier drift without a handler");
+
+    run("class_token=fdk.observe_scene_actor_class(class,.01,function() count_loads.classes=count_loads.classes+1 end)");
+    state.mode=3;load.drifting=true;tick();
+    state.mode=0;load.drifting=false;tick();
+    state.mode=3;tick();
+    require(run("return count_loads.classes,fdk.cancel_timer(class_token)")=="5\tfalse",
+            "a load transition must suppress a failed copy, a stable reader error must stop the timer");
+
+    state.mode=0;names.matches=1;
+    run(R"lua(
+        class_log,name_log={},{}
+        local function got(log)
+            return function(v,old,initial)
+                assert(initial and not old)
+                log[#log+1]=v and 'copy' or 'absent'
+            end
+        end
+        local function gap(log) return function(reason) log[#log+1]=reason end end
+        class_token=fdk.observe_scene_actor_class(class,.01,got(class_log),true,gap(class_log))
+        name_token=fdk.observe_scene_actor_name_count(1,name,.01,got(name_log),class,gap(name_log))
+        assert(not pcall(fdk.observe_scene_actor_class,class,.01,print,nil,true))
+        assert(not pcall(fdk.observe_scene_actor_name_count,1,name,.01,print,class,42))
+        assert(not pcall(fdk.observe_scene_actor_class,class,.01,print,false,print,1))
+    )lua");
+    tick();state.mode=3;names.matches=4097;tick();tick();
+    state.mode=0;names.matches=1;tick();tick();
+    scene.transition=true;tick();tick();scene.transition=false;tick();
+    load.drifting=true;tick();tick();load.drifting=false;
+    state.mode=1;names.absent=true;tick();tick();
+    ++load.sequence;tick();tick();
+    require(run(R"lua(
+        local expected='copy,read_failed,copy,scene_changed,copy,scene_changed,absent,absent'
+        assert(table.concat(class_log,',')==expected and table.concat(name_log,',')==expected)
+        return fdk.cancel_timer(class_token),fdk.cancel_timer(name_token)
+    )lua")=="true\ttrue","class and name count interruption recovery");
+    run("failed_gap=fdk.observe_scene_actor_class(class,.01,print,nil,function() error('failed gap') end)");
+    state.mode=3;tick();
+    require(run("return fdk.cancel_timer(failed_gap)")=="false","failing interruption callback kept its timer");
 }
 void test_application_timing_copy() {
     Fixture f;f.script("Timing","");f.create();

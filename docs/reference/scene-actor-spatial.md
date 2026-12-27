@@ -200,14 +200,20 @@ the number of matching stored references. Only a unique result carries
 values. The two class filters compare exact decorated names. Multiple
 same-class sibling Scenes can still produce an ambiguous match.
 
-Use `query:observe_properties(names, seconds, callback, on_interruption)` to
+Use `query:observe_properties(names, seconds, callback, on_interruption, resume_on_read_failure)` to
 sample the same selection on the owner thread. The callback receives the
 current copy, the previous copy and an initial flag. It runs on the first
 stable sample and when a selected value, match count or selection state
-changes. A new Scene identifier starts a fresh baseline. If the Scene
-changes during a read, the optional interruption handler runs once until
-sampling stabilizes. A reader error stops the timer and enters the mod log.
-Callback values are owned copies. Polling can miss changes between samples.
+changes. A new Scene identifier or [observed load](scene-loads.md#scene-observer-baselines)
+starts a fresh baseline. If either changes during a read, the optional
+interruption handler runs once until sampling stabilizes. By default, a
+reader error with a stable load sequence stops the copied query timer
+and enters the mod log. To recover from failed copies during startup,
+pass a handler and set the fifth argument to `true`. The handler takes no
+arguments. The next stable copy has `initial=true` and `previous=nil`.
+Callback errors still stop the timer. Sky keeps its guarded recovery
+behavior. Callback values are owned copies. Polling can miss changes
+between samples.
 
 ```lua
 local token = door:observe_properties({"position", "update_flags"}, 0.1, function(current)
@@ -334,12 +340,13 @@ the hierarchy and direct slot counts on owner updates. The interval is 0.01
 to 60 seconds. The callback receives owned `current` and `previous` copies
 and an `initial` flag. Present copies include `scene_kind` and `scene_value`.
 Changing the hierarchy within one observed Scene includes the previous copy.
-A changed identifier, appearance, absence or recovery from interruption
-starts a fresh baseline with `previous=nil`. A verified absent root gives
+A changed identifier, [observed load](scene-loads.md#scene-observer-baselines),
+appearance, absence or recovery from interruption starts a fresh
+baseline with `previous=nil`. A verified absent root gives
 `current=nil`. Cancel with `fdk.cancel_timer(token)`.
 
 The optional interruption callback runs once per interrupted interval. Its
-reason is `scene_changed` when the identifier changes across a sample,
+reason is `scene_changed` when the identifier or load sequence changes across a sample,
 `scene_unavailable` when a tree has no checked identifier, or `read_failed`
 when the copy fails. Polling can miss intermediate changes. Equal paths and
 counts give no information about replacement Actors or Scene instances.
@@ -431,10 +438,11 @@ timer with `fdk.cancel_timer(token)`.
 Each sample is `present`, `missing`, or `absent`. A present sample includes
 `pose`. A missing sample has a current Scene identifier and a slot that did
 not match. An absent sample has no current Scene identifier or slot pose.
-Each sample and pose is an owned copy. A new Scene identifier or a known
-Sky Actor replacement starts a fresh comparison with `previous=nil`.
+Each sample and pose is an owned copy. A new Scene identifier, an
+[observed load](scene-loads.md#scene-observer-baselines) or a known Sky
+Actor replacement starts a fresh comparison with `previous=nil`.
 
-A failed read, changing Scene identifier, or pose without a Scene identifier
+A failed read, changing Scene identifier or load sequence, or pose without a Scene identifier
 interrupts the comparison. The optional error callback receives `read_failed`,
 `scene_changed`, or `scene_unavailable` once per consecutive interruption.
 The next stable sample starts a fresh comparison. A sampled slot can miss
@@ -487,12 +495,18 @@ local token = fdk.observe_scene_actor_transform(1, 'mp_s0001', 0.25,
 fdk.cancel_timer(token)
 ```
 
-The timer checks the stored Scene identifier around each sample and skips
-samples where it changes. It delivers the first stable result, then changes
+The timer checks the stored Scene identifier and [observed load](scene-loads.md#scene-observer-baselines)
+around each sample and skips samples where either changes. Each new load
+starts a fresh comparison. The timer delivers the first stable result, then changes
 in selection state, Scene information, class or stored float32 bits. The
 callback receives independent copies. Each sample resolves its name again and
 reports matching stored references. The results provide no persistent Actor
 identity or world-space coordinate contract.
+
+To resume after a failed transform read, pass an interruption function
+after the optional class name. Use `nil` for the class to match any class.
+The function receives `scene_changed` or `read_failed` once per gap. A
+recovered sample has `initial=true` and `previous=nil`.
 
 The protected Proud Nordics trial compared the unique `mp_s0001` transform
 with an independent memory read. Horizon's `FieldTerrain` selection returned
