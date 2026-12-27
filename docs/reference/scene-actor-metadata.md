@@ -93,7 +93,12 @@ local token = fdk.observe_scene_actor_name_count(1, 'mp_s0001', 0.5,
 The observer accepts intervals from 0.01 through 60 seconds. It reports the
 first stable sample and later changes in count, Scene count, stored Scene
 identity or checked absence. It skips a sample when its bracketing Scene IDs
-differ. The callback receives independent Lua tables. Equal-count Actor
+differ. A new [observed load](scene-loads.md#scene-observer-baselines)
+starts a fresh baseline, even with the same stored Scene identity.
+An optional sixth argument after `class_name` is an interruption callback.
+It receives `scene_changed` or `read_failed` once per gap and enables
+recovery after a failed copy. Pass `nil` for an omitted class filter.
+The sample callback receives independent Lua tables. Equal-count Actor
 substitutions can pass between samples. The native scan reads only the chosen
 string field from each candidate and returns scalar counts.
 

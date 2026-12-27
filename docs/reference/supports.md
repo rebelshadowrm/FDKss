@@ -11,6 +11,14 @@ The other five builds have ordinary field coverage and synthetic bounds
 checks. The Sky adapters use separate guarded readers. Full record arrays,
 group limits and the conditions for writes are unchanged.
 
+On those six copied builds, [Scene and Actor observers](scene-loads.md#scene-observer-baselines)
+start a fresh comparison after a recorded loader completion. Class counts,
+stored-name counts and named transforms accept an optional interruption
+callback for recovery after failed reads. Both Nordics builds have
+[protected startup evidence](../parity/milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions).
+Same-identifier loads and changes within a read were tested with fixtures.
+Neither Sky build supplies this loader sequence.
+
 The shared [game-test orchestrator](game-tests.md) has fresh-process acceptance
 for core lifecycle scenarios on all eight pinned builds and for Sky2's
 known-save field scenario. Actor, property and VM support is operation-specific.

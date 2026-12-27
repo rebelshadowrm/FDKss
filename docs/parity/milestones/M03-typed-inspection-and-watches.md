@@ -124,3 +124,45 @@ Sky 2 regression still passed its existing startup audio gate and
 matched the `mp2000` resource baseline.
 
 The [ownership milestone](M04-ownership.md) tracks guarded references and invalidation.
+
+## Scene observers across loader completions
+
+An RC10 host reproduction kept the same Scene path and slot count across
+an observed completion. The hierarchy watcher suppressed the first sample
+of the new load. When a later read spanned a completion, it compared the
+new slot count with the old baseline.
+
+The updated runtime checks the observed completion sequence around each
+sample on the six copied Scene adapters. It resets the comparison even if
+the load failed, the identifier stayed the same or both values were absent.
+The runtime fixtures cover those cases, unreadable markers, cancellation,
+reader and callback failures, and the three optional Actor interruption
+handlers. See the [observer contract](../../reference/scene-loads.md#scene-observer-baselines).
+
+In an initial protected Proud Nordics startup a refused inventory copy
+stopped the class watcher. Class, stored-name and transform watchers now
+accept an optional handler to report a failed copy and resume sampling.
+The original calling convention keeps its error behavior.
+
+Two fresh protected starts per Nordics build exercised six subscriptions
+from the empty completion cache through the logo and the copied field.
+The field terrain became visible while the stored Scene still named the
+logo. Both games delivered a new initial sample after the field completion
+even when the terrain count was already one. One Nordics class copy
+reported `read_failed` on update 92 and resumed on update 93. A Proud
+Nordics repeat recovered from two class gaps and a name-count gap.
+All four runs verified timer cancellation, loader and Framework restoration,
+normal exit and original storage.
+
+The installed development build also passed eight protected field runs.
+Each of the six copied adapters exercised the six observers and a wrong-name
+slot control before and after Lua reload. Both Sky builds exercised hierarchy,
+slot pose, wrong-name refusal and query properties with their existing guarded
+readers. Independent reads agreed on the tree, selected slot and position.
+Where supported, the class count, stored name count and named transform
+also matched. All 100 subscriptions cancelled while updates continued.
+The eight processes closed normally and restored the original profiles.
+
+These starts changed the identifier. Same-identifier completion and
+in-read sequence drift have synthetic coverage. A sampled Actor can be
+replaced between reads without an observed load.

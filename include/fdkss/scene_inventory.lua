@@ -65,5 +65,6 @@ function fdk.scene_actor_class_ancestry(class_name) end
 ---@param seconds number Poll interval in the range 0.01 to 60 game seconds.
 ---@param callback fun(current: FDKSceneClassObservation?, previous: FDKSceneClassObservation?, initial: boolean)
 ---@param include_derived? boolean Count classes whose pinned ancestry names the requested class. Defaults to false.
+---@param on_interruption? fun(reason:'scene_changed'|'read_failed') Report one gap and resume with a fresh baseline.
 ---@return integer token Pass to fdk.cancel_timer to stop observation.
-function fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived) end
+function fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived, on_interruption) end

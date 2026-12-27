@@ -280,9 +280,18 @@ links the next dungeon objective to the R1 monster doors. In a separate
 [protected replay](milestones/M04-ownership.md#kyoto-moving-platform-and-enemy-removal),
 the first enemy cleared from slot 480. The installed inspector matched
 the range of independent platform readings in all 60 samples. An ordinary
-jump stopped short of the platform and flag `6805` stayed clear at both
-checks. Test a timed eastward jump on a fresh copy, verify both keys
-release, and check the door flags before crossing the next event box.
+jump stopped short of the platform. Two [later runs](milestones/M04-ownership.md#kyoto-moving-platform-crossing-and-proximity)
+reached it with a timed jump. The second crossed to the upper ledge and
+verified both key releases. Selector `60004` left the proximity list and
+returned while its registration stayed in slot 481. Flag `6805` stayed
+clear. The next route test targets platform 215 at its low pause.
+
+An RC10 host reproduction showed that Scene observers could compare values
+across loads of the same path. The [planned RC11](RELEASES.md#planned-v080-rc11)
+resets their baselines and adds optional recovery for refused Actor copies.
+Two protected starts per Nordics build verified six subscriptions through
+the logo and copied field. Finish the [candidate checks](GOAL.md#102-candidate-gates)
+on the integrated package before resuming the dungeon route.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

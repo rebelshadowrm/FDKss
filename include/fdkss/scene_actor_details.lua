@@ -104,8 +104,9 @@ function fdk.scene_actor_transform_snapshot(slot, name, class_name) end
 ---@param seconds number Owner timer interval.
 ---@param callback fun(current: FDKSceneActorTransformSnapshot?, previous: FDKSceneActorTransformSnapshot?, initial: boolean)
 ---@param class_name? string Optional exact stored class name.
+---@param on_interruption? fun(reason:'scene_changed'|'read_failed') Report one gap and resume with a fresh baseline.
 ---@return integer token Cancel with fdk.cancel_timer.
-function fdk.observe_scene_actor_transform(slot, name, seconds, callback, class_name) end
+function fdk.observe_scene_actor_transform(slot, name, seconds, callback, class_name, on_interruption) end
 
 ---@class FDKSceneQueryProperty
 ---@field name string

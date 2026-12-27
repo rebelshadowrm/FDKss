@@ -441,3 +441,32 @@ Jumps below the platform rose less. Flags `6802` and `12064` were set at
 entry and at the end. The three door flags, `6805` and `12065` stayed
 clear at both checks. The game closed normally on the secondary desktop.
 The original profile and display settings verified after exit.
+
+## Kyoto moving platform crossing and proximity
+
+Two further protected RC10 replays used separate copies of the same save.
+A 25-frame eastward jump caught the edge of platform 212. A second jump
+pulled the player onto it. In the first replay, 162 hanging samples and
+161 standing samples followed the platform over its four-unit travel.
+The player's height relative to the platform changed from about −1.05 to
++1.00. The installed inspector returned heights inside the independent
+before-and-after bounds for all 248 reads across slots 212, 215, 216 and
+217. Each slot rejected a wrong name and a stale load sequence.
+
+Walking off the high end dropped the player to the floor. In the second
+replay a 42-frame eastward jump crossed the gap, and two climbs reached
+the upper ledge. Both movement and jump keys were released. The second
+motion comparison retained 173 hanging and 189 standing samples. It
+excluded 17 samples where the motion or depth check failed.
+
+Selector `60004` disappeared from the nearby list as the player changed
+height. During 123,149 accepted samples the registration stayed in direct
+slot 481. The installed inspector and independent position reads agreed
+at four points, including outside the proximity window and after return.
+This is a negative control for retirement. Loss of proximity alone gives
+no evidence that the Actor left the Scene. No deferred entry was observed.
+
+Both runs closed normally and restored the original profiles. The next
+route test is a westward jump toward platform 215 at its low pause.
+The door flags, `6805` and `12065` were still clear at the final checks.
+The stock release in `EV_01_18_04` and receiver lifetime remain open.

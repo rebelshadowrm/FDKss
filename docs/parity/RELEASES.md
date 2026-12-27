@@ -7,6 +7,20 @@ The [Windows workflow](https://github.com/rebelshadowrm/FDKss/actions/runs/47951
 passed on that exact SHA. The release notes record 207 public and opt-in
 CTest groups and the installed authored eight-profile matrix.
 
+## Planned v0.8.0-rc.11
+
+The Windows candidate targets `P04.copied-scene-watch-baselines`. On the
+six copied Scene builds, paths, slot poses, query properties, class and name
+counts, and named transforms start a fresh comparison after an observed
+load. Class, name and transform watchers also accept an optional interruption
+callback. [Startup and regression evidence](milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions)
+separates protected field observations from synthetic same-identifier loads.
+
+Before tagging, verify the integrated commit, clean Release tests and the
+actual Windows archive. Check installed declarations, all eight protected
+field lifecycles, fresh starts on both Nordics builds, cancellation, hook
+restoration and storage cleanup. Retained Actor identity remains open.
+
 ## Publication rehearsal
 
 The [trusted candidate run](https://github.com/rebelshadowrm/FDKss/actions/runs/48001121079)
