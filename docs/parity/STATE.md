@@ -308,8 +308,6 @@ platform 215 and climbed onto it. The three door flags were still clear.
 [slot order changed within each of three loads](milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order).
 The same selector moved from slot 484 to 483 or 482. The player crossed
 platform 217 and [landed by the first door](milestones/M04-ownership.md#kyoto-arrival-at-the-r1-door).
-Next, confirm the prompt, examine the door and observe selector 1,
-the Scene array, event flags and the deferred list.
 
 [PR #51](https://github.com/rebelshadowrm/FDKss/pull/51) merged at
 `0b84cc6fdf2a3aed9000b68074f5cfb467ed7304`. The
@@ -331,7 +329,19 @@ RC11. It was excluded before tagging.
 now checks the requested tag against the packaged README and capability
 ledger. The [published RC12 archive](RELEASES.md#published-v080-rc12)
 passed a fresh set of protected checks in 13 processes across all eight
-builds. The Kyoto door event remains open.
+builds.
+
+[PR #53](https://github.com/rebelshadowrm/FDKss/pull/53) recorded RC12 at
+`ca2fc697f224b9834472897b1014370665ce47a4`. Further protected RC10
+observations showed [five locators matching different Actors after room re-entry](milestones/M04-ownership.md#kyoto-room-exit-and-re-entry).
+In the [first R1 challenge](milestones/M04-ownership.md#kyoto-first-challenge-entry),
+an [Actor address, selector and slot recurred with a different combat unit](milestones/M04-ownership.md#kyoto-repeated-actor-address-in-one-battle).
+The [boss locator](milestones/M04-ownership.md#kyoto-boss-slot-after-battle)
+returned `missing` at results without a Scene load. The run stopped on
+the equipment screen. Cleanup passed, but the lifecycle check timed out.
+
+Next, verify the equipment exit in `scene/b0101.json` on a copied save.
+Compare the dungeon's load sequence, slots and door flags on return.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
