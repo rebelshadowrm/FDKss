@@ -386,7 +386,7 @@ int emit_actor_details(const scene_actor_details::Selection &selection,fdkss_res
     try {
         const auto image=reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
         const auto thread=owner.load();
-        const bool kyoto_slot=selection.slot_read==scene_actor_details::SlotRead::kyoto_keys ||
+        const bool kyoto_slot=selection.kyoto_slot() ||
             (selection.selected_status==scene_actor_details::SelectedStatus::health &&
              kyoto_player_health::supported(profile->sha256));
         scene_actor_details::Snapshot copy{};
@@ -435,6 +435,14 @@ int emit_actor_details(const scene_actor_details::Selection &selection,fdkss_res
                     }
                 }
                 if(emit(sink,&value))return 1;
+                if(selection.slot_read==scene_actor_details::SlotRead::kyoto_pose) {
+                    value={};
+                    if(copy.actor_selector) {
+                        value.type=FDKSS_INTEGER;
+                        value.integer=*copy.actor_selector;
+                    }
+                    return emit(sink,&value);
+                }
                 if(selection.selected_status==scene_actor_details::SelectedStatus::resources) {
                     value={};
                     if(!copy.selected_resources)return emit(sink,&value);
@@ -499,7 +507,7 @@ template<bool Tree,bool Slots=false> int FDKSS_CALL scene_actor_details_copy(voi
     if(pair)selection.second_name=std::string_view(args[3].string,args[3].string_size);
     return emit_actor_details(selection,emit,sink,error,capacity);
 }
-enum class PageStatus {none,enemy,kyoto_keys,selected_health,selected_resources,selected_nordics_health};
+enum class PageStatus {none,enemy,kyoto_keys,kyoto_pose,selected_health,selected_resources,selected_nordics_health};
 template<bool ByPath=false,PageStatus Status=PageStatus::none> int FDKSS_CALL scene_actor_page_copy(void *,const fdkss_value *args,size_t count,
     fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
     if(!args || count<3 || count>5 || args[1].type!=FDKSS_INTEGER || args[2].type!=FDKSS_INTEGER ||
@@ -521,6 +529,7 @@ template<bool ByPath=false,PageStatus Status=PageStatus::none> int FDKSS_CALL sc
         if(count!=3 || args[2].integer!=1) {
             std::snprintf(error,capacity,"selected Actor properties expect one exact Scene slot");return 1;
         }
+        if constexpr(Status==PageStatus::kyoto_pose)selection.slot_read=scene_actor_details::SlotRead::kyoto_pose;
         if constexpr(Status==PageStatus::selected_health)selection.selected_status=scene_actor_details::SelectedStatus::health;
         if constexpr(Status==PageStatus::selected_resources)selection.selected_status=scene_actor_details::SelectedStatus::resources;
         if constexpr(Status==PageStatus::selected_nordics_health)selection.selected_status=scene_actor_details::SelectedStatus::nordics_health;
@@ -1814,8 +1823,10 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     fdkss_register_typed_native(runtime,"engine.scene_actor_page_by_path",scene_actor_page_copy<true>,nullptr);
                     if(enemy_actor_health::select(profile->sha256))
                         fdkss_register_typed_native(runtime,"engine.scene_actor_slot_health",scene_actor_page_copy<true,PageStatus::enemy>,nullptr);
-                    if(kyoto_player_health::supported(profile->sha256))
+                    if(kyoto_player_health::supported(profile->sha256)) {
                         fdkss_register_typed_native(runtime,"engine.scene_actor_slot_keys",scene_actor_page_copy<true,PageStatus::kyoto_keys>,nullptr);
+                        fdkss_register_typed_native(runtime,"engine.scene_actor_selector_page",scene_actor_page_copy<true,PageStatus::kyoto_pose>,nullptr);
+                    }
                     if(controlled_character_max_health::select(profile->sha256))
                         fdkss_register_typed_native(runtime,"engine.scene_actor_selected_nordics_health_page",
                             scene_actor_page_copy<true,PageStatus::selected_nordics_health>,nullptr);

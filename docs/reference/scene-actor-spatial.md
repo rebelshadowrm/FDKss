@@ -495,6 +495,61 @@ ObjectProbe accepts the same optional count after `seconds` in
 `watch_scene_pose`. It returns the timer and a function that reads the
 latest sample, interruption reason and number of delivered samples.
 
+### Watch a Kyoto character by selector
+
+Use this when a cutscene can replace a character in the same Scene slot.
+On the pinned Kyoto build, `fdk.copy_scene_actor_pose_with_selector(path,
+direct_slot, expected_name?, expected_selector?)` reads one slot and
+returns the [slot pose](#copy-a-scene-slot-pose-across-games) plus
+`actor_selector`. It accepts only the exact `.?AVActor@chara@tx2@@` class.
+The selector and transform come from the same checked page. This read
+does not follow the Unit or look up a status key.
+
+The slot range is 1 through 4096. Use `nil` to skip the first-name check
+or `""` to require an empty first name. A selector is an unsigned 32-bit
+integer, including zero. A missing path or slot, wrong class, or mismatch
+on either supplied value returns `nil`. An invalid or unstable read raises
+an error.
+
+This example follows the selector first seen at a slot. Pass the path
+and direct slot from a [slot listing](#list-the-direct-slots-in-a-scene).
+
+```lua
+local function watch_character(path, slot, name)
+    if fdk.binding_kind("engine.scene_actor_selector_page") ~= "typed" then return end
+    local first = fdk.copy_scene_actor_pose_with_selector(path, slot, name)
+    if not first then return end
+    return fdk.observe_scene_actor_pose_with_selector(
+        path, slot, name, 0.5,
+        function(current, previous, initial)
+            local pose = current.pose
+            if not pose then print(current.state) return end
+            print(initial and "Start" or "Change", pose.actor_selector, pose.position[1])
+        end,
+        function(reason) print("Watch interrupted", reason) end,
+        nil, first.actor_selector)
+end
+-- Keep the returned token and call fdk.cancel_timer(token) when done.
+```
+
+The watch takes the usual [pose callback](#observe-a-scene-slot-pose).
+Its last three arguments are the optional interruption callback, expected
+slot count and expected selector. A count mismatch takes precedence over
+a selector mismatch. With a matching count, a wrong class or first name
+gives `missing`. A different selector on an otherwise matching character
+withholds the sample and reports `actor_selector_changed` once per gap.
+The next match starts with `initial=true` and `previous=nil`.
+
+Omit the expected selector to follow the slot. A change between two
+sampled selectors starts a new comparison even when the poses are equal.
+Two Actors can share a selector, and changes can occur between samples.
+Each result is a non-atomic copy. A match cannot establish Actor lifetime.
+
+ObjectProbe exposes `inspect_scene_pose_with_selector` with the same read
+arguments. Its `watch_scene_pose_with_selector(path, slot, name, seconds,
+expected_slot_count?, expected_selector?)` returns a timer token and a
+function that reports the latest sample, interruption reason and sample count.
+
 ### Find Actors in a stored-coordinate radius
 
 `fdk.scene_actor_region(center, radius, limit, class_name, path, include_derived)`

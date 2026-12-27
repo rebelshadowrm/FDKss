@@ -392,6 +392,17 @@ Lua reload, the watches matched all 182 transform components and withheld
 every stale-count sample. All 130 watches stayed quiet after cancellation.
 Each game exited normally and the original profile was restored.
 
+[PR #59](https://github.com/rebelshadowrm/FDKss/pull/59) recorded RC14 at
+`a182157775a5cb58726e4e681d0998e06e79c46e`.
+On a copied save, Kyoto's [post-tutorial autosave](milestones/M04-ownership.md#resume-after-the-barrier-tutorial)
+reopened at the same position with flag `12065` set and 479 root slots.
+
+The new [Kyoto selector and pose watch](milestones/M04-ownership.md#watch-a-kyoto-character-by-selector)
+passed the installed development checks. It distinguished the two
+selector changes at the barrier. All seven other builds refused the
+Kyoto operations. The existing pose watches passed on all eight builds.
+The later release and the lifetime of a particular Actor remain open.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

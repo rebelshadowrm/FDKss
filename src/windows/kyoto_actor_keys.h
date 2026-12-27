@@ -21,13 +21,17 @@ inline bool verify_bodies(std::uintptr_t base) {
     return true;
 }
 
+template<class Fetch> bool copy_selector(std::uintptr_t actor,std::uint32_t &out,Fetch &fetch) {
+    return fetch(actor,kyoto_player_health::actor_key,&out,sizeof(out));
+}
+
 // The Scene copy verifies the exact Actor class and repeats every observed read.
 template<class Fetch> bool copy(std::uintptr_t actor,std::optional<Values> &out,Fetch &fetch) {
     using namespace kyoto_player_health;
     out.reset();
     Values keys{};
     std::uintptr_t unit=0;
-    if(!fetch(actor,actor_key,&keys.actor_selector,sizeof(keys.actor_selector)) ||
+    if(!copy_selector(actor,keys.actor_selector,fetch) ||
        !fetch(actor,unit_link,&unit,sizeof(unit)))return false;
     if(unit) {
         std::uintptr_t backlink=0,status=0;

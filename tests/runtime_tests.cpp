@@ -3737,6 +3737,10 @@ void test_enemy_slot_health() {
     require(run("return pcall(fdk.scene_actor_health_at_path,path,4097,'')").starts_with("false\t"),"invalid enemy slot accepted");
     require(run("local k=fdk.scene_actor_keys_at_path(path,5,'');return k.actor_selector,k.status_key,k.atomic,k.address")==
             "50000\t4294967295\tfalse\tnil","Kyoto raw key pair copied to Lua");
+    run(R"lua(
+        assert(not pcall(fdk.copy_scene_actor_pose_with_selector,path,5))
+        assert(not pcall(fdk.observe_scene_actor_pose_with_selector,path,5,nil,.02,function() end))
+    )lua");
     keys_state=selector_only;
     require(run("local k=fdk.scene_actor_keys_at_path(path,5);return k.actor_selector,k.status_key")==
             "50000\tnil","Kyoto selector with absent status");
@@ -4081,6 +4085,148 @@ struct SceneLoadFixture {
         return emit(sink,&value);
     }
 };
+
+void test_selector_pose() {
+    Fixture f;f.script("Selector","");f.create();
+    struct Page {
+        int calls=0;
+        std::int64_t selector=0;
+        unsigned slots=2;
+        float x=1.5f;
+        bool other_class=false,emit_selector=true,short_result=false,absent=false;
+    } page;
+    const auto read=+[](void *user,const fdkss_value *args,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
+        auto &p=*static_cast<Page *>(user);++p.calls;
+        require(count==3 && args[0].type==FDKSS_STRING && std::string_view(args[0].string,args[0].string_size)=="\1\4Root" &&
+                args[1].type==FDKSS_INTEGER && args[1].integer==2 && args[2].type==FDKSS_INTEGER && args[2].integer==1,
+                "selector must use one exact slot page");
+        fdkss_value v{};
+        if(p.absent)return emit(sink,&v);
+        const bool found=p.slots>=2;
+        v.type=FDKSS_INTEGER;
+        for(int word:{found?1:0,1,1,0}){v.integer=word;if(emit(sink,&v))return 1;}
+        std::array<char,240> data{};
+        const char *type=p.other_class?"Other":".?AVActor@chara@tx2@@";
+        std::memcpy(data.data()+4,type,std::strlen(type));
+        data[132]=1;data[140]='Z';
+        const std::array<float,7> pose{p.x,-0.f,2.f,3.f,4.f,5.f,6.f};
+        std::memcpy(data.data()+212,pose.data(),sizeof(pose));
+        v={.type=FDKSS_STRING,.string=data.data(),.string_size=found?data.size():0u};
+        if(emit(sink,&v))return 1;
+        const std::uint32_t index=1;
+        v.string=reinterpret_cast<const char *>(&index);v.string_size=found?4:0;
+        if(emit(sink,&v))return 1;
+        std::array<char,136> node{};
+        std::memcpy(node.data()+4,&p.slots,4);std::memcpy(node.data()+8,"Root",4);
+        v.string=node.data();v.string_size=node.size();
+        if(emit(sink,&v))return 1;
+        if(p.short_result)return 0;
+        v={};
+        if(p.emit_selector){v.type=FDKSS_INTEGER;v.integer=p.selector;}
+        return emit(sink,&v);
+    };
+    const auto current=+[](void *,const fdkss_value *,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
+        if(count)return 1;
+        fdkss_value v{.type=FDKSS_STRING,.string="path",.string_size=4};
+        if(emit(sink,&v))return 1;
+        v.string="scene/field.json";v.string_size=16;return emit(sink,&v);
+    };
+    SceneLoadFixture load{};
+    require(fdkss_register_typed_native(f.runtime,"engine.scene_actor_selector_page",read,&page)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.scene_load",SceneLoadFixture::read,&load)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.current_scene",current,nullptr)==FDKSS_OK &&
+            fdkss_start(f.runtime)==FDKSS_OK,"start selector page fixture");
+    const auto run=[&](const char *lua) {
+        char out[512]{};
+        if(fdkss_execute(f.runtime,"Selector",lua,out,sizeof(out))!=FDKSS_OK)
+            throw std::runtime_error(std::string("Selector pose Lua failed. ")+fdkss_last_error(f.runtime));
+        return std::string(out);
+    };
+    const auto tick=[&]{require(fdkss_tick(f.runtime,.02)==FDKSS_OK,"selector pose tick");};
+    run(R"lua(
+        path={{class_name='Root',ordinal=1}}
+        read=fdk.copy_scene_actor_pose_with_selector
+        watch=fdk.observe_scene_actor_pose_with_selector
+        local function fn() end
+        for _,bad in ipairs({-1,1.0,4294967296,false,{},'1'}) do
+            assert(not pcall(read,path,2,nil,bad))
+            assert(not pcall(watch,path,2,nil,.02,fn,nil,nil,bad))
+        end
+        assert(not pcall(read,path,2,nil,0,nil) and not pcall(watch,path,2,nil,.02,fn,nil,nil,0,nil))
+        assert(not pcall(read,path,0) and not pcall(read,path,4097) and not pcall(read,path,2,string.char(0)))
+        assert(not pcall(watch,path,2,nil,.02,fn,nil,1) and not pcall(watch,path,2,nil,.02,fn,nil,4097))
+    )lua");
+    require(!page.calls,"invalid selector input reached a page");
+    run(R"lua(
+        held=assert(read(path,2,'Z',0))
+        assert(held.actor_selector==0 and not held.atomic and held.direct_slot==2 and held.first_name=='Z')
+        assert(held.position[1]==1.5 and 1/held.position[2]==-math.huge and held.rotation_xyzw[4]==6)
+        assert(read(path,2,'Z',1)==nil and read(path,2,'')==nil)
+    )lua");
+    require(page.calls==3,"selector read must use one native page per request");
+    page.selector=0xffffffff;
+    require(run("return read(path,2).actor_selector,held.actor_selector")=="4294967295\t0","unsigned selector or owned copy");
+    const auto refused=[&] {
+        require(run("return pcall(read,path,2)").starts_with("false\t"),"invalid selector response accepted");
+    };
+    page.selector=-1;refused();page.selector=0x100000000LL;refused();
+    page.selector=50100;page.short_result=true;refused();page.short_result=false;
+    page.emit_selector=false;refused();
+    page.other_class=true;
+    require(run("return read(path,2)")=="nil","wrong class supplied a selector pose");
+    page.emit_selector=true;refused();
+    page.other_class=false;page.slots=1;refused();
+    page.emit_selector=false;
+    require(run("return read(path,2)")=="nil","missing slot supplied a selector pose");
+    page.slots=2;page.emit_selector=true;
+    run(R"lua(
+        events={}
+        function record(now,previous,initial)
+            assert(initial==(previous==nil))
+            if not now.pose then events[#events+1]=now.state;return end
+            local pose=now.pose
+            assert(pose.path[1].ordinal==1 and pose.first_name=='Z' and not pose.atomic)
+            if not initial then
+                assert(previous.pose.actor_selector==pose.actor_selector and previous.pose.position[1]==1.5)
+            end
+            events[#events+1]=(initial and 'start' or 'change')..pose.actor_selector
+            pose.actor_selector=-1;pose.position[1]=99;pose.path[1].ordinal=3
+        end
+        function gap(reason) events[#events+1]=reason end
+        token=watch(path,2,'Z',.02,record,gap)
+        path[1].ordinal=2
+    )lua");
+    tick();tick();page.x=2.f;tick();
+    page.selector=50101;tick();tick();
+    page.selector=0;tick();load.sequence=1;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")==
+            "start50100,change50100,start50101,start0,start0\ttrue","same-pose replacement or Scene load reused an old baseline");
+    run("events={};path[1].ordinal=1;token=watch(path,2,'Z',.02,record,gap,2,0)");
+    tick();page.selector=1;tick();tick();page.selector=0;tick();
+    page.slots=3;page.selector=1;tick();page.slots=2;page.selector=0;tick();
+    page.emit_selector=false;tick();tick();page.emit_selector=true;tick();
+    load.drifting=true;page.selector=1;tick();load={};page.selector=0;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")==
+            "start0,actor_selector_changed,start0,slot_count_changed,start0,read_failed,start0,scene_changed,start0\ttrue",
+            "selector interruption delivery, precedence or baseline reset");
+    run("events={};token=watch(path,2,'Z',.02,record,nil,nil,0)");
+    tick();page.selector=1;tick();page.selector=0;tick();
+    page.other_class=true;page.emit_selector=false;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")=="start0,start0,missing\ttrue",
+            "selector mismatch without an interruption callback or wrong-class match");
+    page.other_class=false;page.emit_selector=true;page.absent=true;
+    require(run("return read(path,2,'Z',0)")=="nil","absent Scene supplied a selector pose");
+    run("events={};token=watch(path,2,'Z',.02,record,gap,2,0)");
+    tick();tick();page.absent=false;tick();page.absent=true;tick();page.absent=false;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")==
+            "scene_unavailable,start0,scene_unavailable,start0\ttrue","absent selector page did not reset count checks");
+    run("events={};token=watch(path,2,'other',.02,record,gap,2,1)");
+    tick();page.selector=1;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")=="missing\ttrue",
+            "wrong name must not reveal changes to a selector");
+    const auto calls=page.calls;tick();tick();
+    require(page.calls==calls,"cancelled selector watch kept reading");
+}
 
 void test_scene_actor_metadata_copy() {
     Fixture f;f.script("Metadata","");f.script("CombatObservation","");
@@ -6565,6 +6711,7 @@ int main() {
         test_battle_mode("turn_battle"); test_battle_mode("wave_battle");
         test_kyoto_combat_hp();
         test_enemy_slot_health();
+        test_selector_pose();
         test_lifecycle_and_reload(); test_error_isolation(); test_invalid_inputs(); test_typed_natives(); test_console(); test_typed_events_and_removal(); test_hook_replacements(); test_content_only_mod(); test_script_references(); test_mod_unload(); test_timers(); test_key_bindings(); test_named_object_search(); test_property_schema(); test_inventory_counts(); test_player_journal_history(); test_quartz_bindings(); test_property_snapshot(); test_conditional_time_scale(); test_actor_notifications(); test_class_metadata(); test_command_group_discovery(); test_player_condition_copies(); test_combat_resource_changes(); test_battle_copies(); test_character_model_copy(); test_scene_inventory_copy(); test_scene_actors_copy(); test_scene_load_history_copy(); test_scene_actor_metadata_copy(); test_prepared_slot_resource_edit(); test_integer_character_health(); test_vector_rotation_values(); test_scene_actor_spatial_copy(); test_application_timing_copy(); test_framework_timing_copy(); test_current_scene_copy(); test_sky_scene_identity(); test_script_job_observation(); test_native_caller_identity();
 #if defined(FDKSS_NATIVE_V1)
         test_native_plugins();

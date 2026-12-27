@@ -1042,3 +1042,79 @@ Daybreak I, Daybreak II and Horizon updated only their isolated copies.
 These checks used deliberately stale counts in settled fields.
 The live count changes at the Kyoto barrier remain development evidence.
 The later character release and Actor lifetime remain open.
+
+### Resume after the barrier tutorial
+
+On a protected Kyoto copy using RC10, we closed the barrier tutorial
+and objective once each. The event words cleared for 20 samples and
+stayed clear for 12 more after Lua reload. The game wrote a new autosave
+in the isolated profile. We did not activate the relic.
+
+A fresh process loaded that copy at the same position with flag `12065`
+set. The export again covered 479 root slots and 4,290 records across
+42 Scenes. All 48 position comparisons for slots 468 and 469 matched
+independent reads. Neither run saw selector 1 or a deferred entry.
+Both restored the original profile and exited normally.
+
+### Watch a Kyoto character by selector
+
+The [Kyoto pose operation](../../reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector)
+copies a character's stored selector with its transform. The owner
+thread checks the selected slot and repeats the reads before returning
+either value. The operation uses the exact character class and requires
+the pinned build, dispatch owner and function bodies. It does not
+follow the Unit or retain a reference.
+
+Generated tests cover zero and the maximum unsigned selector, changes
+during copying, and a selector change with an identical pose. They also
+cover name and class mismatches, missing Scenes, invalid replies, load
+changes and recovery without an interruption handler.
+
+#### Installed selector checks
+
+On the local development install, ObjectProbe read the 13 character
+slots in a 59-slot Kyoto Scene before and after Lua reload. All 26
+selectors, including zero, and 182 transform components matched
+independent reads. The separate Actor key API agreed. The read returned
+nil for wrong selectors, names, a different class and a slot past the end.
+
+We ran six watches on each of the first and last characters in both
+generations. Open and matching watches delivered the expected poses.
+Wrong names gave `missing`. Stale selectors and counts interrupted
+without delivering a pose. All 24 subscriptions cancelled. The seven
+other games omitted the binding and refused both operations in both
+generations.
+
+The existing 130 slot watches also passed on all eight builds. They
+matched all 182 transform components on 26 path samples, rejected all
+52 stale counts and stayed quiet for at least six ticks after cancellation.
+All eight processes exited normally. The original profiles, display
+and hooks were restored. Daybreak I, Daybreak II and Horizon updated
+their isolated copies.
+
+#### Two selector changes at the barrier
+
+In a separate development run, we watched slots 468 and 469 across the
+same passage without requiring a slot count. The Scene identifier and
+load sequence stayed fixed. Independent reads on both sides of each
+observation agreed on both selectors and both poses.
+
+| Watch | Approach, 481 slots | Dialogue, 480 slots | Tutorial, 479 slots |
+| --- | --- | --- | --- |
+| Require 60000 or 60001 in its original slot | Initial | Interrupted | Quiet |
+| Require 50100 or 50101 in its new slot | Interrupted | Initial | Quiet |
+| Follow either slot without a selector check | Initial | New initial | Quiet |
+
+Each interruption reported `actor_selector_changed`. Both open watches
+started the second comparison with no previous pose. All six watches
+stayed quiet for 197 more timer ticks after cancellation.
+
+The separate route sampler discarded three unstable reads before
+recording 161 samples. We sent no dialogue or tutorial input. Four
+independent copies matched each export before and after Lua reload.
+The process exited normally, restored its hooks and original profile,
+and left the copied save unchanged.
+
+These observations cover the early barrier event. Selectors can repeat.
+The later `EV_01_18_04` release, deferred list entry, and general Actor
+lifetime remain unverified.

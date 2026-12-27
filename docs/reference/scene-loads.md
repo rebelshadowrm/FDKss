@@ -34,7 +34,7 @@ sequence before and after each sample.
 
 | Observer | If a completion arrives during the read |
 |---|---|
-| [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
+| [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`, Kyoto's `observe_scene_actor_pose_with_selector`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
 | [Actor query](scene-actor-spatial.md) (`query:observe_properties`) | Skip the sample and call the optional interruption handler with no arguments. |
 | [Class count](scene-inventory.md), [name count](scene-actor-metadata.md) and [named transform](scene-actor-spatial.md) | Skip the sample and report `scene_changed` to the optional interruption callback. |
 
@@ -48,6 +48,12 @@ A Scene can gain or lose Actors within one load. The
 [optional count check for slot poses](scene-actor-spatial.md#check-the-owning-scene-during-a-watch)
 also starts a fresh comparison after a sampled mismatch. If the load
 sequence changes during the read, `scene_changed` takes precedence.
+
+Kyoto's [selector watch](scene-actor-spatial.md#watch-a-kyoto-character-by-selector)
+can also distinguish different selectors within one load. If you require
+a particular selector, a mismatch reports `actor_selector_changed`.
+Without that requirement, the watch starts a new comparison when it sees
+a different selector.
 
 Before the first observed completion the empty cache is a valid starting
 point. An unreadable sequence interrupts sampling. Handlers that take a

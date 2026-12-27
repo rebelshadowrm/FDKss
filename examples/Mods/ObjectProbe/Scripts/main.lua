@@ -32,6 +32,11 @@ function inspect_scene_pose(path, direct_slot, expected_class, expected_name)
     return fdk.copy_scene_actor_at_path(path, direct_slot, expected_class, expected_name)
 end
 
+-- On Kyoto, omit the selector to discover the value stored alongside the pose.
+function inspect_scene_pose_with_selector(path, direct_slot, expected_name, expected_selector)
+    return fdk.copy_scene_actor_pose_with_selector(path, direct_slot, expected_name, expected_selector)
+end
+
 function inspect_scene_slot_properties(path, direct_slot, expected_class, expected_name, properties)
     local query = fdk.scene_actor_slot_query(path, direct_slot, expected_class, expected_name)
     if properties then return query:copy_properties(properties) end
@@ -64,17 +69,29 @@ function watch_scene_paths(seconds, callback, on_interruption)
     end, on_interruption)
 end
 
+local function pose_callbacks()
+    local latest, gap, samples = nil, nil, 0
+    local function receive(current)
+        latest, gap, samples = current, nil, samples + 1
+    end
+    local function interrupt(reason)
+        latest, gap = nil, reason
+    end
+    return receive, interrupt, function() return latest, gap, samples end
+end
+
 -- Pass the owning page's slot_count last to interrupt on a changed count.
 function watch_scene_pose(path, direct_slot, expected_class, expected_name, seconds, ...)
-    local latest, gap, samples = nil, nil, 0
-    local token = fdk.observe_scene_actor_at_path(path, direct_slot, expected_class, expected_name, seconds,
-        function(current)
-            latest, gap, samples = current, nil, samples + 1
-        end,
-        function(reason)
-            latest, gap = nil, reason
-        end, ...)
-    return token, function() return latest, gap, samples end
+    local receive, interrupt, poll = pose_callbacks()
+    return fdk.observe_scene_actor_at_path(path, direct_slot, expected_class, expected_name, seconds,
+        receive, interrupt, ...), poll
+end
+
+-- Optional arguments are the full direct slot count, then the Kyoto selector.
+function watch_scene_pose_with_selector(path, direct_slot, expected_name, seconds, ...)
+    local receive, interrupt, poll = pose_callbacks()
+    return fdk.observe_scene_actor_pose_with_selector(path, direct_slot, expected_name, seconds,
+        receive, interrupt, ...), poll
 end
 
 function inspect_scene_slot(path, direct_slot, expected_class, expected_name)

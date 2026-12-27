@@ -1136,6 +1136,45 @@ void kyoto_selected_hp_slot() {
     f.memory.calls.clear();
     f.memory.mutate=[&](auto at,unsigned count){if(at==status && count==2)f.memory.word<std::uint32_t>(at,1);};
     require(!copy(1) && !out.kyoto_keys);
+
+    stage="Kyoto copies the selector and pose from one direct slot without following the Unit";
+    f.memory.mutate={};
+    selection.slot_read=SlotRead::kyoto_pose;
+    f.memory.word(actor+hp::unit_link,std::uintptr_t{1});
+    for(std::uint32_t key:{0u,50100u,0xffffffffu}) {
+        f.memory.word(actor+hp::actor_key,key);
+        f.memory.calls.clear();
+        require(copy(1) && out.actors.size()==1 && out.actor_selector==key && !out.kyoto_keys &&
+                out.actors[0].translation==translation && out.actors[0].rotation_xyzw==rotation);
+        require(f.memory.calls[actor+hp::actor_key]>=2 && !f.memory.calls.contains(actor+hp::unit_link) &&
+                !f.memory.calls.contains(manager+hp::player_link) && !f.memory.calls.contains(other+hp::actor_key));
+    }
+    f.memory.word<std::uint32_t>(other+hp::actor_key,50101);
+    require(copy(2) && out.actors.size()==1 && out.actor_selector==50101 && out.actors[0].translation==translation);
+    require(copy(3) && out.actors.empty() && !out.actor_selector);
+    f.memory.word(other,base+f.actors[1].table);
+    f.memory.calls.clear();
+    require(copy(2) && !out.actor_selector && out.actors.size()==1 && !f.memory.calls.contains(other+hp::actor_key));
+
+    stage="Kyoto discards both selector and transform on a changing slot read";
+    f.memory.calls.clear();
+    f.memory.mutate=[&](auto at,unsigned count){if(at==actor+hp::actor_key && count==2)f.memory.word<std::uint32_t>(at,1);};
+    require(!copy(1) && out.actors.empty() && !out.actor_selector);
+    f.memory.calls.clear();
+    f.memory.mutate=[&](auto at,unsigned count){if(at==actor+spatial.translation && count==2)f.memory.word(at,4.f);};
+    require(!copy(1) && out.actors.empty() && !out.actor_selector);
+    f.memory.mutate={};
+    selection.slot_name="hero";
+    require(!copy(1));
+    selection.slot_name.reset();
+    selection.page->limit=2;
+    require(!copy(1));
+    selection.page->limit=1;
+    selection.selected_status=SelectedStatus::health;
+    require(!copy(1));
+    selection.selected_status=SelectedStatus::none;
+    ++f.root.manager_table;
+    require(!copy(1) && !out.actor_selector);
 }
 void enemy_slot_health() {
     constexpr std::uintptr_t actor=0x3000a000,status=0x39000000;
