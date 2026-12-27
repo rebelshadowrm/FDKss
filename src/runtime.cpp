@@ -1452,13 +1452,18 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             return path
         end
     )lua" R"lua(
+        local kyoto_actor_class='.?AVActor@chara@tx2@@'
+        local selector_page='engine.scene_actor_selector_page'
+        local function valid_actor_selector(value)
+            return math.type(value)=='integer' and value>=0 and value<=0xffffffff
+        end
         local function copy_actor_metadata(binding, with_spatial, keep_pose, ...)
             local class_filter,slot_filter,name_filter,include_derived=...
             local selected_health=binding=='engine.scene_actor_selected_health_page'
             local selected_nordics_health=binding=='engine.scene_actor_selected_nordics_health_page'
             local selected_resources=binding=='engine.scene_actor_selected_resources_page'
             local selected_status=selected_health or selected_nordics_health or selected_resources
-            local page=selected_status or binding=='engine.scene_actor_page' or binding=='engine.scene_actor_page_by_path'
+            local page=selected_status or binding==selector_page or binding=='engine.scene_actor_page' or binding=='engine.scene_actor_page_by_path'
             if page then class_filter,slot_filter,name_filter,include_derived=select(4,...),nil,nil,select(5,...) end
             local second_name
             if binding=='engine.scene_actor_tree_details' and type(include_derived)=='string' then
@@ -1471,7 +1476,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local locators=binding=='engine.scene_actor_slot_matches'
             local indexed=page or locators or binding=='engine.scene_actor_tree_details'
             local filtered_page=page and class_filter~=nil
-            assert(v.n==(filtered_page and 9 or (locators or selected_status) and 8 or indexed and 7 or 5),
+            assert(v.n==(filtered_page and 9 or (locators or selected_status or binding==selector_page) and 8 or indexed and 7 or 5),
                    'invalid scene actor metadata arity')
             local count,scenes,fields,mask,bytes=table.unpack(v,1,5)
             local stride=with_spatial and 240 or 212
@@ -1549,7 +1554,15 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 for i,row in ipairs(actors) do row.slot=string.unpack('<I4',v[8],4*i-3) end
                 copy.next_match=v[9]
             end
-            if (selected_health or selected_nordics_health) and v[8]~=nil then
+            if binding==selector_page then
+                local actor=actors[1]
+                if actor and actor.class_name==kyoto_actor_class then
+                    assert(valid_actor_selector(v[8]),'invalid Scene Actor selector')
+                    actor.actor_selector=v[8]
+                else
+                    assert(v[8]==nil,'unexpected Scene Actor selector')
+                end
+            elseif (selected_health or selected_nordics_health) and v[8]~=nil then
                 assert(count==1 and type(v[8])=='string' and #v[8]==8,'invalid selected Actor health copy')
                 local hp,max_hp=string.unpack(selected_nordics_health and '<ff' or '<i4i4',v[8])
                 assert(hp>=0 and hp<math.huge and max_hp>=0 and max_hp<math.huge,'invalid selected Actor health values')
@@ -2939,13 +2952,12 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             function fdk.scene_actor_keys_at_path(path,slot,expected_name,...)
                 local binding='engine.scene_actor_slot_keys'
                 assert(fdk.binding_kind(binding)=='typed','Scene Actor keys are unavailable')
-                path=checked_actor_slot(path,slot,'.?AVActor@chara@tx2@@',expected_name,4096,select('#',...))
+                path=checked_actor_slot(path,slot,kyoto_actor_class,expected_name,4096,select('#',...))
                 local arguments={encode_scene_path(path),slot,1,expected_name}
                 local result=table.pack(fdk.invoke(binding,table.unpack(arguments)))
                 if result.n==1 and result[1]==nil then return nil end
                 local selector,key=table.unpack(result,1,2)
-                assert(result.n==2 and math.type(selector)=='integer' and selector>=0 and selector<=0xffffffff and
-                       (key==nil or (math.type(key)=='integer' and key>=0 and key<=0xffffffff)),
+                assert(result.n==2 and valid_actor_selector(selector) and (key==nil or valid_actor_selector(key)),
                        'invalid Scene Actor keys')
                 return {actor_selector=selector,status_key=key,atomic=false}
             end
@@ -3010,8 +3022,13 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local page=fdk.scene_actor_slots_by_path(path,1,1)
             return slot_count_gap(page and page.slot_count,expected)
         end
-        local function read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count)
-            local name,position,rotation
+        local function checked_selector_slot(path,slot,name,expected_selector,extra)
+            assert(fdk.binding_kind(selector_page)=='typed','Scene Actor selector pose unavailable')
+            assert(expected_selector==nil or valid_actor_selector(expected_selector),'invalid expected Actor selector')
+            return checked_actor_slot(path,slot,kyoto_actor_class,name,4096,extra)
+        end
+        local function read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count,binding,expected_selector)
+            local name,position,rotation,selector
             local token
             if guarded then
                 -- Sky resolves the token separately. Bracket even a missing match.
@@ -3030,7 +3047,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 end
                 if not token then return nil end
             else
-                local page=read_actor_page(direct_slot,1,nil,nil,nil,path)
+                local page=read_actor_page(direct_slot,1,nil,nil,nil,path,binding)
                 if expected_slot_count then
                     local gap=slot_count_gap(page and page.scene and page.scene.actor_count,expected_slot_count)
                     if gap then return nil,nil,gap end
@@ -3039,15 +3056,22 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 if not actor or actor.class_name~=class_name then return nil end
                 local hex=actor.strings[1].hex
                 if expected_name~=nil and hex~=stored_hex(expected_name) then return nil end
+                selector=actor.actor_selector
+                if expected_selector~=nil and selector~=expected_selector then return nil,nil,'actor_selector_changed' end
                 name=stored_bytes(hex)
                 position,rotation=actor.translation,actor.rotation_xyzw
             end
             return {path=path,direct_slot=direct_slot,class_name=class_name,first_name=name,
-                    position=position,rotation_xyzw=rotation,atomic=false},token
+                    position=position,rotation_xyzw=rotation,actor_selector=selector,atomic=false},token
         end
         function fdk.copy_scene_actor_at_path(path,direct_slot,class_name,expected_name,...)
             path=checked_actor_slot(path,direct_slot,class_name,expected_name,4096,select('#',...))
             local pose=read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded_scene_slot_pose())
+            return pose
+        end
+        function fdk.copy_scene_actor_pose_with_selector(path,direct_slot,expected_name,expected_selector,...)
+            path=checked_selector_slot(path,direct_slot,expected_name,expected_selector,select('#',...))
+            local pose=read_scene_slot_pose(path,direct_slot,kyoto_actor_class,expected_name,false,nil,selector_page,expected_selector)
             return pose
         end
     )lua" R"lua(
@@ -4480,31 +4504,32 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             end,notify,true,{'scene_kind','scene_value'},copy_row)
         end
     )lua" R"lua(
-        function fdk.observe_scene_actor_at_path(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,...)
-            path=checked_actor_slot(path,direct_slot,class_name,expected_name,4096,select('#',...))
+        local function observe_slot_pose(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,guarded,binding,expected_selector)
             assert(type(callback)=='function' and (on_interruption==nil or type(on_interruption)=='function'),
                    'expected a Scene slot pose observer and optional interruption callback')
-            local guarded=guarded_scene_slot_pose()
             if expected_slot_count~=nil then
                 assert(math.type(expected_slot_count)=='integer' and expected_slot_count>=direct_slot and
                        expected_slot_count<=(guarded and 16384 or 4096),'invalid expected Scene slot count')
                 assert(not guarded or fdk.binding_kind('engine.scene_actor_slots_by_path')=='typed','Scene slot counts unavailable')
             end
             local scene=scene_identity_reader()
-            local last_token,scope,gap=nil,0,nil
+            local last_key,scope,gap=nil,0,nil
             local function copy()
                 local before=scene()
-                local pose,token,problem=read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count)
+                local pose,token,problem=read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count,binding,expected_selector)
                 local after=scene()
                 if not same_scene_copy(before,after) then return nil,'scene_changed' end
                 if not after and (pose or expected_slot_count) then return nil,'scene_unavailable' end
                 if problem then return nil,problem end
-                if token and last_token and token~=last_token then scope=scope+1 end
-                last_token=token
+                -- A different selector breaks comparison even when every transform byte matches.
+                local key=token or (pose and pose.actor_selector)
+                if key~=nil and last_key~=nil and key~=last_key then scope=scope+1 end
+                last_key=key
                 local row={state=not after and 'absent' or pose and 'present' or 'missing',
                            scene_kind=after and after.kind,scene_value=after and after.value,scope=scope}
                 if pose then
                     row.name=pose.first_name
+                    row.actor_selector=pose.actor_selector
                     row.position=string.pack('<fff',table.unpack(pose.position))
                     row.rotation=string.pack('<ffff',table.unpack(pose.rotation_xyzw))
                 end
@@ -4517,15 +4542,24 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     local x,y,z=string.unpack('<fff',row.position)
                     local qx,qy,qz,qw=string.unpack('<ffff',row.rotation)
                     result.pose={path=copy_scene_path(path),direct_slot=direct_slot,class_name=class_name,first_name=row.name,
-                                 position={x,y,z},rotation_xyzw={qx,qy,qz,qw},atomic=false}
+                                 position={x,y,z},rotation_xyzw={qx,qy,qz,qw},actor_selector=row.actor_selector,atomic=false}
                 end
                 return result
             end
             local notify=on_interruption and function() on_interruption(gap) end
-            local scoped=load_scoped(copy,function(why) last_token=nil;gap=why end)
-            return observe_copy(scoped,{'state','scene_kind','scene_value','scope','name','position','rotation'},
+            local scoped=load_scoped(copy,function(why) last_key=nil;gap=why end)
+            return observe_copy(scoped,{'state','scene_kind','scene_value','scope','name','position','rotation','actor_selector'},
                 seconds,function(now,previous,initial) callback(sample(now),sample(previous),initial) end,
                 notify,true,{'scene_kind','scene_value','scope'})
+        end
+        function fdk.observe_scene_actor_at_path(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,...)
+            path=checked_actor_slot(path,direct_slot,class_name,expected_name,4096,select('#',...))
+            return observe_slot_pose(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,guarded_scene_slot_pose())
+        end
+        function fdk.observe_scene_actor_pose_with_selector(path,direct_slot,expected_name,seconds,callback,on_interruption,expected_slot_count,expected_selector,...)
+            path=checked_selector_slot(path,direct_slot,expected_name,expected_selector,select('#',...))
+            return observe_slot_pose(path,direct_slot,kyoto_actor_class,expected_name,seconds,callback,on_interruption,
+                                     expected_slot_count,false,selector_page,expected_selector)
         end
     )lua" R"lua(
         observe_scene_query=function(read,selected,fields,seconds,callback,on_interruption,guarded,resume_on_read_failure)

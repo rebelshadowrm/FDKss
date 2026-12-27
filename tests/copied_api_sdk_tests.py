@@ -25,7 +25,7 @@ def profile(game):
 
 class CatalogTests(unittest.TestCase):
     def test_each_own_build_selects_accepted_copy_scope_without_native_promotions(self):
-        expected={'sky1':0,'sky2':0,'ysx':14,'ysxpn':14,'daybreak1':11,'daybreak2':11,'horizon':11,'kyoto':11}
+        expected={'sky1':0,'sky2':0,'ysx':14,'ysxpn':14,'daybreak1':11,'daybreak2':11,'horizon':11,'kyoto':12}
         spatial=[]
         for game,count in expected.items():
             p=profile(game);self.assertEqual(dump_sdk.metadata_profile(p['sha256'])['id'],game)
@@ -33,6 +33,18 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(len(report['copied_operations']), count)
             keys = [operation for operation in report['copied_operations'] if operation['capability']=='scene_actor_slot_keys']
             self.assertEqual([operation['binding'] for operation in keys], ['engine.scene_actor_slot_keys'] if game=='kyoto' else [])
+            selectors = [op for op in report['copied_operations'] if op['capability']=='scene_actor_selector_page']
+            self.assertEqual(len(selectors), int(game=='kyoto'))
+            if selectors:
+                op, = selectors
+                self.assertEqual(op['binding'], 'engine.scene_actor_selector_page')
+                self.assertEqual(op['observer_bindings'], [op['binding'], 'engine.current_scene', 'engine.scene_load'])
+                self.assertEqual(op['lua_functions'], ['fdk.copy_scene_actor_pose_with_selector',
+                                                       'fdk.observe_scene_actor_pose_with_selector'])
+                annotation_text = assets[op['annotation']].decode('utf-8')
+                self.assertIn('---@field actor_selector integer', annotation_text)
+                self.assertIn("'actor_selector_changed'", annotation_text)
+                self.assertIn('on_interruption,expected_slot_count,expected_selector) end', annotation_text)
             boss = [operation for operation in report['copied_operations'] if operation['capability']=='nordics_boss_actor']
             self.assertEqual([operation['binding'] for operation in boss],
                              ['engine.nordics_boss_actor'] if game in ('ysx','ysxpn') else [])

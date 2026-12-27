@@ -28,6 +28,7 @@ struct Snapshot {
     std::vector<scene_inventory::TreeNode> nodes;
     std::optional<enemy_actor_health::Values> enemy_health;
     std::optional<kyoto_actor_keys::Values> kyoto_keys;
+    std::optional<std::uint32_t> actor_selector;
     std::optional<field_character_health::Values> selected_health;
     std::optional<field_character_health::Resources> selected_resources;
     std::optional<std::array<std::uint32_t,2>> selected_nordics_health;
@@ -102,7 +103,7 @@ struct Page {
     }
 };
 enum class SelectedStatus {none,health,resources,nordics_health};
-enum class SlotRead {none,enemy_health,kyoto_keys};
+enum class SlotRead {none,enemy_health,kyoto_keys,kyoto_pose};
 struct Selection {
     std::string_view class_name{};
     unsigned slot=0;
@@ -116,6 +117,10 @@ struct Selection {
     std::optional<std::string_view> slot_name{};
     SelectedStatus selected_status=SelectedStatus::none;
 
+    bool kyoto_slot() const {
+        return slot_read==SlotRead::kyoto_keys || slot_read==SlotRead::kyoto_pose;
+    }
+
     bool valid(unsigned slots) const {
         if(page && (!include_tree || !page->valid() || slot))return false;
         if(include_slots && (!include_tree || page || second_name))return false;
@@ -124,7 +129,8 @@ struct Selection {
         if((reads_slot || selected) &&
             (!page || page->path.empty() || page->limit!=1 || !class_name.empty() || !slots))return false;
         if(reads_slot && selected)return false;
-        if(slot_name && (!reads_slot || slot_name->size()>31 || slot_name->find('\0')!=std::string_view::npos))return false;
+        if(slot_name && (!reads_slot || slot_read==SlotRead::kyoto_pose ||
+            slot_name->size()>31 || slot_name->find('\0')!=std::string_view::npos))return false;
         if(second_name && (!include_tree || !slot || *second_name==stored_name ||
            second_name->size()>31 || second_name->find('\0')!=std::string_view::npos))return false;
         return (class_name.empty() ? !include_derived : valid_class(class_name)) && slot<=slots &&
@@ -183,7 +189,7 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
         nordics_app=base+app->storage;
         if(!controlled_character::read_context(base,root,*nordics,nordics_app,nordics_before,read))return false;
     }
-    if(includes_kyoto_health || includes_kyoto_keys) {
+    if(includes_kyoto_health || selection.kyoto_slot()) {
         const auto *type=scene_inventory::actor_type(tree,kyoto_player_health::actor_class);
         if(!kyoto_player_health::supported(metadata.sha256) || !type || type->table!=kyoto_player_health::actor_table || root.root!=kyoto_player_health::manager_slot ||
            root.manager_table!=kyoto_player_health::manager_table)return false;
@@ -239,6 +245,9 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
         }
         if(!scene_actor_metadata::read_record(actor,type,metadata,row.metadata,fetch,selection.slot) ||
            !scene_actor_spatial::read_components(actor,spatial,row.translation,row.rotation_xyzw,fetch))return false;
+        // Use the same verified slot and repeat-read set as the transform. No Unit is required.
+        if(selection.slot_read==SlotRead::kyoto_pose && std::string_view(type)==kyoto_player_health::actor_class &&
+           !kyoto_actor_keys::copy_selector(actor,result.actor_selector.emplace(),fetch))return false;
         if(selection.slot_read==SlotRead::enemy_health && std::string_view(type)==enemy_actor_health::class_name) {
             const auto &name=row.metadata.strings[0];
             const std::string_view stored(reinterpret_cast<const char *>(name.bytes.data()),name.length);
@@ -311,9 +320,9 @@ inline bool copy(std::uintptr_t base,DWORD owner,const char *sha,Snapshot &out,S
     current_scene::Snapshot before{},after{};
     if(!current_scene::copy(base,owner,sha,before))return false;
     for(const auto &pin:tree->bodies)if(!code_integrity::body(base,pin.rva,pin.size,pin.sha256))return false;
+    if(selection.kyoto_slot() && (!kyoto_player_health::supported(sha) || !kyoto_actor_keys::verify_bodies(base)))return false;
     if(selection.slot_read==SlotRead::kyoto_keys) {
-        if(!kyoto_player_health::supported(sha) || !kyoto_actor_keys::verify_bodies(base) ||
-           (selection.slot_name && !scene_actor_metadata::verify_bodies(base,*metadata)))return false;
+        if(selection.slot_name && !scene_actor_metadata::verify_bodies(base,*metadata))return false;
     } else if(!scene_actor_metadata::verify_bodies(base,*metadata) || !scene_actor_spatial::verify_bodies(base,*spatial))return false;
     if(selection.slot_read==SlotRead::enemy_health) {
         const auto *enemy=enemy_actor_health::select(sha);

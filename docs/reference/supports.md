@@ -718,6 +718,15 @@ samples when the count returned during the barrier event. Count drift
 within one Sky lookup and replacement of a guarded token have fixture
 coverage. A matching count cannot establish Actor identity.
 
+The [Kyoto selector and pose watch](scene-actor-spatial.md#watch-a-kyoto-character-by-selector)
+has installed development coverage. Before and after Lua reload, all
+13 character slots matched independent selector and transform reads.
+During the [barrier crossing](../parity/milestones/M04-ownership.md#watch-a-kyoto-character-by-selector),
+two slots changed selectors. Watches for the old selectors interrupted.
+Watches for the new selectors and those following the slots started
+fresh comparisons. The other seven builds refused both operations.
+Equal selectors can hide a replacement.
+
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
 The portable locator page is declared for eight pinned builds. Protected Sky2 matched three pages with 36 locators in each of two samples. Horizon matched two pages with 20 locators. ObjectProbe reopened selected rows through the property query. Empty and unverified slots, continuation and truncation have fixture coverage. [List Scene slots](scene-actor-spatial.md#list-the-direct-slots-in-a-scene)

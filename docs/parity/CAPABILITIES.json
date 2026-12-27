@@ -197,6 +197,18 @@
       "limits": "A matching count cannot rule out replacement, reordering or changes between samples. The watch follows a slot and provides no lifetime guarantee."
     },
     {
+      "id": "P04.kyoto-pose-selector",
+      "operation": "Copy a Kyoto character's selector and pose from one direct Scene slot. Watch for a chosen selector or start a fresh comparison when the sampled selector changes.",
+      "profiles": ["kyoto"],
+      "states": "Installed development build on a copied save before and after Lua reload. Two changing slots in the barrier event. Equal poses with different selectors have fixture coverage.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.15",
+      "evidence": ["../reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector", "milestones/M04-ownership.md#watch-a-kyoto-character-by-selector"],
+      "limits": "Exact Kyoto character class. A selector can repeat. Non-atomic samples cannot establish a retained identity, lifetime or a release between reads."
+    },
+    {
       "id": "P04.copied-scene-watch-baselines",
       "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
