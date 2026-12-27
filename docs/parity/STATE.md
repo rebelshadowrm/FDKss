@@ -1,6 +1,6 @@
 # FDKss parity state
 
-December 26, 2026. The [charter](GOAL.md) governs the eight-game program.
+December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 - Active work is [M04 native lifetime and general-object prerequisites](milestones/M04-ownership.md).
   Scoped [M03 typed inspection and watch evidence](milestones/M03-typed-inspection-and-watches.md)
@@ -301,8 +301,25 @@ A [further RC10 replay](milestones/M04-ownership.md#kyoto-slot-reuse-within-one-
 separated two cases. Reloading the same dungeon invalidated the earlier
 export. Later, two different Actors matched slot 480 during one load.
 The inspector copied the current occupant each time. The player reached
-platform 215 and climbed onto it. The next crossing targets platform 217
-from the high pause of 215. The three door flags were still clear.
+platform 215 and climbed onto it. The three door flags were still clear.
+
+[PR #50](https://github.com/rebelshadowrm/FDKss/pull/50) merged at
+`93d8ea4404fbb30f84889c247cd1172f5954a71b`. In subsequent RC10 checks,
+[slot order changed within each of three loads](milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order).
+The same selector moved from slot 484 to 483 or 482. The player crossed
+platform 217 and [landed by the first door](milestones/M04-ownership.md#kyoto-arrival-at-the-r1-door).
+Next, confirm the prompt, examine the door and observe selector 1,
+the Scene array, event flags and the deferred list.
+
+The development [slot inspector](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+accepts several export ordinals in one call. A lost Scene guard discards
+the entire group. The results are sequential copies of current occupants.
+[Installed checks](milestones/M04-ownership.md#inspect-several-exported-slots)
+matched all 128 fixed comparison positions across the eight pinned
+builds and rejected 16 altered exports without rows. The Lua host
+reproduced a negative-zero decoding error. The corrected inspector
+preserves the sign in both output formats. The integrated package
+and its release checks remain due.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

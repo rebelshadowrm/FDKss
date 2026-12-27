@@ -1,14 +1,17 @@
-"""Inspect one saved direct-slot locator in its recorded process and Scene."""
+"""Inspect saved direct-slot locators in their recorded process and Scene."""
 import argparse
 from functools import partial
 import json
 import math
 from pathlib import Path
+import time
 
 from actor_export_summary import load
 from export_scene_actor_slots import SCENE_SEQUENCE, SKY_PROFILES, path_literal, require, valid_class, validate_scene_load_sequence
 from export_scene_actors import live
 from run_game_tests import select_profile
+
+MAX_RECORDS = 64
 
 
 INSPECT = SCENE_SEQUENCE + r'''
@@ -59,7 +62,8 @@ def inspect(query, profile, *, timeout, scene, path, locator, scene_load_sequenc
     )
     reply = query(prefix + INSPECT)
     require(isinstance(reply, str) and len(reply) <= 4096 and reply.isascii(), 'Invalid copied slot response')
-    response = json.loads(reply)
+    # Lua's %.17g renders negative zero as -0. Decoding it as an integer loses the sign.
+    response = json.loads(reply, parse_int=lambda token: -0.0 if token == '-0' else int(token))
     require(isinstance(response, list) and len(response) == 2, 'Invalid copied slot response')
     status, values = response
     if status == 'unique':
@@ -75,31 +79,56 @@ def inspect(query, profile, *, timeout, scene, path, locator, scene_load_sequenc
     return dict(status=status, values=values, atomic=False)
 
 
-def main():
+def _inspect_records(query, profile, *, timeout, snapshot, ordinals, scene, scene_load_sequence):
+    """Keep results in request order. A lost Scene guard invalidates the entire group."""
+    until = time.monotonic() + timeout
+    records = []
+    for number in ordinals:
+        locator = snapshot['actors'][number - 1]
+        index = locator['scene_index']
+        path = snapshot['scenes'][index - 1]['path']
+        remaining = until - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('Slot inspection deadline expired')
+        result = inspect(query, profile, timeout=remaining, scene=scene, path=path, locator=locator,
+                         scene_load_sequence=scene_load_sequence)
+        if time.monotonic() >= until:
+            raise TimeoutError('Slot inspection deadline expired')
+        if len(ordinals) == 1:
+            return dict(source_ordinal=number, **result)
+        if result['status'] in ('scene-changed', 'scene-unavailable'):
+            return dict(status=result['status'], records=[], atomic=False)
+        records.append(dict(source_ordinal=number, scene_index=index, direct_slot=locator['direct_slot'], **result))
+    status = 'complete' if all(row['status'] == 'unique' for row in records) else 'incomplete'
+    return dict(status=status, records=records, atomic=False)
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifact', type=Path, help='Direct-slot export with a stored Scene identity')
-    parser.add_argument('--record', required=True, type=int, help='One-based export ordinal or saved filter source_ordinal')
-    args = parser.parse_args()
+    parser.add_argument('--record', required=True, type=int, action='append',
+                        help=f'One-based source_ordinal in the export. Repeat for up to {MAX_RECORDS} different rows.')
+    args = parser.parse_args(argv)
+    format_name = 'fdkss.actor-slot-inspection' if len(args.record) == 1 else 'fdkss.actor-slot-inspections'
     try:
+        require(len(args.record) <= MAX_RECORDS, f'Select at most {MAX_RECORDS} records')
+        require(len(set(args.record)) == len(args.record), 'Duplicate record ordinal')
         artifact, digest = load(args.artifact)
         snapshot = artifact['snapshot']
         scene = artifact.get('scene_identity')
         require(artifact['format'] == 'fdkss.scene-actor-slots-export' and snapshot is not None and scene is not None,
                 'Slot inspection requires an available direct-slot export with a stored Scene identity')
-        require(1 <= args.record <= len(snapshot['actors']), 'Record ordinal is outside the saved direct-slot export')
-        locator = snapshot['actors'][args.record - 1]
-        path = snapshot['scenes'][locator['scene_index'] - 1]['path']
+        require(all(1 <= number <= len(snapshot['actors']) for number in args.record),
+                'Record ordinal is outside the saved direct-slot export')
         profile = select_profile(artifact['game'], 'core-lifecycle')
-        operation = partial(inspect, scene=scene, path=path, locator=locator,
+        operation = partial(_inspect_records, scene=scene, snapshot=snapshot, ordinals=args.record,
                             scene_load_sequence=artifact.get('scene_load_sequence'))
         saved = artifact['identity']
         result = live(saved['pid'], artifact['mod'], profile, operation=operation, require_module=True, expected_identity=saved)
-        print(json.dumps(dict(format='fdkss.actor-slot-inspection', version=1, artifact_sha256=digest,
-                              source_ordinal=args.record, **result), allow_nan=False))
-        return 0 if result['status'] == 'unique' else 1
+        print(json.dumps(dict(format=format_name, version=1, artifact_sha256=digest, **result), allow_nan=False))
+        return 0 if result['status'] in ('unique', 'complete') else 1
     except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:
-        print(json.dumps(dict(format='fdkss.actor-slot-inspection', version=1, status='rejected',
-                              reason=str(error)[:512])))
+        print(json.dumps(dict(format=format_name, version=1, status='rejected', reason=str(error)[:512])))
         return 1
 
 
