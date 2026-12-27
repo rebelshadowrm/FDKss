@@ -147,6 +147,22 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):catalog(profile('ysx'),Path(tmp))
 
+    def test_slot_pose_observer_declares_count_guard_in_both_sdks(self):
+        details = (ROOT / 'include/fdkss/scene_actor_details.lua').read_text(encoding='utf8')
+        observer = details.split('function fdk.copy_scene_actor_at_path(', 1)[1].split(
+            'function fdk.observe_scene_actor_at_path(', 1)
+        self.assertIn("|'slot_count_changed'", observer[0])
+        self.assertIn('---@param expected_slot_count? integer', observer[0])
+        self.assertTrue(observer[1].startswith(
+            'path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count) end'))
+        for game in ('sky1', 'sky2'):
+            with tempfile.TemporaryDirectory() as temp:
+                output = Path(temp)
+                dump_sdk.write_sdk(output, [], [], game)
+                full = (output / 'fdk.lua').read_text(encoding='utf8')
+                declaration, = [line for line in full.splitlines() if line.startswith('---@field observe_scene_actor_at_path ')]
+                self.assertIn('|"slot_count_changed"),expected_slot_count?:integer):integer', declaration)
+
     def test_runtime_annotation_is_composed_into_the_full_sky_sdk_once(self):
         data = (ROOT / 'include/fdkss' / RUNTIME_ANNOTATION).read_bytes()
         shared = '\n'.join(runtime_declarations(data)) + '\n'

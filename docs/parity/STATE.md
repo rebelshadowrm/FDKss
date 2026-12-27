@@ -373,6 +373,20 @@ inspector matched 128 independent readings across all eight builds and
 returned no rows for all 16 groups with a changed count. An unchanged
 count can still hide a different occupant.
 
+[PR #57](https://github.com/rebelshadowrm/FDKss/pull/57) recorded RC13 at
+`37c9aca42735657484a69ecaff5aabb5f2d69e22`.
+Further [Kyoto passage checks](milestones/M04-ownership.md#kyoto-barrier-tutorial)
+on RC10 reached the barrier tutorial, observed flag `12065` and dismissed
+the panel. The same 479 ordered slots appeared on both sides of a
+480-slot observation. The stock save stayed unchanged.
+
+The [slot pose count check](milestones/M04-ownership.md#watch-an-actors-slot-count)
+passed on a local Windows install across all eight builds. On 26 sampled
+paths the watches matched all 182 transform components and withheld
+every stale-count sample. During the Kyoto passage, two watches expecting
+479 slots restarted after the count rose to 480 and returned to 479.
+The planned `v0.8.0-rc.14` still needs exact-commit package checks.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

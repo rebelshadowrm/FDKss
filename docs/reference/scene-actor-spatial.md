@@ -429,7 +429,8 @@ ObjectProbe exposes the shared operation as `inspect_scene_pose`.
 ### Observe a Scene slot pose
 
 `fdk.observe_scene_actor_at_path(path, direct_slot, class_name, expected_name,
-seconds, callback, on_interruption?)` reads the same locator on owner updates.
+seconds, callback, on_interruption?, expected_slot_count?)` reads the same
+locator on owner updates.
 Pass `nil` for `expected_name` to omit the name check. The interval is between
 0.01 and 60 seconds. The callback receives `(current, previous, initial)` after
 the first stable sample and whenever its values change. Cancel the returned
@@ -442,14 +443,57 @@ Each sample and pose is an owned copy. A new Scene identifier, an
 [observed load](scene-loads.md#scene-observer-baselines) or a known Sky
 Actor replacement starts a fresh comparison with `previous=nil`.
 
-A failed read, changing Scene identifier or load sequence, or pose without a Scene identifier
-interrupts the comparison. The optional error callback receives `read_failed`,
-`scene_changed`, or `scene_unavailable` once per consecutive interruption.
-The next stable sample starts a fresh comparison. A sampled slot can miss
-intervening changes between updates. Copied Scene adapters can see matching
-values across a replacement in the same Scene. ObjectProbe provides
-`watch_scene_pose`, which returns the timer and a function that reads the latest
-sample, interruption reason and delivered sample count.
+A failed read, a changing Scene identifier or load sequence, or a pose
+without a Scene identifier interrupts the comparison. The optional
+interruption callback receives `read_failed`, `scene_changed` or
+`scene_unavailable` once per consecutive gap. The next stable sample starts
+a fresh comparison, even if the values match the last sample.
+
+#### Check the owning Scene during a watch
+
+Pass the owning page's `slot_count` as the last argument to skip samples
+when the number of direct slots differs. Use the full count, including
+empty and skipped slots. The integer must be at least `direct_slot` and
+at most 4096 on the six copied adapters or 16384 on Sky. The watched
+slot itself must still be within 1 through 4096.
+
+```lua
+local tree = fdk.scene_paths_snapshot()
+local root = tree and tree.scenes[1]
+local page = root and fdk.scene_actor_slots_by_path(root.path, 1, 16)
+local actor = page and page.slots[1]
+if not actor then return end  -- No verified locator on this page.
+local token = fdk.observe_scene_actor_at_path(
+    actor.path, actor.direct_slot, actor.class_name, actor.first_name, 0.1,
+    function(current, previous, initial)
+        if initial then print("Starting a comparison") end
+        if current.pose then print(table.unpack(current.pose.position)) end
+    end,
+    function(reason) print("Watch interrupted", reason) end,
+    page.slot_count)
+-- Call fdk.cancel_timer(token) when the display closes.
+```
+
+The six copied adapters read the count from the same page as the pose.
+Sky checks the first slot page before and after looking up the guarded
+Actor, including when the name or class fails to match. A different count
+interrupts the watch with `slot_count_changed`. An unavailable count or
+Scene identifier gives `scene_unavailable`. Neither delivers a sample.
+A stable count with a different class or name still gives `missing`.
+
+The expected count stays fixed until you cancel the timer. If the count
+returns to that value, the watch resumes with `initial=true` and
+`previous=nil`. Pass `nil` for the interruption callback if you only
+need this reset. Omit the count to keep the original behavior.
+Equal counts can hide replacements and changes between samples.
+
+Start with one watch and measure the cost on your target build. Each
+subscription does its own work on the owner thread. Several frequent
+reads can affect frame timing, particularly in a large Scene.
+
+ObjectProbe accepts the same optional count after `seconds` in
+`watch_scene_pose`. It returns the timer and a function that reads the
+latest sample, interruption reason and number of delivered samples.
 
 ### Find Actors in a stored-coordinate radius
 

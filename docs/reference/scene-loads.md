@@ -44,6 +44,11 @@ the same path loads again, when all copied values remain equal, and when
 the loader returns `false`. A mod that computes a delta should start over
 whenever `initial` is true.
 
+A Scene can gain or lose Actors within one load. The
+[optional count check for slot poses](scene-actor-spatial.md#check-the-owning-scene-during-a-watch)
+also starts a fresh comparison after a sampled mismatch. If the load
+sequence changes during the read, `scene_changed` takes precedence.
+
 Before the first observed completion the empty cache is a valid starting
 point. An unreadable sequence interrupts sampling. Handlers that take a
 reason receive `read_failed` in that case. Interruption handlers run once

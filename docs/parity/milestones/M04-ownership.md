@@ -916,3 +916,106 @@ changed only their isolated save copies.
 
 These checks cover sampled counts. They leave Actor identity, lifetime
 and the pending Kyoto character release open.
+
+### Kyoto barrier tutorial
+
+Four further protected RC10 processes continued from the same isolated
+save at the cleared door. The first reached message 300 at a slightly
+different position. The independent comparison after reload disagreed
+with the export. We excluded that run.
+
+In the second process we let the dialogue advance on its own.
+Across 156 readings, the root slot count went from 479 at the crossing
+to 480 during the event and back to 479 at the barrier tutorial.
+The initial count before the walk was 481. The Scene path and load
+sequence stayed the same. Only flag `12065` changed among the 36 checked.
+The final 479 slots matched the ordered addresses at the crossing.
+The intervening count change shows how a pair of equal samples can
+miss a change in the list.
+
+The third process missed one reading before the flag changed. We
+withheld the tutorial input. In the fourth, all 150 readings succeeded.
+After 82 stable tutorial samples and a second check of the panel, one
+Return press dismissed it. The updated objective asked the player to
+investigate a point of interest. All 16 subsequent samples remained
+in `scene/d0200.json` with 479 slots.
+
+In the last three processes, four independent copies matched each
+export before and after Lua reload. All four processes closed normally
+and restored the hooks, display and original profile. No copied save
+changed. These observations concern `EV_01_09_00`. The later
+`EV_01_18_04` release, selector 1 and a corresponding deferred entry
+remain unverified.
+
+### Watch an Actor's slot count
+
+The [optional pose watch check](../../reference/scene-actor-spatial.md#check-the-owning-scene-during-a-watch)
+discards a sample if it sees the wrong count in the owning Scene.
+The public fixtures cover a change and return, including a drop to zero,
+loss of the Scene, a malformed read and a Sky count change during lookup.
+They also verify that an interruption resets the comparison even without
+a handler. A same-size replacement can still pass the count check.
+
+#### Installed development checks
+
+We ran the installed ObjectProbe watch function on copied saves, before
+and after Lua reload in each protected process. Each row gives the
+direct slot counts for the paths sampled in both phases. A dash means
+we tested only the root on that build.
+
+| Build | Root | Nested Scene |
+| --- | ---: | ---: |
+| Sky 1 | 109 | — |
+| Sky 2 | 229 | 449 |
+| Nordics | 49 | — |
+| Proud Nordics | 50 | — |
+| Daybreak I | 891 | 101 |
+| Daybreak II | 1214 | 323 |
+| Horizon | 3549 | 8 |
+| Kyoto | 59 | 33 |
+
+The 16 phases covered 26 path samples, including ten nested samples.
+The watches with matching counts agreed with independent copies of all
+182 position and quaternion components. The 26 wrong-name controls
+reported `missing`. All 52 stale-count controls withheld the sample and
+reported one interruption each. The 26 watches without a count kept
+their original behavior. All 130 subscriptions cancelled and stayed
+quiet for at least seven more timer ticks.
+
+Each process exited and restored the hooks, display and original
+profile. Daybreak I, Daybreak II and Horizon changed their isolated
+save copies. These runs used the local development install.
+
+#### Count changes at the Kyoto barrier
+
+We watched slots 468 and 469 from the last approach to the passage
+through the automatic dialogue and barrier tutorial. Each slot had one
+watch per expected count and one without the check. The Scene identifier
+and observed load sequence stayed the same.
+
+| Expected count | Approach, 481 | Crossing, 479 | Dialogue, 480 | Tutorial, 479 |
+| --- | --- | --- | --- | --- |
+| 481 | Initial | Interrupted | Quiet | Quiet |
+| 480 | Interrupted | Quiet | Initial | Interrupted |
+| 479 | Interrupted | Initial | Interrupted | Initial |
+
+Each interruption reported `slot_count_changed`. The two watches without
+a count each delivered one initial sample and one change. Independent
+copies on both sides of each watch read agreed at the approach, dialogue
+and tutorial. The selectors at the two slots changed from 60000 and
+60001 to 50100 and 50101. Their poses matched across the last two
+readings even though the count differed. All eight watches stayed quiet
+for another 270 timer ticks after cancellation.
+
+The separate route sampler discarded three unstable readings before
+recording 153 successful samples. We sent no dialogue or panel input.
+Four independent copies matched each export before and after Lua reload.
+The hooks and original profile were restored and no save changed.
+
+We excluded three earlier attempts. One had no completed acknowledgement
+for a walk. Another stopped on a controller import error before movement.
+The third acknowledged the walk but stopped at an unexpected position.
+All three processes exited and restored the original files. We kept
+the movement limits, reduced the polling frequency and started the
+watches only on the final approach. Polling costs under other workloads
+and the later character release remain open.

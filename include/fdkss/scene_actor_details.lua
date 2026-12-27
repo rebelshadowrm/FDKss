@@ -188,9 +188,10 @@ function fdk.copy_scene_actor_at_path(path,direct_slot,class_name,expected_name)
 ---@param expected_name string|nil Exact first stored name bytes, or nil to omit the check.
 ---@param seconds number Interval between 0.01 and 60 seconds.
 ---@param callback fun(current:FDKSceneActorSlotSample,previous:FDKSceneActorSlotSample?,initial:boolean)
----@param on_interruption? fun(reason:'scene_changed'|'scene_unavailable'|'read_failed')
+---@param on_interruption? fun(reason:'scene_changed'|'scene_unavailable'|'read_failed'|'slot_count_changed')
+---@param expected_slot_count? integer Owning Scene's full direct slot count, from direct_slot to 4096 (16384 on Sky).
 ---@return integer token Cancel with fdk.cancel_timer.
-function fdk.observe_scene_actor_at_path(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption) end
+function fdk.observe_scene_actor_at_path(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count) end
 
 ---@class FDKSceneActorRegionMatch : FDKSceneActorLocator
 ---@field position number[] Three stored float32 components.

@@ -64,7 +64,8 @@ function watch_scene_paths(seconds, callback, on_interruption)
     end, on_interruption)
 end
 
-function watch_scene_pose(path, direct_slot, expected_class, expected_name, seconds)
+-- Pass the owning page's slot_count last to interrupt on a changed count.
+function watch_scene_pose(path, direct_slot, expected_class, expected_name, seconds, ...)
     local latest, gap, samples = nil, nil, 0
     local token = fdk.observe_scene_actor_at_path(path, direct_slot, expected_class, expected_name, seconds,
         function(current)
@@ -72,7 +73,7 @@ function watch_scene_pose(path, direct_slot, expected_class, expected_name, seco
         end,
         function(reason)
             latest, gap = nil, reason
-        end)
+        end, ...)
     return token, function() return latest, gap, samples end
 end
 

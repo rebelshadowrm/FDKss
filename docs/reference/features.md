@@ -390,7 +390,7 @@ CurrentSceneObserver can inspect properties at a direct Actor slot in a Scene pa
 
 ObjectProbe uses a shared Lua call to copy an Actor's position and quaternion from an exact Scene path and slot. Protected tests matched both adapters against independent reads on Sky2 and Horizon. [Copy a Scene slot pose](scene-actor-spatial.md#copy-a-scene-slot-pose-across-games)
 
-ObjectProbe can follow the same Scene slot on owner updates, report missing slots and cancel the subscription. Mods can receive a fresh comparison after a read interruption. [Observe a Scene slot pose](scene-actor-spatial.md#observe-a-scene-slot-pose)
+ObjectProbe can follow a Scene slot on owner updates, report a missing match and cancel the subscription. Pass the owning Scene's slot count to interrupt the watch on a sampled mismatch. The next stable match starts a new comparison. [Observe a Scene slot pose](scene-actor-spatial.md#observe-a-scene-slot-pose)
 
 The same Scene-slot property query now inspects guarded Sky Actors. ObjectProbe reads the selected Actor's schema, copies named fields and observes changes. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 

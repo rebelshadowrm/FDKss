@@ -2348,6 +2348,9 @@ void test_property_snapshot() {
     struct Sample {
         Mode mode=Mode::present;
         unsigned reads=0,address_reads=0,slot_reads=0;
+        unsigned count_reads=0;
+        int slot_count=479;
+        bool change_after_lookup=false;
         int hp=10;
         double x=1.5;
         bool replace_slot=false;
@@ -2464,6 +2467,19 @@ void test_property_snapshot() {
         auto &sample=*static_cast<Sample *>(opaque);
         if(count!=3 || args[0].type!=FDKSS_STRING || args[0].string_size!=4 || args[0].string[0]!=1 ||
            args[1].type!=FDKSS_INTEGER || args[2].type!=FDKSS_INTEGER)return 1;
+        if(args[1].integer==1 && args[2].integer==1) {
+            ++sample.count_reads;
+            fdkss_value value{};
+            if(sample.slot_count<0)return emit(sink,&value);
+            value.type=FDKSS_INTEGER;
+            value.integer=sample.slot_count+(sample.change_after_lookup && sample.count_reads%2==0 ? 1 : 0);
+            if(emit(sink,&value))return 1;
+            value.integer=value.integer>1 ? 2 : 0;
+            if(emit(sink,&value))return 1;
+            // The first direct slot is empty, but still contributes to the count.
+            value={.type=FDKSS_STRING,.string="",.string_size=0};
+            return emit(sink,&value);
+        }
         const bool capped=args[1].integer==4096;
         fdkss_value value{.type=FDKSS_INTEGER,.integer=capped ? 5000 : 4};
         if(emit(sink,&value))return 1;
@@ -2660,6 +2676,55 @@ void test_property_snapshot() {
             "guarded observer failed to rebaseline after a gap");
     tick();
     require(run("return #pose_samples")=="3","cancelled guarded slot observer ran");
+    require(sample.count_reads==0,"unguarded pose watch requested extra count pages");
+    run(R"lua(
+        counted={}
+        local function receive(now,previous,initial)
+            assert(initial and previous==nil and now.state=='present' and now.pose.position[1]==1.5)
+            counted[#counted+1]=now.state
+            now.pose.position[1]=42
+        end
+        local function interrupted(reason) counted[#counted+1]=reason end
+        local function watch(...)
+            return fdk.observe_scene_actor_at_path(sky_path,5,'Character',nil,.02,receive,interrupted,...)
+        end
+        for _,bad in ipairs({false,0,4,479.0,479.5,'479',{},16385}) do assert(not pcall(watch,bad)) end
+        assert(not pcall(watch,479,nil) and not pcall(watch,nil,479))
+        assert(fdk.cancel_timer(watch(16384)))
+        counted_watch=watch(479)
+    )lua");
+    sample.slot_reads=0;
+    tick();tick();
+    require(sample.count_reads==4 && sample.slot_reads==4 && run("return #counted")=="1",
+            "Sky count guard must surround the token and property checks on each read");
+    sample.slot_count=480;tick();tick();
+    require(sample.count_reads==6 && sample.slot_reads==4 && run("return table.concat(counted,',')")=="present,slot_count_changed",
+            "changed Sky count reached the Actor or reported the same interruption twice");
+    sample.slot_count=479;tick();
+    sample.change_after_lookup=true;tick();tick();
+    sample.change_after_lookup=false;tick();
+    sample.slot_token="@fixture2";tick();
+    sample.slot_count=-1;tick();tick();
+    sample.slot_count=479;tick();
+    sample.slot_count=16385;tick();
+    sample.slot_count=479;tick();
+    require(run("return table.concat(counted,','),fdk.cancel_timer(counted_watch)")==
+            "present,slot_count_changed,present,slot_count_changed,present,present,scene_unavailable,present,read_failed,present\ttrue",
+            "Sky count drift, token replacement or unavailable count crossed a pose baseline");
+    sample.slot_token="@fixture";sample.count_reads=0;
+    run(R"lua(
+        counted={}
+        counted_watch=fdk.observe_scene_actor_at_path(sky_path,4,'Character',nil,.02,function(now,previous,initial)
+            assert(initial and previous==nil and not now.pose)
+            counted[#counted+1]=now.state
+        end,function(reason) counted[#counted+1]=reason end,479)
+    )lua");
+    sample.change_after_lookup=true;tick();
+    sample.change_after_lookup=false;tick();
+    require(sample.count_reads==4 && run("return table.concat(counted,','),fdk.cancel_timer(counted_watch)")==
+            "slot_count_changed,missing\ttrue","missing Sky match escaped the second count check");
+    tick();
+    require(sample.count_reads==4,"cancelled Sky pose watch still queried slot counts");
     require(run(R"lua(
         sky_slot=fdk.scene_actor_slot_query(sky_path,5,'Character',string.char(255))
         local fields={}
@@ -4506,6 +4571,70 @@ void test_scene_actor_metadata_copy() {
     require(run("local r=slot_query:copy_properties({'position'});return r.state,r.values")=="missing\tnil",
             "the original slot query returned stale values after losing its match");
     state.bytes=first;
+    run(R"lua(
+        local p={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
+        local function watch(receive,interrupted,expected)
+            return fdk.observe_scene_actor_at_path(p,1,'.?AVFixture@fdk@@',string.char(129,255),.02,
+                                                   receive,interrupted,expected)
+        end
+        counted={}
+        local function receive(now,previous,initial)
+            assert(initial==(previous==nil))
+            counted[#counted+1]=initial and now.state or previous.state..'>'..now.state
+            if now.pose then
+                assert(now.pose.path[2].ordinal==1 and now.pose.position[2]==1.5)
+                now.pose.path[2].ordinal=2
+                now.pose.position[2]=0
+            end
+        end
+        assert(not pcall(watch,receive,nil,4097))
+        assert(fdk.cancel_timer(watch(receive,nil,4096)))
+        counted_watch=watch(receive,function(reason) counted[#counted+1]=reason end,1)
+        p[2].ordinal=2
+    )lua");
+    const auto page_calls=state.calls;
+    pose_tick();pose_tick();
+    require(state.calls==page_calls+2,"counted pose must use the same copied page for count and pose");
+    state.nodes[136+4]=2;pose_tick();pose_tick();
+    state.nodes[136+4]=1;pose_tick();
+    state.bytes[140]='b';pose_tick();
+    state.nodes[136+4]=2;pose_tick();
+    state.nodes[136+4]=1;pose_tick();
+    require(run("return table.concat(counted,',')")==
+            "present,slot_count_changed,present,present>missing,slot_count_changed,missing",
+            "copied slot count must interrupt both present and missing matches and reset the comparison");
+    run("counted={}");
+    state.bytes=first;
+    state.mode=1;pose_tick();pose_tick();
+    state.mode=3;pose_tick();
+    state.bytes.clear();pose_tick();pose_tick();
+    state.bytes=first;pose_tick();
+    scene.label=nullptr;pose_tick();
+    scene.label="fixture";pose_tick();
+    state.nodes[136+4]=2;scene.drifting=true;pose_tick();
+    state.nodes[136+4]=1;scene.drifting=false;pose_tick();
+    state.nodes[136+4]=2;load.drifting=true;pose_tick();
+    state.nodes[136+4]=1;load={};pose_tick();
+    const auto empty_slot_tick=[&] {
+        state.nodes[136+4]=0;state.indices.clear();state.count=0;state.bytes.clear();pose_tick();
+        state.nodes[136+4]=1;state.indices.assign(4,0);state.indices[0]=2;state.count=1;state.bytes=first;
+    };
+    empty_slot_tick();pose_tick();
+    require(run("return table.concat(counted,','),fdk.cancel_timer(counted_watch)")==
+            "scene_unavailable,present,read_failed,present,scene_unavailable,present,scene_changed,present,scene_changed,present,"
+            "slot_count_changed,present\ttrue",
+            "missing or malformed pages, identity changes and load drift must discard mixed results");
+    run(R"lua(
+        local path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
+        counted={}
+        counted_watch=fdk.observe_scene_actor_at_path(path,1,'.?AVFixture@fdk@@',nil,.02,function(now,previous,initial)
+            assert(initial and previous==nil)
+            counted[#counted+1]=now.state
+        end,nil,1)
+    )lua");
+    pose_tick();empty_slot_tick();pose_tick();
+    require(run("return table.concat(counted,','),fdk.cancel_timer(counted_watch)")=="present,present\ttrue",
+            "a zero count must interrupt even without a gap callback");
     std::memcpy(state.bytes.data()+216,&new_slot_y,4);
     require(run(R"lua(
         local current=slot_query:copy_properties({'position'})
