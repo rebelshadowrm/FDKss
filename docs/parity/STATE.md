@@ -12,7 +12,7 @@ December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc11) is `v0.8.0-rc.11`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc12) is `v0.8.0-rc.12`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -293,8 +293,8 @@ both Daybreak games, Horizon and Kyoto, all six had already observed the
 field identifier. The eight field checks covered 100 subscriptions across
 Lua reloads. Retained Actor identity remains open.
 
-The RC11 archive omits the [M04 guide](milestones/M04-ownership.md)
-referenced by the capability ledger. The source install now includes it.
+The RC11 archive omitted the [M04 guide](milestones/M04-ownership.md)
+referenced by the capability ledger. RC12 includes it.
 The installed authoring check verifies that each evidence file is present.
 
 A [further RC10 replay](milestones/M04-ownership.md#kyoto-slot-reuse-within-one-load)
@@ -324,9 +324,14 @@ preserves the sign in both output formats.
 
 The [first package](https://github.com/rebelshadowrm/FDKss/actions/runs/52074267601)
 passed the build and authoring checks but still identified itself as
-RC11. It was excluded before tagging. The [candidate workflow](../reference/release-definition.md#stage-a-windows-candidate)
-now checks the intended tag against the packaged README and capability
-ledger. RC12 requires a fresh build and protected checks of that archive.
+RC11. It was excluded before tagging.
+[PR #52](https://github.com/rebelshadowrm/FDKss/pull/52) merged at
+`dc828a59c5f35e0b9c39f68f2decc7f00e864863`. The
+[candidate workflow](../reference/release-definition.md#stage-a-windows-candidate)
+now checks the requested tag against the packaged README and capability
+ledger. The [published RC12 archive](RELEASES.md#published-v080-rc12)
+passed a fresh set of protected checks in 13 processes across all eight
+builds. The Kyoto door event remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
