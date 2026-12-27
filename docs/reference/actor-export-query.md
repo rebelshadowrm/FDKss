@@ -105,10 +105,38 @@ Each matching row carries its one-based `scene_index` and `direct_slot`.
 the selected row's `source_ordinal` with the original export. The inspection
 checks the saved process and module, then checks the stored Scene identifier
 before and after resolving the path, slot, exact class, and stored name.
-`unique` returns the copied class, Scene class and XYZ. A changed Scene
+`unique` returns the copied class, Scene class and XYZ. The inspector
+preserves negative zero in the position components. A changed Scene
 returns `scene-changed` with no values. An unavailable identifier returns
 `scene-unavailable` with no values. A missing or empty slot gives the
 [guarded query's missing or absent result](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot).
+
+To compare several current occupants, repeat `--record` with distinct
+ordinals from the **same export**. For example, if a filter returned
+ordinals 42, 19 and 43, inspect them in that order with
+
+```powershell
+python tools/inspect_exported_actor_slot.py captures/slots.json --record 42 --record 19 --record 43
+```
+
+One ordinal keeps the original `fdkss.actor-slot-inspection` response.
+For 2–64 ordinals the tool returns `fdkss.actor-slot-inspections`, version 1.
+Each row in `records` includes `source_ordinal`, `scene_index`, `direct_slot`,
+`status`, `values` and `atomic: false`. An export ordinal can differ from
+the slot number because each Scene starts at slot 1 and some slots have
+no locator. Rows are read sequentially in request order. They can describe
+different moments even if all checks pass.
+
+| Group status | Records and exit code |
+| --- | --- |
+| `complete` | Every row matched. Exit 0. |
+| `incomplete` | At least one row was `missing` or `absent`. Those rows have null values. Other results remain available. Exit 1. |
+| `scene-changed` or `scene-unavailable` | The tool stops at the first failed Scene check and discards all rows. Exit 1. |
+| `rejected` | No records. Inspect `reason` for a selection, artifact, identity, timeout or response error. Exit 1. |
+
+The tool validates the full selection before opening the process and
+checks the process and module around every query. The group shares a
+20-second deadline. Use a fresh export if the Scene has changed.
 
 `--all-records` writes every match and prints only a summary. Keep the saved
 files private. Direct-slot exports with a typed Scene loader use version 3 and
@@ -127,3 +155,5 @@ Treat `unique` as a match for the **current occupant**. In a
 two different Actors matched the same path, slot, class and stored name
 during one load. Each inspection copied the current position. A matching
 sequence cannot establish that two samples describe the same Actor.
+Another [Kyoto check](../parity/milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order)
+found the same selector at an earlier slot after other entries cleared.

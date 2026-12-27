@@ -304,6 +304,159 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(result,dict(status='unique',atomic=False,
                 values=dict(class_name='Actor',scene_class='Root',position=xyz)))
 
+    def slot_artifact(self, game='ysx', count=3):
+        from export_scene_actor_slots import FORMAT, PROFILES as slot_profiles, SCENE_KINDS, SKY_PROFILES, page_count
+
+        profile = slot_profiles[game]
+        root = [dict(class_name='Root', ordinal=1)]
+        child = root + [dict(class_name='Child', ordinal=1)]
+        scenes = [dict(path=root, parent_index=None, slot_count=65, skipped_slots=64),
+                  dict(path=child, parent_index=1, slot_count=count-1, skipped_slots=0)]
+        actors = [dict(scene_index=1, direct_slot=65, class_name='Actor', name_hex='81ff')]
+        actors.extend(dict(scene_index=2, direct_slot=i, class_name='Actor', name_hex='81ff') for i in range(1, count))
+        snapshot = dict(actor_count=count, scene_count=2, actors=actors, scenes=scenes, atomic=False)
+        identity = dict(pid=20, creation_filetime=30, image_base=40, path='C:/Games/'+profile['executable'],
+                        executable_sha256=profile['sha256'], module=dict(name='fdkss.dll', path='C:/Stage/fdkss.dll',
+                                                                       base=50, size=60, disk_sha256='a'*64))
+        artifact = dict(format=FORMAT, version=2, game=game, build_sha256=profile['sha256'], snapshot=snapshot,
+                        mod='Synthetic', identity=identity, scope='Synthetic direct slots',
+                        scene_identity=dict(kind=SCENE_KINDS[game], value='same', atomic=False),
+                        transfer=dict(mode='direct-slot-pages', page_size=64, sweeps=2, pages=2*page_count(snapshot)))
+        if game not in SKY_PROFILES:
+            artifact.update(version=3, scene_load_sequence=7)
+        return artifact
+
+    def inspect_cli(self, artifact, numbers, *, open_process=True, query=None):
+        import hashlib
+        import io
+        from contextlib import redirect_stdout
+        import inspect_exported_actor_slot as client
+
+        def live(pid, mod, profile, *, operation, require_module, expected_identity):
+            self.assertTrue(require_module)
+            self.assertEqual((pid, mod, profile['id'], expected_identity),
+                             (20, 'Synthetic', artifact['game'], artifact['identity']))
+            result = operation(query or self.query, profile, timeout=20)
+            return dict(result, identity=expected_identity, game=profile['id'], mod=mod)
+
+        source = self.root/'slots.json'
+        source.write_text(json.dumps(artifact), encoding='utf8')
+        output = io.StringIO()
+        args = [str(source)] + [arg for n in numbers for arg in ('--record', str(n))]
+        with patch.object(client, 'live', side_effect=live) as opened, redirect_stdout(output):
+            code = client.main(args)
+        self.assertEqual(opened.call_count, int(open_process))
+        value = json.loads(output.getvalue())
+        if value['status'] != 'rejected':
+            self.assertEqual(value['artifact_sha256'], hashlib.sha256(source.read_bytes()).hexdigest())
+            self.assertFalse(value['atomic'])
+        return code, value
+
+    def slot_runtime(self, artifact):
+        self.query("""
+            reads=0; seq=7; scene='same'; mode='normal'
+            fdk.call=function() return '@SHA@' end
+            fdk.binding_kind=function() if seq then return 'typed' end end
+            fdk.scene_load_snapshot=function() return {sequence=seq} end
+            fdk.scene_identity=function()
+                if scene then return {kind='@KIND@',value=scene,atomic=false} end
+            end
+            fdk.scene_actor_slot_query=function(path,slot,class,name)
+                assert(class=='Actor' and name==string.char(129,255))
+                assert((#path==1 and slot==65) or (#path==2 and path[2].class_name=='Child'))
+                return {copy_properties=function(_,props)
+                    reads=reads+1
+                    if reads==2 then
+                        if mode=='reload' then seq=8 end
+                        if mode=='change' then scene='other' end
+                        if mode=='unavailable' then scene=nil end
+                        if mode=='unsupported' then seq=nil end
+                        if mode=='missing' or mode=='absent' then return {state=mode,atomic=false} end
+                    end
+                    local v={class=class,scene_class=path[#path].class_name}
+                    local x=mode=='signed-zero' and -0.0 or slot
+                    if '@KIND@'=='map_id' then
+                        assert(props[3]=='position_x' and props[5]=='position_z')
+                        v.position_x,v.position_y,v.position_z=x,#path,reads
+                    else
+                        assert(props[3]=='position')
+                        v.position={x,#path,reads}
+                    end
+                    return {state='unique',count=1,atomic=false,values=v}
+                end}
+            end
+        """.replace('@SHA@',artifact['build_sha256']).replace('@KIND@',artifact['scene_identity']['kind']))
+
+    def test_inspect_export_records_preserves_order_for_all_profiles_and_single_result(self):
+        from export_scene_actor_slots import PROFILES as slot_profiles
+        for game in slot_profiles:
+            with self.subTest(game=game):
+                artifact = self.slot_artifact(game)
+                self.slot_runtime(artifact)
+                code, result = self.inspect_cli(artifact, [3, 1, 2])
+                self.assertEqual((code, result['format'], result['version'], result['status']),
+                                 (0, 'fdkss.actor-slot-inspections', 1, 'complete'))
+                self.assertEqual([(r['source_ordinal'], r['scene_index'], r['direct_slot'], r['values']['position'])
+                                  for r in result['records']], [(3,2,2,[2,2,1]), (1,1,65,[65,1,2]), (2,2,1,[1,2,3])])
+                self.assertTrue(all(r['status']=='unique' and r['atomic'] is False for r in result['records']))
+                code, single = self.inspect_cli(artifact, [1])
+                self.assertEqual((code, single['format'], single['version'], single['status'], single['source_ordinal']),
+                                 (0, 'fdkss.actor-slot-inspection', 1, 'unique', 1))
+                self.assertEqual(single['values']['position'], [65,1,4])
+                self.assertNotIn('records',single)
+
+    def test_inspect_preserves_negative_zero_in_single_and_group_output(self):
+        import struct
+        for game in ('sky2', 'ysx'):
+            artifact = self.slot_artifact(game)
+            self.slot_runtime(artifact)
+            self.query("mode='signed-zero'")
+            for numbers in ([1], [2, 1]):
+                with self.subTest(game=game, numbers=numbers):
+                    code, result = self.inspect_cli(artifact, numbers)
+                    self.assertEqual(code, 0)
+                    for row in result.get('records', [result]):
+                        self.assertEqual(struct.pack('<f', row['values']['position'][0]), struct.pack('<f', -0.0))
+
+    def test_inspect_group_discards_values_on_late_scene_or_transport_failure(self):
+        artifact = self.slot_artifact()
+        self.slot_runtime(artifact)
+        for mode, status in [('reload','scene-changed'), ('change','scene-changed'),
+                             ('unavailable','scene-unavailable'), ('unsupported','scene-unavailable')]:
+            with self.subTest(mode=mode):
+                self.query(f"reads=0;seq=7;scene='same';mode='{mode}'")
+                code, value = self.inspect_cli(artifact, [1, 2, 3])
+                self.assertEqual((code, value['status'], value['records']), (1, status, []))
+                self.assertEqual(self.query('return reads'), '2')
+        for mode in ('missing','absent'):
+            self.query(f"reads=0;seq=7;scene='same';mode='{mode}'")
+            code, value = self.inspect_cli(artifact, [1, 2, 3])
+            self.assertEqual((code, value['status']), (1, 'incomplete'))
+            self.assertEqual([r['status'] for r in value['records']], ['unique', mode, 'unique'])
+            self.assertIsNone(value['records'][1]['values'])
+        self.query("reads=0;mode='normal'")
+        for fault in (ValueError('Identity changed'), '["unique",null]', '["unknown",null]'):
+            code, result = self.inspect_cli(artifact, [1, 2, 3], query=unittest.mock.Mock(
+                side_effect=['["unique",{"class_name":"Actor","scene_class":"Root","position":[1,2,3]}]',fault]))
+            self.assertEqual((code, result['status']), (1, 'rejected'))
+            self.assertNotIn('records',result)
+        with patch('inspect_exported_actor_slot.time.monotonic',side_effect=[0,1,2,3,21]):
+            code, result = self.inspect_cli(artifact, [1, 2, 3])
+        self.assertEqual((code,result['status'],self.query('return reads')), (1,'rejected','2'))
+        self.assertNotIn('records',result)
+
+    def test_inspect_group_checks_whole_selection_before_open(self):
+        artifact = self.slot_artifact(count=65)
+        for numbers in ([1, 0], [1, 66], [1, 2, 1], [1, -1], range(1, 66)):
+            code, result = self.inspect_cli(artifact, numbers, open_process=False)
+            self.assertEqual((code,result['status']), (1,'rejected'))
+        self.slot_runtime(artifact)
+        code, value = self.inspect_cli(artifact, range(64, 0, -1))
+        self.assertEqual((code,len(value['records']),self.query('return reads')), (0,64,'64'))
+        artifact['snapshot']['actors'][-1]['direct_slot']=0
+        code, result = self.inspect_cli(artifact, [1, 2], open_process=False)
+        self.assertEqual((code,result['status']), (1,'rejected'))
+
     def query_with_flush(self,source):
         if sys.platform!='win32':
             return self.query(source)

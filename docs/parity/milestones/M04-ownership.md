@@ -517,6 +517,114 @@ requests never applied. The run closed normally on the secondary desktop
 and restored the original profile and display.
 
 The player reached the west edge at X 34.68. Flags `6807`, `6808`,
-`6809`, `6805` and `12065` remained clear. The next test targets
-platform 217 from the high pause of 215, then checks the doors before
-entering the event area. The stock character release remains open.
+`6809`, `6805` and `12065` remained clear.
+
+## Kyoto shifts in direct slot order
+
+A protected RC10 replay followed the end of the training Scene's Actor
+array over three loads of the same dungeon. Two ordinary Game Over
+reloads advanced the observed sequence from 1 to 2 to 3. The Scene and
+manager addresses sampled before and after each reload were unchanged.
+After the first reload, the installed inspector refused four ordinals
+from the first export with `scene-changed` and no copied values.
+
+Within each load, selector `60004` and its sampled Actor address matched
+on both sides of a change in the array. The table uses one-based slots.
+
+| Load | Earlier entries removed | Slot before | Slot after | Later result at 484 |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 1 | 484 | 483 | `unique` for selector `60005` |
+| 2 | 1 | 484 | 483 | `unique` for selector `60005` |
+| 3 | 2 | 484 | 482 | `missing` |
+
+Independent reads checked the array and manager before and after each of
+50 installed inspections. Each of 50 stale sequence controls returned
+`scene-changed` without values. The independent reads supplied the
+selectors. The public inspector returned the matching class, Scene class
+and position, or a missing result. An author following a particular
+character must account for changes in slot order even within one load.
+
+Four overlapping observations followed selector `60000`. They sampled
+four different Actor addresses. During the first reload, one registration
+moved from slot 480 to 476 and then disappeared. During each reload a
+sample still found the selector in the manager after it left the array.
+The next distinct samples, 16.601 and 28.729 ms later, found neither.
+These are sample intervals. No deferred entry was observed and the
+samples cannot establish the time of destruction.
+
+## Kyoto arrival at the R1 door
+
+The installed RC10 inspector and independent position reads agreed at
+platforms 215 and 217, the moving platform above the door and the door
+itself. Each of two protected replays checked 144 positions before the
+crossing and 252 after it. Each also refused five wrong names, three wrong
+classes and five stale sequences. On the last replay the player jumped
+from 215 to 217 and then reached the fixed floor at the door. Each jump
+used 42 accepted frames and released both keys. Five subsequent samples
+and the client view confirmed the landing.
+
+Three intervening runs stopped after a fall, an out-of-range takeoff
+position and a low-health check respectively. They supplied separate
+controls. In one, 96 position copies for a moving character fell between
+the independent readings, including eight pairs with different endpoints.
+In another, 256 copies across four registered characters passed. Nine
+nearby lists omitted selector `60004` while it remained registered.
+
+The last run excluded three expired input requests, two unreadable
+captures and one hanging sample outside the strict height tolerance.
+All five runs closed normally on the separate desktop and restored the
+original profiles and displays. At the door, flags `6807`, `6808`, `6809`,
+`6805` and `12065` were clear. The player had yet to examine the door.
+The stock `EV_01_18_04` release and retained Actor lifetime remain open.
+
+## Inspect several exported slots
+
+The development [inspector](../../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+takes up to 64 different ordinals from one direct-slot export. It checks
+the saved process, module and Scene before and after each read. A late
+Scene failure discards the earlier copies. If an occupant is missing,
+the other rows remain available. Those rows can come from different
+moments.
+
+Each protected field check exported the Scene, selected eight ordinals in
+descending order and compared the installed results with independent
+reads around the command. All 128 positions matched bit for bit. All 16
+altered exports returned `scene-changed` with an empty list. The two Sky
+games used a different Scene identifier. The other six used a different
+observed load sequence.
+
+| Pinned build | Positions before Lua reload | Positions after Lua reload | Protected processes accepted |
+| --- | ---: | ---: | ---: |
+| Kyoto Xanadu | 8 | 8 | 1 |
+| Ys X: Nordics | 8 | 8 | 1 |
+| Ys X: Proud Nordics | 8 | 8 | 1 |
+| Trails through Daybreak | 8 | 8 | 2 |
+| Trails through Daybreak II | 8 | 8 | 2 |
+| Trails beyond the Horizon | 8 | 8 | 2 |
+| Trails in the Sky 1st Chapter | 8 | 8 | 2 |
+| Trails in the Sky 2nd Chapter | 8 | 8 | 2 |
+
+Where two processes are listed, both completed the full lifecycle. Each
+ran the export and inspection in one designated Lua generation. The
+table counts only the corrected client. An earlier build completed seven
+profiles. Two other runs of that build exceeded the 30-second lifecycle
+budget and two Sky 2 attempts failed the stable position comparison.
+A trace showed that the height of one character changed during a read.
+
+Sky 2 used eight fixed LookPoints for the comparison above. An additional
+command in each generation inspected three characters. For all six
+positions the independent reader observed the exact component bits during
+the command. This checks the copied values without requiring a character
+to stay still for the entire command.
+
+A Daybreak I trial with the corrected client missed the final display
+sample deadline. The last sample came 558 ms after exit. The limit
+was 550 ms. The replacement trial passed the same check. The excluded trials
+and the accepted runs closed normally on separate desktops. The runner
+verified the original files and display settings after each exit.
+
+The synthetic Lua host tests cover the 64-row boundary, skipped slots, duplicate
+names, late failures, absent and missing rows, and the original
+single-record output. A separate host test caught a signed-zero conversion
+in the original position decoder. Both output formats now preserve the
+sign bit. These checks leave Actor retention and atomic snapshots open.

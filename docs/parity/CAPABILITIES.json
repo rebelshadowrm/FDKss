@@ -161,6 +161,17 @@
       "limits": "Reads copied class and position fields for the current match. A stored Scene identifier alone cannot distinguish repeated visits. Version 3 rejected a stale observed load sequence on Kyoto. Within one load, two Actors matched the same locator."
     },
     {
+      "id": "P02.grouped-slot-inspection",
+      "operation": "Inspect 2 to 64 distinct export ordinals in request order, discarding all rows on a lost Scene guard",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected copied-save fields on the eight pinned builds, before and after Lua reload, with a matching attached module and Scene",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "evidence": ["../reference/actor-export-query.md", "milestones/M04-ownership.md#inspect-several-exported-slots", "milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order"],
+      "limits": "Sequential current-occupant copies. An observed load sequence is available in version 3 exports. Version 2 checks the stored Scene identifier. A group preserves neither Actor identity nor a single point in time."
+    },
+    {
       "id": "P04.copied-scene-watch-baselines",
       "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
@@ -300,7 +311,7 @@
         "kyoto",
         "horizon"
       ],
-      "states": "Pinned protected fields and verified Nordics startup completion sequence",
+      "states": "Pinned protected fields, a verified Nordics startup completion and Kyoto Game Over reloads in the same dungeon",
       "status": "partial",
       "validation": [
         "synthetic-verified",
@@ -311,9 +322,10 @@
       "evidence": [
         "../reference/actor-export-query.md",
         "milestones/M02-copied-discovery.md",
+        "milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order",
         "RELEASES.md"
       ],
-      "limits": "A same-path sequence change passed the Lua host regression. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Real same-path repeat coverage and Actor lifetime remain open.",
+      "limits": "Kyoto rejected four ordinals from the previous load of the same path. Live Nordics checks used an earlier sequence from the same attachment as a negative control. Same-path reloads on the other builds and Actor lifetime remain open.",
       "present_in": "v0.8.0-rc.5"
     },
     {
