@@ -179,8 +179,8 @@
       "states": "Protected copied-save fields on the eight pinned builds, before and after Lua reload. One record or up to 64 distinct source ordinals from a single available export.",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.13",
+      "release": "published",
+      "present_in": "v0.8.0-rc.13",
       "evidence": ["../reference/actor-export-query.md#check-the-owning-scenes-slot-count", "milestones/M04-ownership.md#check-direct-slot-counts"],
       "limits": "Optional per-record observations. Equal counts cannot detect every replacement, reordering or change between reads. The result does not establish Actor identity or lifetime."
     },

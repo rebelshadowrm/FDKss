@@ -894,3 +894,25 @@ Independent reads matched all six returned positions. The fourth
 dialogue entry matched message key 300 in `EV_01_09_00`. Flag `12065`
 remained clear. The two lifecycle checks and restoration passed. The
 target `EV_01_18_04` character release remains open.
+
+#### RC13 package checks
+
+We repeated the count checks with the [RC13 package](../RELEASES.md#published-v080-rc13)
+on copied saves for all eight pinned builds. Each profile
+checked eight positions before Lua reload and eight after it. In the 13
+accepted sessions, all 128 positions matched independent reads.
+
+Each phase also tested an export with one extra skipped slot in the root
+Scene. All 16 groups returned `slot-count-changed` with no rows. In eight
+groups, the first mismatch came after one or more matches in other Scenes.
+The inspector discarded all 22 earlier matches across those groups.
+
+The first Sky 2 run before reload took 32.27 seconds against a 30-second
+observation limit. We excluded that run and verified process exit and
+restoration before retrying. A fresh process passed in 22.42 seconds
+with the same package and limit. All 14 sessions closed and restored the
+original profiles, display settings and hooks. Daybreak and Horizon
+changed only their isolated save copies.
+
+These checks cover sampled counts. They leave Actor identity, lifetime
+and the pending Kyoto character release open.
