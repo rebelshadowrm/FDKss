@@ -1,6 +1,7 @@
 """Exercise the Windows Lua and native authoring workflow from an install."""
 
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -83,9 +84,20 @@ def check_failed_reload(host, mods, output):
         raise RuntimeError(f"Failed replacement did not preserve both installed mods: {run.stderr.strip()}")
 
 
+def check_installed_evidence(stage):
+    ledger = stage / "docs" / "parity" / "CAPABILITIES.json"
+    operations = json.loads(ledger.read_text(encoding="utf-8"))["operations"]
+    for operation in operations:
+        for reference in operation["evidence"]:
+            target = (ledger.parent / reference.partition("#")[0]).resolve()
+            if not target.is_relative_to(stage) or not target.is_file():
+                raise ValueError(f"Missing installed evidence for {operation['id']}: {reference}")
+
+
 def check_authoring(stage, output, cmake):
     if output.is_relative_to(stage):
         raise ValueError("Smoke output must be outside the installed package")
+    check_installed_evidence(stage)
     output.mkdir(parents=True)
     example = output / "NativeClock"
     build = output / "native-build"

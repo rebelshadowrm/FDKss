@@ -120,5 +120,10 @@ the path is the same. If the observer becomes unavailable, inspection returns
 
 Version 2 uses the stored Scene identifier as its guard. Version 1 artifacts
 remain readable for summaries and offline filtering. The sequence covers only
-completions observed by the pinned loader. An Actor can still be replaced
-between loads and reuse a matching slot.
+completions observed by the pinned loader.
+
+Treat `unique` as a match for the **current occupant**. In a
+[Kyoto replay](../parity/milestones/M04-ownership.md#kyoto-slot-reuse-within-one-load),
+two different Actors matched the same path, slot, class and stored name
+during one load. Each inspection copied the current position. A matching
+sequence cannot establish that two samples describe the same Actor.

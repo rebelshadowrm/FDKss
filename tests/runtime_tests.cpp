@@ -4480,6 +4480,7 @@ void test_scene_actor_metadata_copy() {
     pose_tick();pose_tick();
     require(run("return #pose_samples,table.unpack(pose_samples[1],1,3)")=="1\tpresent\ttrue\tnil",
             "copied slot observer initial sample or cadence");
+    run("saved_slot=slot_query:copy_properties({'position'})");
     const float new_slot_y=2.5f;
     std::memcpy(state.bytes.data()+216,&new_slot_y,4);
     pose_tick();
@@ -4502,6 +4503,14 @@ void test_scene_actor_metadata_copy() {
     require(run("local p={{class_name='S',ordinal=1},{class_name='S',ordinal=1}};"
                 "return fdk.scene_actor_slot_query(p,1,'.?AVFixture@fdk@@',''):copy_properties({'class'}).state")==
             "unique","unnamed Actor can be selected by direct slot");
+    require(run("local r=slot_query:copy_properties({'position'});return r.state,r.values")=="missing\tnil",
+            "the original slot query returned stale values after losing its match");
+    state.bytes=first;
+    std::memcpy(state.bytes.data()+216,&new_slot_y,4);
+    require(run(R"lua(
+        local current=slot_query:copy_properties({'position'})
+        return current.state,current.atomic,current.values.position[2],saved_slot.values.position[2]
+    )lua")=="unique\tfalse\t2.5\t1.5","a matching slot must be reread without changing the earlier copy");
     selected_health.mode=3;selected_health.scenes=state.scenes;selected_health.nodes=state.nodes;
     selected_health.fields=state.fields;selected_health.mask=state.mask;
     selected_health.indices=state.indices;selected_health.bytes=first;

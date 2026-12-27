@@ -266,6 +266,44 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Observed Scene load changed'):
             capture_slots(self.query,self.profile)
 
+    def test_same_load_inspection_copies_the_current_matching_occupant(self):
+        from inspect_exported_actor_slot import inspect
+
+        scene = dict(kind='path',value='scene/same.json',atomic=False)
+        path = [dict(class_name='Root',ordinal=1)]
+        locator = dict(direct_slot=1,class_name='Actor',name_hex='81ff')
+        self.query('''
+            reads=0
+            fdk.binding_kind=function(name) if name=='engine.scene_load' then return 'typed' end end
+            fdk.scene_load_snapshot=function() return {sequence=2} end
+            fdk.scene_identity=function() return {kind='path',value='scene/same.json',atomic=false} end
+            fdk.scene_actor_slot_query=function(path,slot,class,name)
+                assert(path[1].class_name=='Root' and slot==1 and class=='Actor' and name==string.char(129,255))
+                return {copy_properties=function()
+                    reads=reads+1
+                    if not occupant then return {state='missing',count=0,atomic=false} end
+                    return {state='unique',count=1,atomic=false,values=occupant}
+                end}
+            end
+        ''')
+
+        def run(sequence):
+            return inspect(self.query,self.profile,timeout=1,scene=scene,path=path,
+                           locator=locator,scene_load_sequence=sequence)
+
+        stale = dict(status='scene-changed',values=None,atomic=False)
+        self.assertEqual(run(1),stale)
+        self.assertEqual(run(2),dict(status='missing',values=None,atomic=False))
+        self.query("occupant={class='Actor',scene_class='Root',position={1,2,3}}")
+        first = run(2)
+        self.query("occupant={class='Actor',scene_class='Root',position={4,5,6}}")
+        self.assertEqual(run(1),stale)
+        second = run(2)
+        self.assertEqual(self.query('return reads'),'3')
+        for result,xyz in ((first,[1,2,3]),(second,[4,5,6])):
+            self.assertEqual(result,dict(status='unique',atomic=False,
+                values=dict(class_name='Actor',scene_class='Root',position=xyz)))
+
     def query_with_flush(self,source):
         if sys.platform!='win32':
             return self.query(source)
