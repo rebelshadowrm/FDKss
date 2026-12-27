@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.13).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.14).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -14,6 +14,11 @@ to check the owning Scene's direct slot count around each read.
 A failed check discards the whole group. The copies can describe
 different moments, and a slot can change occupants without changing
 the count.
+
+Lua mods can also pass a page's `slot_count` to a
+[Scene slot pose watch](docs/reference/scene-actor-spatial.md#check-the-owning-scene-during-a-watch).
+The watch skips mismatches and starts a new comparison when the
+expected count returns.
 
 On the six copied Scene adapters, [Scene and Actor watchers](docs/reference/scene-loads.md#scene-observer-baselines)
 start a fresh comparison after an observed load, even when the path stays
