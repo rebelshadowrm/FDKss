@@ -207,10 +207,12 @@ post-attachment Edith loads compared `scene/c0000.json` against independently
 copied native `c0000`, exercised the Lua journal across reload, and verified full
 loader/frame restoration, isolated saves and normal exits in two fresh processes.
 
-The copied fixture's `-latest` path loads Edith before attachment. It therefore
-does not provide this scene-observation test; nil can be legitimate until a new
-load occurs. Normal Continue/confirmation UI supplied the natural accepted
-trigger. Private preparation records support repeating that route; see
+On the earlier `-latest` runs, attachment after field readiness missed the
+Edith load. The snapshot can stay nil until another completion. The protected
+history command attaches before field readiness and observed the first
+Edith completion on the same resume path. The earlier journal checks used
+the normal Continue and confirmation inputs. Private preparation records
+support repeating that route. See
 [game tests](game-tests.md#repeatable-local-matrices). Version2 independently
 checks title phases before both inputs; version1 retains an explicit calibrated
 wait assumption. Neither supplies a native save-load API.

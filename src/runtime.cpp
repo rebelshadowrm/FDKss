@@ -2678,9 +2678,10 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     assert(result.state~='unavailable','selected Actor properties are unavailable for this Scene slot')
                     return result
                 end
-                local function observe(_,names,seconds,callback,on_interruption,resume_on_read_failure,...)
-                    assert(select('#',...)==0 and type(callback)=='function' and
+                local function observe(_,names,seconds,callback,on_interruption,...)
+                    assert(select('#',...)<=(guarded and 0 or 1) and type(callback)=='function' and
                            (on_interruption==nil or type(on_interruption)=='function'),'expected a property observer')
+                    local resume_on_read_failure=...
                     assert(resume_on_read_failure==nil or resume_on_read_failure==false or
                            (resume_on_read_failure==true and on_interruption),
                            'resuming failed reads requires an interruption callback and a boolean option')

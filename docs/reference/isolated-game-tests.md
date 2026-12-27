@@ -352,7 +352,13 @@ For those stored names, the loader must still report the full path
 Lua subscriber delivered each retained completion once, that cancellation
 stopped delivery and that both original hook bodies were restored before
 the owned process exited.
+Daybreak and Horizon require a version 2 history receipt with callback
+evidence. The report reader still accepts older version 1 snapshots for
+the two Nordics games. Only the read-only readiness query retries a
+temporary console timeout or busy pipe within the startup window.
 
+If the field audio sampler fails, the runner saves the partial observation,
+reports the cause and proceeds to cleanup.
 The saved report checks the staged binary hashes, copied-value comparison and
 linked restoration evidence. Keep the entire output directory for replay.
 The Sky trial uses each pinned build's own saved-field contract.

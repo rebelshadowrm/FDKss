@@ -174,6 +174,13 @@ def prepare_storage(game, base, source, output):
     return isolation, device, mode
 
 
+def record_field_audio(write, packet):
+    """Retain partial samples and stop the trial before any further native checks."""
+    write('audio',packet)
+    if packet['status']!='recorded':
+        raise RuntimeError('Field audio observation failed: '+packet['error']['message'])
+
+
 def observe(job, profile, renderer, contract, window_class, write, report, guard, *, audio=None, startup_audio=None, identity=None, journal_log=None):
     capture_field = scene_field.capture_from if profile['id'] in scene_field.FIELDS else sky_field.capture_from
     journal_phase = journal_log is not None
@@ -253,7 +260,7 @@ def observe(job, profile, renderer, contract, window_class, write, report, guard
                 measured = usage.result()
                 write('resources', measured)
                 if audio_capture is not None:
-                    write('audio', audio_capture.result())
+                    record_field_audio(write,audio_capture.result())
                 if gpu_capture is not None:
                     gpu_capture.result()
             finally:

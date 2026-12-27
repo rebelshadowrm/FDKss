@@ -2693,6 +2693,12 @@ void test_property_snapshot() {
     kind="actor";
     run(R"lua(
         query_seen,query_gaps={},0
+        local function unused() end
+        local function subscribe(extra)
+            return sky_slot:observe_properties({'position'},.02,unused,unused,extra)
+        end
+        assert(not pcall(subscribe,true) and not pcall(subscribe,false) and not pcall(subscribe,nil),
+               'guarded slot observers must retain their original arity')
         query_timer=sky_slot:observe_properties({'position'},.02,function(now,previous,initial)
             assert(now.scene_kind=='map_id' and now.atomic==false and now.count==1 and now.values.token==nil)
             query_seen[#query_seen+1]={initial,previous and previous.values.position[1]}

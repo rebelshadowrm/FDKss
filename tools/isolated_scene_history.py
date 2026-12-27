@@ -5,7 +5,7 @@ import time
 from isolated_actor_details import check_restoration
 from isolated_copy_search import (MOD, PROBE_CODE, candidate_module, checked_binary, command,
                                   prepare_native_stage, wait_for_owner_updates, write_json)
-from isolated_scene_field import FIELDS
+from isolated_scene_field import FIELDS, NORDICS
 from live_actor_query_report import digest as valid_digest, fields, load, require
 from passive_game_report import equal, regular
 from run_sky2_integration import digest
@@ -144,9 +144,18 @@ def check_delivery(receipt, history):
 def wait_for_completion(expected_path, query, guard):
     """A stored field name can be visible while its loader is still running."""
     until = time.monotonic()+10
-    while time.monotonic()<until:
+    while True:
         guard()
-        completed_path = query()
+        timeout_ms = min(1000,int((until-time.monotonic())*1000))
+        if timeout_ms<=0:
+            break
+        try:
+            completed_path = query(timeout_ms)
+        except OSError as error:
+            # Retry only this read-only snapshot on a timeout or busy console pipe.
+            if not isinstance(error,TimeoutError) and getattr(error,'winerror',None) not in (121,231):
+                raise
+            completed_path = None
         remaining = until-time.monotonic()
         if remaining<=0:
             break
@@ -194,7 +203,7 @@ def probe(job, profile, identity, contract, output, inputs, guard, observe):
         require(result['stage_module'] is not None, 'Early candidate stage did not load')
         observe(dict(identity,modules=[result['stage_module']]))
         require(loaded()==result['stage_module'], 'Candidate changed during protected startup')
-        wait_for_completion(FIELDS[profile['id']][2],lambda: execute(job.pid,MOD,READY_QUERY,1000),guard)
+        wait_for_completion(FIELDS[profile['id']][2],lambda ms: execute(job.pid,MOD,READY_QUERY,ms),guard)
         wait_for_owner_updates(job.pid,guard,result['updates'])
         require(loaded()==result['stage_module'], 'Candidate changed before Scene history read')
         first = scene_loads.capture(job.pid,profile)
@@ -256,6 +265,8 @@ def audit(folder, expected_sha, profile, identity, stage_sha, contract, native_w
     require(sha==expected_sha and row['format']==FORMAT and type(row['version']) is int and row['version'] in (1,2) and
             row['status']=='passed' and row['game']==profile['id'] and equal(row['identity'],identity),
             'Linked Scene history receipt differs')
+    require(row['version']==2 or profile['id'] in NORDICS,
+            'Scene history for this profile requires callback evidence')
     module = row['stage_module']
     require(valid_digest(stage_sha) and row['stage']==module['disk_sha256']==stage_sha and
             module['name'].lower()=='fdkss.dll' and PureWindowsPath(module['path']).name.lower()=='fdkss.dll' and

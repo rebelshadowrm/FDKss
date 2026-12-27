@@ -685,6 +685,19 @@ class IsolatedGameReportTests(unittest.TestCase):
         with self.assertRaises(AuditError):
             decode(response+'\t')
 
+    def test_named_scene_history_rejects_receipts_without_callback_evidence(self):
+        from isolated_scene_history import FORMAT, audit
+        from live_actor_query_report import AuditError
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for game in ('daybreak1','daybreak2','horizon'):
+                with self.subTest(game=game):
+                    row = dict(format=FORMAT,version=1,status='passed',game=game,identity={})
+                    sha = write(folder/'scene-history.json',row)
+                    with self.assertRaisesRegex(AuditError,'callback evidence'):
+                        audit(folder,sha,dict(id=game),{},'a'*64,dict(game=game),(1,2),(3,4))
+
     def test_early_field_visibility_waits_for_the_expected_successful_load(self):
         from isolated_scene_history import wait_for_completion
 
@@ -696,10 +709,33 @@ class IsolatedGameReportTests(unittest.TestCase):
         self.assertEqual((guard.call_count,query.call_count,sleep.call_count),(4,4,3))
         with (patch('isolated_scene_history.time.monotonic',side_effect=[0,1,11]),
               self.assertRaisesRegex(TimeoutError,'did not complete')):
-            wait_for_completion(path,lambda:path,guard)
+            wait_for_completion(path,lambda _:path,guard)
         query.reset_mock()
         with self.assertRaisesRegex(RuntimeError,'stopped'):
             wait_for_completion(path,query,Mock(side_effect=RuntimeError('stopped')))
+        query.assert_not_called()
+
+    def test_startup_readiness_retries_only_transient_read_timeouts_within_budget(self):
+        from isolated_scene_history import wait_for_completion
+
+        path = 'scene/c0000.json'
+        busy = OSError('busy')
+        busy.winerror = 231
+        query = Mock(side_effect=[TimeoutError('read timed out'),busy,path])
+        guard = Mock()
+        with (patch('isolated_scene_history.time.sleep'),
+              patch('isolated_scene_history.time.monotonic',side_effect=[0,0,1,2,9,9.75,9.8])):
+            wait_for_completion(path,query,guard)
+        self.assertEqual(query.call_args_list,[call(1000),call(1000),call(250)])
+        self.assertEqual(guard.call_count,3)
+        for error in (RuntimeError('invalid sample'),OSError('lost connection')):
+            query = Mock(side_effect=error)
+            with self.assertRaisesRegex(type(error),str(error)):
+                wait_for_completion(path,query,guard)
+            query.assert_called_once()
+        query = Mock()
+        with self.assertRaisesRegex(TimeoutError,'trial expired'):
+            wait_for_completion(path,query,Mock(side_effect=TimeoutError('trial expired')))
         query.assert_not_called()
 
     def test_named_scene_history_requires_both_exact_loader_path_and_independent_name(self):
@@ -1020,6 +1056,20 @@ class IsolatedGameReportTests(unittest.TestCase):
             receipt['artifacts']['native-copy-search'] = write(link,packet)
             with self.assertRaisesRegex(ValueError,'Authored result discard'):
                 verify_success(receipt,folder)
+
+    def test_failed_field_audio_preserves_partial_samples_and_reports_the_deadline(self):
+        from run_isolated_game_test import record_field_audio
+
+        packet = dict(status='failed',samples=[{}]*4,
+                      error=dict(type='TimeoutError',message='owned audio series exceeded its deadline'))
+        save = Mock()
+        with self.assertRaisesRegex(RuntimeError,'owned audio series exceeded its deadline'):
+            record_field_audio(save,packet)
+        save.assert_called_once_with('audio',packet)
+        self.assertEqual(len(packet['samples']),4)
+        complete = dict(status='recorded',samples=[{}]*5)
+        record_field_audio(save,complete)
+        save.assert_called_with('audio',complete)
 
     def test_audio_replay_requires_created_identity_bounds_and_tool_hash(self):
         with tempfile.TemporaryDirectory() as directory:
