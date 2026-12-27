@@ -826,3 +826,71 @@ query. Both lifecycle traces passed. The copied saves were unchanged,
 and normal exit restored the original profile, display and hooks.
 Neither generation showed selector 1 or a queued release. The stock
 `EV_01_18_04` release and Actor lifetime remain open.
+
+### Kyoto lower passage
+
+Two protected RC10 processes continued from the cleared door. Escape
+closed the menu. Four short walks west led to a drop onto the crystal
+ledge at X 12.8, Y −18. The first run stopped when another westward
+walk left the position unchanged. In the second run, two walks east
+reached the floor at Y −24. The player then walked west through the
+passage. The last input ended after 20 frames as the event state changed.
+
+The Scene stayed at `scene/d0200.json`, load sequence 1. The root Scene's
+direct slot count changed while the stored locators at 468 and 469
+continued to describe Actors named `chara` in both exports.
+
+| Observation | Root slots | Selectors 60000 and 60001 | Exported locators |
+| --- | ---: | --- | ---: |
+| Before the walk | 481 | Slots 468 and 469 | 4,292 |
+| At the passage | 479 | Neither observed | No export |
+| After mod reload | 480 | Neither observed | 4,291 |
+
+The final export matched the initial list with root slot 481 omitted.
+That comparison describes the copied records. It cannot determine which
+Actor left the list or whether the game destroyed an object.
+
+Both processes confirmed every input release, restored the original
+profile, display and hooks, and left the copied saves unchanged.
+Flag `12065` stayed clear in the samples. Neither selector 1 nor a
+deferred entry appeared. An active event alone cannot identify the
+script or establish the character release.
+
+### Check direct slot counts
+
+The installed [slot inspector](../../reference/actor-export-query.md#check-the-owning-scenes-slot-count)
+can compare the count at each selected Scene path with the count from
+the export. The check runs on both sides of the property copy in the
+same Lua request. If the count changes, a single selection returns
+null values and a group loses all rows.
+
+Thirteen protected processes exercised the local Windows install
+on all eight pinned builds. Each profile checked eight fixed positions
+before and eight after Lua reload. All 128 positions matched independent
+reads. Each test also supplied a valid copy of the export with one
+additional skipped slot in the root Scene. All 16 groups returned
+`slot-count-changed` with no rows. In eight groups the altered root
+followed records from other Scenes.
+
+Every process exited normally and restored the original profile, display
+and hooks. Daybreak and Horizon wrote to their isolated save copies.
+The tests cover the sampled counts on the selected paths. A replacement
+can leave the count unchanged.
+
+A separate Kyoto check used this installed command with the protected
+RC10 runtime during the lower passage. Slots 468 and 469 initially held
+selectors `60000` and `60001`. After crossing, both addresses changed
+and the selectors were `50100` and `50101`. The Scene path, observed
+load sequence, class and stored name stayed the same.
+
+| Export | Observed root count | Count check | Result |
+| --- | ---: | --- | --- |
+| Original, 481 slots | 481 | On | Two matches |
+| Original, 481 slots | 480 | On | No rows before or after mod reload |
+| Original, 481 slots | 480 | Off | Two current occupants |
+| Fresh, 480 slots | 480 | On | Same two current occupants |
+
+Independent reads matched all six returned positions. The fourth
+dialogue entry matched message key 300 in `EV_01_09_00`. Flag `12065`
+remained clear. The two lifecycle checks and restoration passed. The
+target `EV_01_18_04` character release remains open.

@@ -729,6 +729,12 @@ its path, slot, class, and name still matched. The inspection checks the
 stored Scene identifier, which can repeat across visits.
 [Direct-slot export and inspection](actor-export-query.md#export-and-filter-direct-actor-slots)
 
+The [optional slot count check](actor-export-query.md#check-the-owning-scenes-slot-count)
+passed in the local Windows install on all eight pinned builds before
+and after Lua reload. It checks the owning Scene of each selected record.
+A detected mismatch discards the selection. A matching count still allows
+a different Actor to occupy the same slot.
+
 The Actor radius query found two Horizon terrain locators at radius zero and one when scoped to the child Scene. A 25-unit Nordics query matched four map objects in independent distance order. Fixtures cover the inclusive boundary, derived classes, stale paths and stable ordering at equal distance. Six non-Sky SDKs declare the query.
 
 The full and OfflinePeerTools packages produced the same Sky2 encounter placement report from copied `mp2000` resources. It links 221 monster settings against 124 authored areas. Three selected positions matched exact float32 words through the current Sky2 Actor API and independent reads. The live roster remained empty throughout the comparison.
