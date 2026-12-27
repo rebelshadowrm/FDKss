@@ -276,3 +276,35 @@ Its SHA-256 is `2731cee5ede34d692306caaa1acab9e0578e9fae94ecfaed771ab462b3d64a51
 The `package.json` SHA-256 is `0cca2dec51114a0fa1cf618f8dd5eef60c4487a24b4793118a2a16eab7c02ab7`.
 The protected matrix SHA-256 is `326fbd74ab843d555b1fac0694b5ebb179473eca6d89380b9a22d76026f3f411`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.13
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.13)
+is GitHub release `499734195`. Its annotated tag resolves to
+`6c0086e72805508481fe1585b849f173e6b09f0d`.
+
+The [slot inspector](../reference/actor-export-query.md#check-the-owning-scenes-slot-count)
+now accepts `--check-slot-count`. It checks each selected Scene's direct
+slot count against the saved export before and after the property copy.
+A mismatch returns `slot-count-changed` and exit code 1. A single record
+has null values. A group returns no rows, even when earlier records
+matched. Without the option, the inspector keeps its existing behavior.
+Equal counts can hide a replacement or a change in order.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52131585582)
+passed all 209 public CTest groups. The same commit passed all 209 groups
+locally with 144 private inputs enabled. The ZIP contains the 25 public
+fixture files from Git. The extracted package passed 40 focused tests
+and the Lua and native mod authoring checks.
+
+The [packaged checks](milestones/M04-ownership.md#rc13-package-checks)
+covered all eight pinned builds before and after Lua reload. In 13 accepted
+sessions, all 128 positions matched independent reads and all 16 groups
+with altered counts returned no rows. One additional Sky 2 run exceeded
+the time limit. A fresh run passed with the same limit.
+
+`FDKss-windows-x64-6c0086e728055084.zip` contains 964 files in 3,247,644 bytes.
+Its SHA-256 is `7bc9523fc202e0a13ab1f3d740fd151758b1adff7864a08b149bb463d58c0153`.
+The `package.json` SHA-256 is `26c53a88f6f0307fc888092872522764831baa61e67ef2ac4cdd0f5df6d2e26e`.
+The protected matrix SHA-256 is `0b1d2bbeabb3ea96278b517bed3d61a508f1a49221870aff26f48f43a7eaa880`.
+Both public downloads matched the tested files byte for byte.

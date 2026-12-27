@@ -12,7 +12,7 @@ December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc12) is `v0.8.0-rc.12`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc13) is `v0.8.0-rc.13`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -364,8 +364,14 @@ active and flag `12065` remained clear at the last check.
 The [optional count check](milestones/M04-ownership.md#check-direct-slot-counts)
 passed on the local Windows install for all eight pinned builds. A fresh
 Kyoto passage confirmed the change of occupants and matched the fourth
-dialogue entry of `EV_01_09_00`. RC13 is the planned candidate. Verify
-the integrated package and repeat the installed checks before publication.
+dialogue entry of `EV_01_09_00`.
+
+[PR #56](https://github.com/rebelshadowrm/FDKss/pull/56) merged the check
+at `6c0086e72805508481fe1585b849f173e6b09f0d`.
+[RC13](RELEASES.md#published-v080-rc13) shipped that commit. The packaged
+inspector matched 128 independent readings across all eight builds and
+returned no rows for all 16 groups with a changed count. An unchanged
+count can still hide a different occupant.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
