@@ -12,7 +12,7 @@ December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc13) is `v0.8.0-rc.13`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc14) is `v0.8.0-rc.14`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -380,12 +380,17 @@ on RC10 reached the barrier tutorial, observed flag `12065` and dismissed
 the panel. The same 479 ordered slots appeared on both sides of a
 480-slot observation. The stock save stayed unchanged.
 
-The [slot pose count check](milestones/M04-ownership.md#watch-an-actors-slot-count)
-passed on a local Windows install across all eight builds. On 26 sampled
-paths the watches matched all 182 transform components and withheld
-every stale-count sample. During the Kyoto passage, two watches expecting
-479 slots restarted after the count rose to 480 and returned to 479.
-The planned `v0.8.0-rc.14` still needs exact-commit package checks.
+[PR #58](https://github.com/rebelshadowrm/FDKss/pull/58) added the
+[slot pose count check](milestones/M04-ownership.md#watch-an-actors-slot-count)
+at `0d616f436d30bb25d1945aa96b0602ee015a400f`. On the development build, two
+Kyoto watches expecting 479 slots restarted when the count rose to 480
+and returned to 479.
+
+The [RC14 package checks](milestones/M04-ownership.md#rc14-package-checks)
+passed on all eight pinned builds. Across 26 samples before and after
+Lua reload, the watches matched all 182 transform components and withheld
+every stale-count sample. All 130 watches stayed quiet after cancellation.
+Each game exited normally and the original profile was restored.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
