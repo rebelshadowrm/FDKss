@@ -200,15 +200,20 @@ the number of matching stored references. Only a unique result carries
 values. The two class filters compare exact decorated names. Multiple
 same-class sibling Scenes can still produce an ambiguous match.
 
-Use `query:observe_properties(names, seconds, callback, on_interruption)` to
+Use `query:observe_properties(names, seconds, callback, on_interruption, resume_on_read_failure)` to
 sample the same selection on the owner thread. The callback receives the
 current copy, the previous copy and an initial flag. It runs on the first
 stable sample and when a selected value, match count or selection state
 changes. A new Scene identifier or [observed load](scene-loads.md#scene-observer-baselines)
 starts a fresh baseline. If either changes during a read, the optional
-interruption handler runs once until sampling stabilizes. A reader error
-with a stable load sequence stops the timer and enters the mod log.
-Callback values are owned copies. Polling can miss changes between samples.
+interruption handler runs once until sampling stabilizes. By default, a
+reader error with a stable load sequence stops the copied query timer
+and enters the mod log. To recover from failed copies during startup,
+pass a handler and set the fifth argument to `true`. The handler takes no
+arguments. The next stable copy has `initial=true` and `previous=nil`.
+Callback errors still stop the timer. Sky keeps its guarded recovery
+behavior. Callback values are owned copies. Polling can miss changes
+between samples.
 
 ```lua
 local token = door:observe_properties({"position", "update_flags"}, 0.1, function(current)

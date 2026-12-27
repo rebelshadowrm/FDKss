@@ -14,9 +14,12 @@ group limits and the conditions for writes are unchanged.
 On those six copied builds, [Scene and Actor observers](scene-loads.md#scene-observer-baselines)
 start a fresh comparison after a recorded loader completion. Class counts,
 stored-name counts and named transforms accept an optional interruption
-callback for recovery after failed reads. Both Nordics builds have
+callback for recovery after failed reads. Property queries offer the same
+recovery with a handler and a final `true`. All six builds have
 [protected startup evidence](../parity/milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions).
-Same-identifier loads and changes within a read were tested with fixtures.
+On the Daybreak builds, Horizon and Kyoto, an unchanged stored identifier
+spanned the first field completion. Fixtures cover consecutive loads of
+one path and a forced completion during a read.
 Neither Sky build supplies this loader sequence.
 
 The shared [game-test orchestrator](game-tests.md) has fresh-process acceptance

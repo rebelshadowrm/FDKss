@@ -383,8 +383,8 @@ def verify_success(value, folder):
             value['window_state']=='unminimized' and not any((methods,authored,class_observer,
                 character_pose,character_health,scene_history,resource_startup,time_scale,placement,resource_edit))),
             'Invalid protected field core lifecycle selection')
-    require(not cfg.get('external_only') or not native or core_lifecycle or class_observer or character_pose or character_health,
-            'Protected field native receipt requires an explicit class observer or controlled-health selection')
+    require(not cfg.get('external_only') or not native or core_lifecycle or class_observer or character_pose or
+            character_health or scene_history, 'Protected field native receipt requires an explicit supported operation')
     require(not paired or (not methods and not authored and (not native or value['window_state']=='unminimized')),
             'Protected scene trial requires a supported native selection')
     require(not methods or (native and value['native_actor_methods'] is True), 'Actor method check requires a native phase')

@@ -4433,6 +4433,28 @@ void test_scene_actor_metadata_copy() {
             "same-name loads, gaps or absent roots crossed Scene observer baselines");
     load={};state.mode=3;scene.label="fixture";
     run(R"lua(
+        property_log={}
+        local function receive(current,previous,initial)
+            assert(current.state=='unique' and previous==nil and initial)
+            property_log[#property_log+1]='copy'
+        end
+        local function gap(...)
+            assert(select('#',...)==0)
+            property_log[#property_log+1]='gap'
+        end
+        local fields={'position'}
+        retry_query=slot_query:observe_properties(fields,.01,receive,gap,true)
+        legacy_query=slot_query:observe_properties(fields,.01,function() end,gap)
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,nil,true))
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,gap,'yes'))
+        assert(not pcall(slot_query.observe_properties,slot_query,fields,.01,receive,gap,true,1))
+    )lua");
+    sample_load();sample_load();
+    state.bytes.clear();sample_load();sample_load();
+    state.bytes=first;sample_load();sample_load();
+    require(run("return table.concat(property_log,','),fdk.cancel_timer(retry_query),fdk.cancel_timer(legacy_query)")==
+            "copy,gap,copy\ttrue\tfalse","query recovery must be explicit and restart the comparison once");
+    run(R"lua(
         local p={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
         local kind,name='.?AVFixture@fdk@@',string.char(129,255)
         pose_samples,pose_gaps={},{}
@@ -4901,7 +4923,13 @@ void test_scene_actor_metadata_copy() {
     load.drifting=true;tick();tick();load.drifting=false;tick();
     require(run("return #events,events[7][5],events[7][4],events[8][5],events[8][4]")==
             "8\ttrue\tnil\ttrue\tnil","named transform reused a baseline across loads");
-    load={};
+    scene.drifting=true;tick();tick();scene.drifting=false;tick();tick();
+    require(run("return #events,events[9][5],events[9][4]")=="9\ttrue\tnil",
+            "named transform kept a stale baseline after Scene drift without a handler");
+    state.mode=1;tick();tick();++load.sequence;tick();tick();
+    require(run("return #events,events[10][5],events[11][1],events[11][2],events[11][5]")==
+            "11\tfalse\tabsent\tabsent\ttrue","unchanged absent transform missed a new load");
+    load={};state.mode=0;
     require(run("return fdk.cancel_timer(token),fdk.cancel_timer(token)")=="true\tfalse","transform timer cancellation");
     run(R"lua(
         recovered={}
@@ -6021,14 +6049,15 @@ void test_scene_inventory_copy() {
     )lua");
     tick();tick();load.sequence=1;tick();tick();
     load.drifting=true;tick();tick();load.drifting=false;tick();
+    scene.transition=true;tick();tick();scene.transition=false;tick();tick();
     require(run("return count_loads.classes,count_loads.names,fdk.cancel_timer(class_token),fdk.cancel_timer(name_token)")==
-            "3\t3\ttrue\ttrue","Actor counts compared across same-identifier loads");
+            "4\t4\ttrue\ttrue","Actor counts compared across a load or identifier drift without a handler");
 
     run("class_token=fdk.observe_scene_actor_class(class,.01,function() count_loads.classes=count_loads.classes+1 end)");
     state.mode=3;load.drifting=true;tick();
     state.mode=0;load.drifting=false;tick();
     state.mode=3;tick();
-    require(run("return count_loads.classes,fdk.cancel_timer(class_token)")=="4\tfalse",
+    require(run("return count_loads.classes,fdk.cancel_timer(class_token)")=="5\tfalse",
             "a load transition must suppress a failed copy, a stable reader error must stop the timer");
 
     state.mode=0;names.matches=1;
@@ -6052,8 +6081,9 @@ void test_scene_inventory_copy() {
     scene.transition=true;tick();tick();scene.transition=false;tick();
     load.drifting=true;tick();tick();load.drifting=false;
     state.mode=1;names.absent=true;tick();tick();
+    ++load.sequence;tick();tick();
     require(run(R"lua(
-        local expected='copy,read_failed,copy,scene_changed,copy,scene_changed,absent'
+        local expected='copy,read_failed,copy,scene_changed,copy,scene_changed,absent,absent'
         assert(table.concat(class_log,',')==expected and table.concat(name_log,',')==expected)
         return fdk.cancel_timer(class_token),fdk.cancel_timer(name_token)
     )lua")=="true\ttrue","class and name count interruption recovery");

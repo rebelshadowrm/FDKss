@@ -125,7 +125,7 @@ function fdk.observe_scene_actor_transform(slot, name, seconds, callback, class_
 ---@field containing_scenes fun(self:FDKSceneActorQuery):{state:string,count:integer,scenes:{index:integer,count:integer,path:FDKScenePathPart[]}[],atomic:false}
 ---@field matching_slots fun(self:FDKSceneActorQuery):{state:string,count:integer,slots:FDKSceneActorLocator[],atomic:false}
 ---@field property_schema fun(self:FDKSceneActorQuery):FDKSceneQueryProperty[] The selected field slot can declare integer HP, EP and CP pairs on supported builds.
----@field observe_properties fun(self:FDKSceneActorQuery,names:string[],seconds:number,callback:fun(current:FDKSceneQuerySample,previous:FDKSceneQuerySample?,initial:boolean),on_interruption?:fun()):integer Cancel with fdk.cancel_timer.
+---@field observe_properties fun(self:FDKSceneActorQuery,names:string[],seconds:number,callback:fun(current:FDKSceneQuerySample,previous:FDKSceneQuerySample?,initial:boolean),on_interruption?:fun(),resume_on_read_failure?:boolean):integer Set true with an interruption handler to retry failed copies. Cancel with fdk.cancel_timer.
 ---@field copy_properties fun(self:FDKSceneActorQuery,names:string[]):{state:'absent'|'missing'|'ambiguous'|'unique',count:integer,values:table?,atomic:false} Only a unique match supplies values.
 ---@field set_property_if_current? fun(self:FDKSceneActorQuery,name:string,expected:integer|number[],replacement:integer|number[]):FdkSceneActorResourceResult|{state:'submitted'|'value_changed'|'selection_changed',submitted?:boolean,previous?:number[],atomic:false} Exact named slots on supported builds.
 ---@class FDKSceneQuerySample

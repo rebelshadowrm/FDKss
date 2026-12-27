@@ -12,13 +12,14 @@ CTest groups and the installed authored eight-profile matrix.
 The Windows candidate targets `P04.copied-scene-watch-baselines`. On the
 six copied Scene builds, paths, slot poses, query properties, class and name
 counts, and named transforms start a fresh comparison after an observed
-load. Class, name and transform watchers also accept an optional interruption
-callback. [Startup and regression evidence](milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions)
-separates protected field observations from synthetic same-identifier loads.
+load. Actor count, transform and query observers can opt into recovery
+after a refused copy. [Startup and regression evidence](milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions)
+distinguishes a field name visible before its first completion from a
+second load of the same path.
 
 Before tagging, verify the integrated commit, clean Release tests and the
 actual Windows archive. Check installed declarations, all eight protected
-field lifecycles, fresh starts on both Nordics builds, cancellation, hook
+field lifecycles, fresh starts on all six copied builds, cancellation, hook
 restoration and storage cleanup. Retained Actor identity remains open.
 
 ## Publication rehearsal

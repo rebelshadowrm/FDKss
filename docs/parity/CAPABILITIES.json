@@ -162,15 +162,15 @@
     },
     {
       "id": "P04.copied-scene-watch-baselines",
-      "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name and transform watches after a failed copy.",
+      "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
-      "states": "Protected copied fields and Lua reload. Both Nordics builds also exercised early startup through field readiness.",
+      "states": "Protected startup through the copied field on all six builds, settled field comparisons and Lua reload.",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
       "release": "unshipped",
       "planned_candidate": "v0.8.0-rc.11",
       "evidence": ["../reference/scene-loads.md#scene-observer-baselines", "milestones/M03-typed-inspection-and-watches.md#scene-observers-across-loader-completions"],
-      "limits": "Same-identifier completions and in-read sequence drift are synthetic. Only the two Nordics builds have live startup evidence. Equal samples cannot establish Actor lifetime."
+      "limits": "Both Daybreak games, Horizon and Kyoto retained a field identifier across the first completion. Consecutive loads of one path, a failed completion and forced sequence drift during a read have synthetic coverage. Equal samples cannot establish Actor lifetime."
     },
     {
       "id": "P04.kyoto-hp-scene-watch",

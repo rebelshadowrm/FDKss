@@ -106,6 +106,8 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(op.get('actor_group_member_count_binding'),
                         'engine.scene_tree_group_members' if game in ('ysx','ysxpn') else None)
                 if op['capability']=='scene_actor_details':
+                    self.assertIn(b'on_interruption?:fun(),resume_on_read_failure?:boolean',
+                                  assets[op['annotation']])
                     health = op.get('selected_actor_health_properties')
                     resources = op.get('selected_actor_resource_properties')
                     if game in ('horizon','daybreak1','daybreak2','kyoto'):

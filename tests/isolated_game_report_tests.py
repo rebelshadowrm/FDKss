@@ -669,7 +669,7 @@ class IsolatedGameReportTests(unittest.TestCase):
         from live_actor_query_report import AuditError
 
         expected = 'scene/mp_s0001.json'
-        contract = dict(scene_path=expected)
+        contract = dict(game='ysx',scene_path=expected)
         native = dict(path=expected,atomic=False)
         response = ('false\tfalse\t2\t1\tscene/intro.json\tfalse\t2\t'+expected+
                     '\ttrue\t2\t'+expected+'\ttrue')
@@ -684,6 +684,49 @@ class IsolatedGameReportTests(unittest.TestCase):
                 check_observation(dict(observation,history=decode(changed)),contract)
         with self.assertRaises(AuditError):
             decode(response+'\t')
+
+    def test_early_field_visibility_waits_for_the_expected_successful_load(self):
+        from isolated_scene_history import wait_for_completion
+
+        path = 'scene/c0000.json'
+        query = Mock(side_effect=['false','scene/title.json','false',path])
+        guard = Mock()
+        with patch('isolated_scene_history.time.sleep') as sleep:
+            wait_for_completion(path,query,guard)
+        self.assertEqual((guard.call_count,query.call_count,sleep.call_count),(4,4,3))
+        with (patch('isolated_scene_history.time.monotonic',side_effect=[0,1,11]),
+              self.assertRaisesRegex(TimeoutError,'did not complete')):
+            wait_for_completion(path,lambda:path,guard)
+        query.reset_mock()
+        with self.assertRaisesRegex(RuntimeError,'stopped'):
+            wait_for_completion(path,query,Mock(side_effect=RuntimeError('stopped')))
+        query.assert_not_called()
+
+    def test_named_scene_history_requires_both_exact_loader_path_and_independent_name(self):
+        from isolated_scene_history import check_observation,decode
+        from live_actor_query_report import AuditError
+
+        for game,name in (('daybreak1','c0000'),('daybreak2','c0000'),('horizon','d6010')):
+            contract = dict(game=game,scene_name=name)
+            field = dict(native_name=name,atomic=False)
+            if game=='horizon':
+                field['name_policy']='horizon'
+            path = 'scene/'+name+'.json'
+            def observation(path):
+                entry = '1\t'+path+'\ttrue'
+                history = decode('false\tfalse\t1\t'+entry+'\t'+entry)
+                return dict(before=field,after=field,history=history)
+            good = observation(path)
+            with self.subTest(game=game):
+                self.assertEqual(check_observation(good,contract)['scene_path'],path)
+                for bad in (observation('other/'+name+'.json'),observation('scene/'+name+'.bak'),
+                            dict(good,before=dict(field,native_name='other')),
+                            dict(good,after=dict(field,native_name='other'))):
+                    with self.assertRaises(AuditError):
+                        check_observation(bad,contract)
+                for wrong in (dict(contract,scene_name='other'),dict(contract,game='sky1')):
+                    with self.assertRaises(AuditError):
+                        check_observation(good,wrong)
 
     def test_nordics_native_details_compare_exact_class_amid_other_movement(self):
         from application_state import ObservationTransition

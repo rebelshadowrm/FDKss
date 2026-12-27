@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -124,6 +125,32 @@ class AcceptanceTests(unittest.TestCase):
         self.assertTrue((self.output/'candidate'/PREFLIGHT_DIR/OUTPUT).is_file())
         self.assertNotIn('candidate',receipt)
         self.assertEqual(report(self.output/'acceptance.json')['status'],'failed')
+
+    def test_named_field_history_requires_explicit_compatible_startup_selection(self):
+        from run_isolated_game_test import plan
+
+        desktop = SimpleNamespace(saved_games=lambda:self.root/'saves',local_app_data=lambda:self.root/'local')
+        with (patch.dict(sys.modules,game_test_desktop=desktop),patch('sys.platform','win32'),
+              patch('run_isolated_acceptance.read_contract'),patch('run_isolated_acceptance.digest') as sha):
+            for game in ('daybreak1','daybreak2','horizon'):
+                cfg = plan(game,None)
+                exe = self.build/cfg['executable']
+                exe.touch()
+                sha.return_value = cfg['executable_sha256']
+                def select(state=None,**opts):
+                    return live_selection(game,state,exe,self.build,self.build,False,self.output,
+                                          audio_sessions=True,read_only_station=True,**opts)
+                with self.subTest(game=game):
+                    default = select()
+                    self.assertFalse(default['scene_history'])
+                    self.assertEqual(default['external_only'],game!='daybreak2')
+                    choice = select(scene_history=True)
+                    self.assertTrue(choice['scene_history'])
+                    self.assertFalse(choice['external_only'])
+                    self.assertEqual(choice['window_state'],'unminimized')
+                    for other in (dict(state='minimized'),dict(external_only=True),dict(class_observer=True)):
+                        with self.assertRaises(ValueError):
+                            select(scene_history=True,**other)
 
     def test_live_arguments_and_wrong_cmake_project_refuse_before_build(self):
         with self.assertRaisesRegex(ValueError,'requires'):

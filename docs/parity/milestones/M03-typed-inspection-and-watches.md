@@ -142,7 +142,12 @@ handlers. See the [observer contract](../../reference/scene-loads.md#scene-obser
 In an initial protected Proud Nordics startup a refused inventory copy
 stopped the class watcher. Class, stored-name and transform watchers now
 accept an optional handler to report a failed copy and resume sampling.
-The original calling convention keeps its error behavior.
+On Daybreak II the field name was already visible when only two of
+fourteen Scene nodes were present. A property query then refused a page
+read. Passing `true` after its interruption handler opts into recovery.
+An observer using the original arguments keeps its reader error behavior.
+The regression tests also check identifier drift without a handler and
+unchanged absence across a completion.
 
 Two fresh protected starts per Nordics build exercised six subscriptions
 from the empty completion cache through the logo and the copied field.
@@ -154,6 +159,30 @@ Nordics repeat recovered from two class gaps and a name-count gap.
 All four runs verified timer cancellation, loader and Framework restoration,
 normal exit and original storage.
 
+The revised build passed 14 protected starts, three per Daybreak build
+and two apiece on Kyoto, Horizon and both Nordics builds. All 84
+subscriptions delivered an initial sample before field completion and
+a fresh one after it. Each trial checked cancellation, restored hooks,
+normal exit and original storage. The field
+identifier on both Daybreak games, Horizon and Kyoto was already visible
+before the first completion. The class-count watcher delivered these
+equal counts with an empty previous value after the boundary.
+
+| Build | Stored identifier | Count before | Count after |
+| --- | --- | ---: | ---: |
+| Daybreak I | `c0000` | 39 | 39 |
+| Daybreak II | `c0000` | 1 | 1 |
+| Horizon | `d6010` | 17 | 17 |
+| Kyoto | `scene/d0052.json` | 37 | 37 |
+
+One additional Horizon trial cancelled immediately after an interrupted
+query. Its history and restoration checks passed, but it did not prove
+recovery. The repeat waited for all six field observations before cancelling.
+The installed [history command](../../reference/isolated-game-tests.md#verify-a-candidate-native-build)
+also ran separately on the five supported resume fixtures. It delivered
+seven completions across five processes, matched each final path and
+independent stored value, and stopped delivery on cancellation.
+
 The installed development build also passed eight protected field runs.
 Each of the six copied adapters exercised the six observers and a wrong-name
 slot control before and after Lua reload. Both Sky builds exercised hierarchy,
@@ -163,6 +192,6 @@ Where supported, the class count, stored name count and named transform
 also matched. All 100 subscriptions cancelled while updates continued.
 The eight processes closed normally and restored the original profiles.
 
-These starts changed the identifier. Same-identifier completion and
-in-read sequence drift have synthetic coverage. A sampled Actor can be
-replaced between reads without an observed load.
+Consecutive completions at the same path, a failed completion and forced
+sequence drift during a read have synthetic coverage. A sampled Actor can
+be replaced between reads without an observed load.

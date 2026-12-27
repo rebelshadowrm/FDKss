@@ -289,8 +289,10 @@ clear. The next route test targets platform 215 at its low pause.
 An RC10 host reproduction showed that Scene observers could compare values
 across loads of the same path. The [planned RC11](RELEASES.md#planned-v080-rc11)
 resets their baselines and adds optional recovery for refused Actor copies.
-Two protected starts per Nordics build verified six subscriptions through
-the logo and copied field. Finish the [candidate checks](GOAL.md#102-candidate-gates)
+Six subscriptions per build spanned protected startup and the copied field
+on all six loader adapters. Both Daybreak games, Horizon and Kyoto exposed
+the field identifier before the first completion. The observers delivered
+fresh initial samples when it completed. Finish the [candidate checks](GOAL.md#102-candidate-gates)
 on the integrated package before resuming the dungeon route.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.

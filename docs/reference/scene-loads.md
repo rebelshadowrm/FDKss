@@ -57,6 +57,11 @@ handler. The handler may also receive `read_failed` during startup while
 the inventory is unavailable. A failure inside either callback stops
 the subscription.
 
+For `query:observe_properties`, the fourth argument is the existing
+zero-argument interruption handler. Add `true` as the fifth argument
+to resume after a failed property copy on the six copied builds.
+An existing four-argument call retains its error behavior.
+
 ```lua
 local token = fdk.observe_scene_actor_class('.?AVTerrainActor@field@ysX@@', 0.1,
     function(current, previous, initial)
@@ -126,6 +131,10 @@ path, then verifies the restored loader and Framework bodies.
 The protected Proud Nordics callback check delivered both completions once,
 reported no missed entry, and verified cancellation while owner updates
 continued.
+The same installed history command on Daybreak I, Daybreak II and Horizon
+verified one completion each. The final loader path matched the fixture
+exactly, and independent reads of the native name agreed before and after
+the query. A visible field name alone cannot establish completion.
 [Protected live tests](isolated-game-tests.md#verify-a-candidate-native-build)
 
 ## Independent contract and acceptance

@@ -8,8 +8,8 @@ and [per-game support matrix](docs/reference/supports.md).
 
 On the six copied Scene adapters, [Scene and Actor watchers](docs/reference/scene-loads.md#scene-observer-baselines)
 start a fresh comparison after an observed load, even when the path stays
-the same. Class counts, name counts and named transforms can report an
-interrupted read and resume on the next stable sample. For larger fields,
+the same. Class counts, name counts, named transforms and property queries
+can report a failed copy and resume on the next stable sample. For larger fields,
 use [bounded Actor pages](docs/reference/scene-inventory.md) or the
 [installed direct-slot exporter](docs/reference/actor-export-query.md).
 

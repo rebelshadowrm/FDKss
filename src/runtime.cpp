@@ -2678,11 +2678,14 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     assert(result.state~='unavailable','selected Actor properties are unavailable for this Scene slot')
                     return result
                 end
-                local function observe(_,names,seconds,callback,on_interruption,...)
+                local function observe(_,names,seconds,callback,on_interruption,resume_on_read_failure,...)
                     assert(select('#',...)==0 and type(callback)=='function' and
                            (on_interruption==nil or type(on_interruption)=='function'),'expected a property observer')
+                    assert(resume_on_read_failure==nil or resume_on_read_failure==false or
+                           (resume_on_read_failure==true and on_interruption),
+                           'resuming failed reads requires an interruption callback and a boolean option')
                     local selected,fields=properties(names)
-                    return observe_scene_query(read,selected,fields,seconds,callback,on_interruption,guarded)
+                    return observe_scene_query(read,selected,fields,seconds,callback,on_interruption,guarded,resume_on_read_failure)
                 end
                 local function scenes(_, ...)
                     assert(select('#',...)==0,'containing_scenes takes no arguments')
@@ -4403,10 +4406,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     if mark_gap then return interrupt('read_failed') end
                     error(value,0)
                 end
-                if gap~=nil then
-                    if mark_gap then return interrupt(gap or 'scene_changed') end
-                    return nil,false
-                end
+                if gap~=nil then return interrupt(gap or 'scene_changed') end
                 local changed=previous~=after
                 previous=after
                 if changed then return value,new_baseline end
@@ -4498,7 +4498,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 notify,true,{'scene_kind','scene_value','scope'})
         end
     )lua" R"lua(
-        observe_scene_query=function(read,selected,fields,seconds,callback,on_interruption,guarded)
+        observe_scene_query=function(read,selected,fields,seconds,callback,on_interruption,guarded,resume_on_read_failure)
             assert(guarded or fdk.binding_kind('engine.current_scene')=='typed','Scene identity observation unavailable')
             local scene=guarded and sky_scene_identity or fdk.current_scene_snapshot
             local keys={'state','count','scene_kind','scene_value'}
@@ -4527,7 +4527,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 end
                 return row
             end
-            local function guarded_sample()
+            local function recoverable_sample()
                 local ok,row,stable=pcall(sample)
                 if not ok or stable==false then last_token=nil; return nil,false end
                 return row
@@ -4543,7 +4543,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 return {state=row.state,count=row.count,scene_kind=row.scene_kind,scene_value=row.scene_value,
                         values=values,atomic=false}
             end
-            return observe_copy(load_scoped(guarded and guarded_sample or sample),keys,seconds,function(now,previous,initial)
+            local reader=(guarded or resume_on_read_failure) and recoverable_sample or sample
+            return observe_copy(load_scoped(reader),keys,seconds,function(now,previous,initial)
                 callback(unpack_sample(now),unpack_sample(previous),initial)
             end,on_interruption,true,scope_keys)
         end
@@ -4552,7 +4553,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local reason
             local record=on_interruption and function(why) reason=why end
             local notify=on_interruption and function() on_interruption(reason) end
-            return observe_copy(load_scoped(read,record),keys,seconds,callback,notify)
+            return observe_copy(load_scoped(read,record),keys,seconds,callback,notify,true)
         end
         function fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived, on_interruption, ...)
             assert(select('#',...)==0 and valid_actor_class(class_name) and

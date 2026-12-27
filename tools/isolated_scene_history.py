@@ -1,10 +1,11 @@
-"""Check real Scene-load history during a protected Nordics resume."""
+"""Check real Scene-load history during a protected copied-field startup."""
 from pathlib import PureWindowsPath
 import time
 
 from isolated_actor_details import check_restoration
 from isolated_copy_search import (MOD, PROBE_CODE, candidate_module, checked_binary, command,
                                   prepare_native_stage, wait_for_owner_updates, write_json)
+from isolated_scene_field import FIELDS
 from live_actor_query_report import digest as valid_digest, fields, load, require
 from passive_game_report import equal, regular
 from run_sky2_integration import digest
@@ -13,7 +14,7 @@ import verify_framework_restoration as framework
 
 
 FORMAT = 'fdkss.isolated-scene-history'
-GAMES = ('ysx','ysxpn')
+GAMES = ('ysx','ysxpn','daybreak1','daybreak2','horizon')
 CAPACITY = 32
 DELIVERY_PROBE = PROBE_CODE + '''
 scene_delivered={}
@@ -29,6 +30,7 @@ scene_token=fdk.observe_scene_loads(.04,function(batch)
     end
 end)
 '''
+READY_QUERY = 'local s=fdk.scene_load_snapshot() return s and s.succeeded and s.path or false'
 QUERY = r"""
 local h=fdk.scene_load_history()
 local s=fdk.scene_load_snapshot()
@@ -95,9 +97,20 @@ def check_observation(row, contract):
                 isinstance(path,str) and 1<=len(path)<=255 and all(' '<=ch<='~' for ch in path),
                 'Scene history entry differs')
     latest = history['entries'][-1]
-    expected = dict(path=contract['scene_path'],atomic=False)
-    require(equal(before,expected) and equal(after,expected) and equal(latest,history['latest']) and
-            latest['succeeded'] is True and latest['path']==expected['path'],
+    game = contract.get('game')
+    require(game in GAMES, 'Unsupported Scene history fixture')
+    _,key,expected_path,_ = FIELDS[game]
+    if key == 'scene_path':
+        identifier = expected_path
+        expected = dict(path=identifier,atomic=False)
+    else:
+        normalize = scene_loads.horizon_name if game == 'horizon' else scene_loads.daybreak_name
+        identifier = normalize(expected_path)
+        expected = dict(native_name=identifier,atomic=False)
+        if game == 'horizon':
+            expected['name_policy'] = 'horizon'
+    require(contract.get(key)==identifier and equal(before,expected) and equal(after,expected) and
+            equal(latest,history['latest']) and latest['succeeded'] is True and latest['path']==expected_path,
             'Scene history latest completion differs from the independent protected field')
     return dict(completions=len(history['entries']),scene_path=latest['path'],last_sequence=latest['sequence'],
                 original_hooks_restored=True)
@@ -126,6 +139,21 @@ def check_delivery(receipt, history):
             before['updates']<=cancel['updates']<after['updates'] and before['batches']==after['batches'],
             'Scene callback cancellation or update progress differs')
     return dict(batches=before['batches'],delivered=len(before['events']),missed=0,cancelled=True)
+
+
+def wait_for_completion(expected_path, query, guard):
+    """A stored field name can be visible while its loader is still running."""
+    until = time.monotonic()+10
+    while time.monotonic()<until:
+        guard()
+        completed_path = query()
+        remaining = until-time.monotonic()
+        if remaining<=0:
+            break
+        if completed_path==expected_path:
+            return
+        time.sleep(min(.08,remaining))
+    raise TimeoutError('Expected field load did not complete during protected startup')
 
 
 def probe(job, profile, identity, contract, output, inputs, guard, observe):
@@ -165,6 +193,8 @@ def probe(job, profile, identity, contract, output, inputs, guard, observe):
         result['attach_finished_ns'] = time.monotonic_ns()
         require(result['stage_module'] is not None, 'Early candidate stage did not load')
         observe(dict(identity,modules=[result['stage_module']]))
+        require(loaded()==result['stage_module'], 'Candidate changed during protected startup')
+        wait_for_completion(FIELDS[profile['id']][2],lambda: execute(job.pid,MOD,READY_QUERY,1000),guard)
         wait_for_owner_updates(job.pid,guard,result['updates'])
         require(loaded()==result['stage_module'], 'Candidate changed before Scene history read')
         first = scene_loads.capture(job.pid,profile)
