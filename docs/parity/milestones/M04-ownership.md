@@ -648,3 +648,114 @@ compares each row with its own observations.
 
 The packaged client also passed 30 synthetic checks, including the
 64-record limit and signed zero. Live groups used eight fixed positions.
+
+## Kyoto room exit and re-entry
+
+In a protected RC10 replay, five locators stopped matching and later
+matched again **without a Scene load**. All five Actor addresses changed.
+The Scene and manager stayed at their original addresses.
+
+| September 2 training dungeon | First room | Outside the room | Back inside |
+| --- | --- | --- | --- |
+| Observed load sequence | 1 | 1 | 1 |
+| Registered slots | 484 | 479 | 484 |
+| Selectors 60000 through 60004 | Slots 480–484 | Missing | Slots 480–484 |
+| Addresses shared with the first observation | 5 | 0 | 0 |
+
+The installed inspector queried the five original locators six times each
+outside the room and six times each after re-entry. All 30 outside reads
+returned `missing`. All 30 on return gave `unique`. Each slot again matched
+the same class and stored name. The independent observer accepted 37,805
+samples across the round trip and saw neither selector 1 nor a deferred
+entry. Of 80 position checks in the two occupied states, 79 were stationary.
+The moving copy fell between its independent readings. The run stopped at
+low health and passed reload and cleanup.
+
+The synthetic Lua host test repeats the three states with the same export
+on all eight profiles. It checks request order, null values during the gap
+and fresh positions on return. Changing the observed load sequence or, for
+exports without a sequence, the Scene identifier invalidates the whole
+group before another slot read.
+
+## Kyoto first challenge entry
+
+Two short walks from the ledge brought up the door prompt. Examining the
+door opened the first R1 challenge menu. All 64 position checks at slot 131
+agreed with independent reads. Across the approach and interaction, 14,972
+accepted samples showed 481 registered slots, no selector 1 and an empty
+deferred list. This RC10 trial passed reload and restoration.
+
+Two further trials reached the arena. Their lifecycle checks failed. Both
+games closed normally and restored hooks, saves and displays.
+
+- Holding the stock confirmation loaded `scene/b0101.json` from
+  `scene/d0200.json`. The load sequence advanced from 1 to 2. Three old
+  lookups returned `scene-changed` without values. Selector `60002` appeared
+  at different addresses in dungeon slot 480 and arena slot 70. Independent
+  checks covered 24 dungeon and 64 arena positions. The lifecycle scenario
+  timed out after defeat, before the second trace.
+- In another battle, selector `60000` stayed registered at zero HP for
+  seven controller observations. When it disappeared, the array shrank
+  from 70 slots to 69. The survivors shifted from slots 69 and 70 to 68
+  and 69 with their addresses unchanged. The input journal failed before
+  the next request was sent. All 14 earlier arena inputs had confirmed
+  key releases.
+
+## Kyoto repeated Actor address in one battle
+
+A later RC10 replay found the same Actor address, selector `60000`, status
+key and direct slot 68 in two waves. The linked combat unit had a different
+address and maximum HP on the second appearance.
+
+| Observation | Registered slots | Occupant of slot 68 | Maximum HP for 60000 |
+| --- | ---: | --- | ---: |
+| First wave | 70 | 60000 | 443 |
+| After removal | 69, then 68 | 60001 | Absent |
+| Before the next wave | 67 | No slot | Absent |
+| Next wave | 70 | 60000 | 573 |
+| Boss | 68 | 61100 | Absent |
+
+Between appearances, 4,924 independent samples and 18 controller checks
+found no registration for `60000`. The observer accepted 70,680 samples
+from the door through defeat, refused five and excluded one outside the
+two Scenes. The lifecycle scenario timed out waiting for the dungeon.
+
+In a separate replay the maximum HP stayed at 443 across a gap of 4,770
+accepted samples. The same Actor address reappeared with a different
+combat unit, selector `60002` and slot 70. Earlier in this replay the
+manager listed the first enemy in four samples before it had a Scene
+slot. This trial stopped at the shield tutorial and timed out before
+the second trace. Both runs verified exit and restoration.
+
+An address can recur after an absence. These observations cannot
+distinguish reuse of an existing Actor from a new allocation at the same
+address. They also show why manager membership alone cannot establish
+Scene registration.
+
+## Kyoto boss slot after battle
+
+A fresh RC10 replay defeated the first R1 boss, selector `61100`. The
+inspector queried the same Scene path, direct slot, class and stored name
+before and after the fight ended.
+
+| Observation | Load sequence | Registered slots | Direct slot 68 |
+| --- | ---: | ---: | --- |
+| Shield tutorial | 2 | 68 | 64 `unique` positions |
+| Results | 2 | 67 | 64 `missing` responses |
+
+Every position matched independent reads on both sides of the query.
+At results the independent checks found the same Scene and manager.
+The boss was absent from the manager list and its earlier address was
+absent from the registered slots. Every missing response carried null
+values. In contrast, the transition into the arena invalidated all three
+dungeon locators with `scene-changed` after 24 matching position checks.
+
+The observer accepted 176,147 samples and refused ten. No accepted sample
+showed selector 1 or a deferred entry. The slot change establishes removal
+from the array. The time of destruction remains unknown.
+
+The run reached the equipment screen after nine reviewed results inputs.
+All 33 field and 119 arena inputs had confirmed releases. The controller
+stopped there because its equipment exit covered a different arena. The
+lifecycle scenario timed out waiting for the dungeon. Normal exit and
+restoration passed. The stock `EV_01_18_04` release remains unobserved.

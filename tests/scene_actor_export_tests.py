@@ -366,6 +366,7 @@ class ExportTests(unittest.TestCase):
                 assert((#path==1 and slot==65) or (#path==2 and path[2].class_name=='Child'))
                 return {copy_properties=function(_,props)
                     reads=reads+1
+                    if mode=='empty-room' then return {state='missing',count=0,atomic=false} end
                     if reads==2 then
                         if mode=='reload' then seq=8 end
                         if mode=='change' then scene='other' end
@@ -404,6 +405,39 @@ class ExportTests(unittest.TestCase):
                                  (0, 'fdkss.actor-slot-inspection', 1, 'unique', 1))
                 self.assertEqual(single['values']['position'], [65,1,4])
                 self.assertNotIn('records',single)
+
+    def test_inspect_same_export_across_room_exit_and_reentry(self):
+        from export_scene_actor_slots import PROFILES as slot_profiles
+
+        # Five locators disappear and return before the Scene guard changes.
+        selection = [6, 2, 5, 3, 4]
+        for game in slot_profiles:
+            with self.subTest(game=game):
+                artifact = self.slot_artifact(game, count=6)
+                self.slot_runtime(artifact)
+                first_code, first = self.inspect_cli(artifact, selection)
+                self.query("mode='empty-room'")
+                gap_code, gap = self.inspect_cli(artifact, selection)
+                self.query("mode='normal'")
+                last_code, last = self.inspect_cli(artifact, selection)
+
+                self.assertEqual((first_code, gap_code, last_code), (0, 1, 0))
+                self.assertEqual([r['status'] for r in (first, gap, last)],
+                                 ['complete', 'incomplete', 'complete'])
+                for response in (first, gap, last):
+                    self.assertEqual([(r['source_ordinal'], r['scene_index'], r['direct_slot'])
+                                      for r in response['records']], [(n, 2, n - 1) for n in selection])
+                    self.assertTrue(all(r['atomic'] is False for r in response['records']))
+                self.assertTrue(all(r['status'] == 'missing' and r['values'] is None for r in gap['records']))
+                for response, start in ((first, 1), (last, 11)):
+                    self.assertTrue(all(r['status'] == 'unique' for r in response['records']))
+                    self.assertEqual([r['values']['position'] for r in response['records']],
+                                     [[n - 1, 2, i] for i, n in enumerate(selection, start)])
+                # Invalidate the same export. A rejected guard must not read any more slots.
+                self.query('seq=8' if 'scene_load_sequence' in artifact else "scene='other'")
+                code, stale = self.inspect_cli(artifact, selection)
+                self.assertEqual((code, stale['status'], stale['records']), (1, 'scene-changed', []))
+                self.assertEqual(self.query('return reads'), '15')
 
     def test_inspect_preserves_negative_zero_in_single_and_group_output(self):
         import struct

@@ -157,3 +157,11 @@ during one load. Each inspection copied the current position. A matching
 sequence cannot establish that two samples describe the same Actor.
 Another [Kyoto check](../parity/milestones/M04-ownership.md#kyoto-shifts-in-direct-slot-order)
 found the same selector at an earlier slot after other entries cleared.
+
+When tracking movement, leave a gap on `missing` or `absent`. Start a new
+track if the locator matches again. In a [Kyoto room exit and return](../parity/milestones/M04-ownership.md#kyoto-room-exit-and-re-entry),
+five matching locators all resolved to different addresses. A separate
+[Kyoto battle](../parity/milestones/M04-ownership.md#kyoto-repeated-actor-address-in-one-battle)
+repeated an Actor address, selector and slot with a different linked
+combat unit. Even consecutive successful reads can miss a replacement
+between samples.
