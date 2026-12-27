@@ -146,9 +146,19 @@ both traversals. If it changes, inspection returns `scene-changed` even when
 the path is the same. If the observer becomes unavailable, inspection returns
 `scene-unavailable`.
 
-Version 2 uses the stored Scene identifier as its guard. Version 1 artifacts
-remain readable for summaries and offline filtering. The sequence covers only
-completions observed by the pinned loader.
+Version 2 uses the stored Scene identifier as its guard. On Sky 1 and
+Sky 2, returning to the same map can make the old export match again.
+If you know you left the map, export again before resuming inspections.
+Version 1 artifacts remain readable for summaries and offline filtering.
+The sequence covers only completions observed by the pinned loader.
+
+Run the exporter again after `scene-changed` or a game restart. Apply
+your filter to the new file to obtain current ordinals. On a
+[Kyoto dungeon return](../parity/milestones/M04-ownership.md#kyoto-return-to-identical-dungeon-slots),
+the load sequence distinguished two visits with matching positions
+and slot data. After [restarting from the same save](../parity/milestones/M04-ownership.md#continuing-from-the-cleared-door),
+the entire export snapshot matched even though two characters had
+changed slots. The inspector rejected the old process identity.
 
 Treat `unique` as a match for the **current occupant**. In a
 [Kyoto replay](../parity/milestones/M04-ownership.md#kyoto-slot-reuse-within-one-load),

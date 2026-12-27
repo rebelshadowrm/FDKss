@@ -439,6 +439,132 @@ class ExportTests(unittest.TestCase):
                 self.assertEqual((code, stale['status'], stale['records']), (1, 'scene-changed', []))
                 self.assertEqual(self.query('return reads'), '15')
 
+    def test_saved_process_and_module_guard_each_group_read(self):
+        import io
+        from contextlib import nullcontext, redirect_stdout
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from export_scene_actor_slots import PROFILES as profiles
+        from inspect_exported_actor_slot import main
+
+        # Keep the CLI and live() checks. Only the process and console are synthetic.
+        def inspect(artifact, *, new_creation=False, change_at=None):
+            saved = artifact['identity']
+            self.slot_runtime(artifact)
+            process = SimpleNamespace(handle=1, path=saved['path'], base=saved['image_base'])
+
+            def times(handle, creation, *unused):
+                self.assertEqual(handle, process.handle)
+                C.cast(creation, C.POINTER(C.c_uint64))[0] = saved['creation_filetime'] + int(new_creation)
+                return 1
+
+            def opened(proc, profile):
+                self.assertIs(proc, process)
+                self.assertEqual(profile['id'], artifact['game'])
+                module = saved['module']
+                if change_at is not None and status.call_count >= change_at:
+                    module = dict(module, base=module['base'] + 1)
+                return dict(modules=[module])
+
+            def execute(pid, mod, source, *, timeout):
+                self.assertEqual((pid, mod), (saved['pid'], artifact['mod']))
+                return self.query(source)
+
+            status = Mock(side_effect=opened)
+            console = Mock(side_effect=execute)
+            backend = SimpleNamespace(kernel=SimpleNamespace(GetProcessTimes=Mock(side_effect=times)),
+                                      ProfileProcess=lambda pid, profile: nullcontext(process))
+            source = self.root/'slots.json'
+            source.write_text(json.dumps(artifact), encoding='utf8')
+            out = io.StringIO()
+            with patch.dict(sys.modules, game_live_backend=backend, console=SimpleNamespace(execute=console),
+                            runtime_status=SimpleNamespace(opened_process_identity=status)), redirect_stdout(out):
+                code = main([str(source), '--record', '2', '--record', '1'])
+            return code, json.loads(out.getvalue()), console.call_count
+
+        for game in profiles:
+            with self.subTest(game=game):
+                artifact = self.slot_artifact(game)
+                code, result, calls = inspect(artifact)
+                self.assertEqual((code, result['status'], calls), (0, 'complete', 2))
+                self.assertEqual([r['source_ordinal'] for r in result['records']], [2, 1])
+                # Compare the saved identity, then check before and after each send.
+                for change, sends in ((dict(new_creation=True), 0), (dict(change_at=1), 0),
+                                      (dict(change_at=2), 0), (dict(change_at=3), 1),
+                                      (dict(change_at=4), 1), (dict(change_at=5), 2)):
+                    with self.subTest(change=change):
+                        code, result, calls = inspect(artifact, **change)
+                        self.assertEqual((code, result['status'], calls), (1, 'rejected', sends))
+                        self.assertIn('process or module', result['reason'])
+                        self.assertNotIn('records', result)
+                        self.assertNotIn('values', result)
+
+    def test_round_trip_to_identical_slots_checks_the_saved_scene_guard(self):
+        from export_scene_actor_slots import PROFILES as profiles, SKY_PROFILES, capture as export_slots
+        from run_game_tests import select_profile
+
+        # Return to an identical tree. The first two reads of each visit also
+        # yield identical positions. Only a typed loader can report the round trip.
+        for game in profiles:
+            with self.subTest(game=game):
+                profile = select_profile(game, 'core-lifecycle')
+                template = self.slot_artifact(game)
+                self.slot_runtime(template)
+                self.query("""
+                    local root={{class_name='Root',ordinal=1}}
+                    local child={root[1],{class_name='Child',ordinal=1}}
+                    fdk.scene_paths_snapshot=function()
+                        return {scene_count=2,atomic=false,scenes={{path=root,slot_count=0},
+                            {path=child,parent_index=1,slot_count=2}}}
+                    end
+                    fdk.scene_actor_slots_by_path=function(path)
+                        local slots={}
+                        if #path==2 then
+                            for i=1,2 do
+                                slots[i]={path=path,direct_slot=i,class_name='Actor',first_name=string.char(129,255)}
+                            end
+                        end
+                        return {first_slot=1,slot_count=#slots,examined_slots=#slots,skipped_slots=0,
+                            slots=slots,truncated=false,atomic=false}
+                    end
+                """)
+
+                def visit(name, sequence):
+                    self.query(f"scene='{name}'; seq={sequence if game not in SKY_PROFILES else 'nil'}; reads=0")
+                    return dict(export_slots(self.query, profile), identity=template['identity'], mod='Synthetic')
+
+                first = visit('same', 7)
+                code, original = self.inspect_cli(first, [2, 1])
+                self.assertEqual((code, original['status']), (0, 'complete'))
+                away = visit('other', 8)
+                code, stale = self.inspect_cli(first, [2, 1])
+                self.assertEqual((code, stale['status'], stale['records']), (1, 'scene-changed', []))
+                self.assertEqual(self.query('return reads'), '0')
+
+                current = visit('same', 9)
+                self.assertEqual(current['scene_identity'], first['scene_identity'])
+                self.assertEqual(current['snapshot'], first['snapshot'])
+                code, stale = self.inspect_cli(away, [1])
+                self.assertEqual((code, stale['status'], stale['values']), (1, 'scene-changed', None))
+                self.assertEqual(self.query('return reads'), '0')
+                if game in SKY_PROFILES:
+                    # Map-only guards cannot distinguish separate visits to the same map.
+                    self.assertEqual(current, first)
+                    self.assertEqual(current['version'], 2)
+                    code, match = self.inspect_cli(first, [2, 1])
+                    self.assertEqual((code, match['records']), (0, original['records']))
+                    self.query('reads=0')
+                else:
+                    self.assertEqual([a['scene_load_sequence'] for a in (first, away, current)], [7, 8, 9])
+                    code, stale = self.inspect_cli(first, [1])
+                    self.assertEqual((code, stale['status'], stale['values']), (1, 'scene-changed', None))
+                    code, stale = self.inspect_cli(first, [2, 1])
+                    self.assertEqual((code, stale['status'], stale['records']), (1, 'scene-changed', []))
+                    self.assertEqual(self.query('return reads'), '0')
+                code, fresh = self.inspect_cli(current, [2, 1])
+                self.assertEqual((code, fresh['records']), (0, original['records']))
+                self.assertEqual(self.query('return reads'), '2')
+
     def test_inspect_preserves_negative_zero_in_single_and_group_output(self):
         import struct
         for game in ('sky2', 'ysx'):

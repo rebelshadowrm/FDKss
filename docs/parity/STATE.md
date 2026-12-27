@@ -340,8 +340,18 @@ The [boss locator](milestones/M04-ownership.md#kyoto-boss-slot-after-battle)
 returned `missing` at results without a Scene load. The run stopped on
 the equipment screen. Cleanup passed, but the lifecycle check timed out.
 
-Next, verify the equipment exit in `scene/b0101.json` on a copied save.
-Compare the dungeon's load sequence, slots and door flags on return.
+[PR #54](https://github.com/rebelshadowrm/FDKss/pull/54) merged the
+slot regressions at `986621018bfc7b3471905f417857557e80bfe9d9`. A fresh
+protected RC10 run [returned to the dungeon](milestones/M04-ownership.md#kyoto-return-to-identical-dungeon-slots)
+after one reviewed Back input. Two matching positions belonged to
+different Actors on the second visit. The first visit's load sequence
+rejected both stale lookups. Both lifecycle traces and restoration passed.
+
+[Continuing from the isolated autosave](milestones/M04-ownership.md#continuing-from-the-cleared-door)
+preserved the player position and all five changed flags. The new process
+exported the same 4,292 stored records, but the two selectors occupied
+different slots. Flag `12065` stayed clear. Next, verify the open menu
+and its exit before moving toward the next training event.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
