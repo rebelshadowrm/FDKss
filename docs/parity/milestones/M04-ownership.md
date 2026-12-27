@@ -579,7 +579,7 @@ The stock `EV_01_18_04` release and retained Actor lifetime remain open.
 
 ## Inspect several exported slots
 
-The development [inspector](../../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+The [inspector](../../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
 takes up to 64 different ordinals from one direct-slot export. It checks
 the saved process, module and Scene before and after each read. A late
 Scene failure discards the earlier copies. If an occupant is missing,

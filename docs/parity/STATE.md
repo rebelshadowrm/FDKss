@@ -311,15 +311,22 @@ platform 217 and [landed by the first door](milestones/M04-ownership.md#kyoto-ar
 Next, confirm the prompt, examine the door and observe selector 1,
 the Scene array, event flags and the deferred list.
 
-The development [slot inspector](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+[PR #51](https://github.com/rebelshadowrm/FDKss/pull/51) merged at
+`0b84cc6fdf2a3aed9000b68074f5cfb467ed7304`. The
+[slot inspector](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
 accepts several export ordinals in one call. A lost Scene guard discards
 the entire group. The results are sequential copies of current occupants.
 [Installed checks](milestones/M04-ownership.md#inspect-several-exported-slots)
 matched all 128 fixed comparison positions across the eight pinned
 builds and rejected 16 altered exports without rows. The Lua host
 reproduced a negative-zero decoding error. The corrected inspector
-preserves the sign in both output formats. The integrated package
-and its release checks remain due.
+preserves the sign in both output formats.
+
+The [first package](https://github.com/rebelshadowrm/FDKss/actions/runs/52074267601)
+passed the build and authoring checks but still identified itself as
+RC11. It was excluded before tagging. The [candidate workflow](../reference/release-definition.md#stage-a-windows-candidate)
+now checks the intended tag against the packaged README and capability
+ledger. RC12 requires a fresh build and protected checks of that archive.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

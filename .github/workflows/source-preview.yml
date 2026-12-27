@@ -8,6 +8,10 @@ on:
         description: Exact integrated main commit to package as a Windows release candidate
         required: false
         type: string
+      candidate_tag:
+        description: Intended tag for that candidate, for example v0.8.0-rc.12
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -16,12 +20,16 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify the candidate source
-        if: inputs.candidate_commit != ''
+        if: inputs.candidate_commit != '' || inputs.candidate_tag != ''
         env:
           CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
         run: |
-          if ($env:GITHUB_REF -ne 'refs/heads/main' -or $env:GITHUB_SHA -cne $env:CANDIDATE_COMMIT) {
+          if ($env:GITHUB_REF -cne 'refs/heads/main' -or $env:GITHUB_SHA -cne $env:CANDIDATE_COMMIT) {
             throw 'Dispatch the workflow on main with the exact integrated candidate commit.'
+          }
+          if ([string]::IsNullOrWhiteSpace($env:CANDIDATE_TAG)) {
+            throw 'Supply candidate_tag when requesting a Windows release candidate.'
           }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -35,10 +43,11 @@ jobs:
         if: inputs.candidate_commit != ''
         env:
           CANDIDATE_COMMIT: ${{ inputs.candidate_commit }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
         run: |
-          python tools/release_candidate.py pack --stage dist --install-manifest build/install_manifest.txt --commit $env:CANDIDATE_COMMIT --output candidate
+          python tools/release_candidate.py pack --stage dist --install-manifest build/install_manifest.txt --commit $env:CANDIDATE_COMMIT --expected-tag $env:CANDIDATE_TAG --output candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/release_candidate.py verify --commit $env:CANDIDATE_COMMIT --output candidate
+          python tools/release_candidate.py verify --commit $env:CANDIDATE_COMMIT --expected-tag $env:CANDIDATE_TAG --output candidate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $receipt = Get-Content candidate/package.json -Raw | ConvertFrom-Json
           Expand-Archive -LiteralPath (Join-Path candidate $receipt.asset) -DestinationPath candidate-install
