@@ -284,7 +284,7 @@ jump stopped short of the platform. Two [later runs](milestones/M04-ownership.md
 reached it with a timed jump. The second crossed to the upper ledge and
 verified both key releases. Selector `60004` left the proximity list and
 returned while its registration stayed in slot 481. Flag `6805` stayed
-clear. The next route test targets platform 215 at its low pause.
+clear.
 
 [RC11](RELEASES.md#published-v080-rc11) resets six Scene and Actor observer
 baselines after an observed load. All 36 subscriptions in the six packaged
@@ -292,6 +292,17 @@ startup checks produced fresh initial samples after field completion. On
 both Daybreak games, Horizon and Kyoto, all six had already observed the
 field identifier. The eight field checks covered 100 subscriptions across
 Lua reloads. Retained Actor identity remains open.
+
+The RC11 archive omits the [M04 guide](milestones/M04-ownership.md)
+referenced by the capability ledger. The source install now includes it.
+The installed authoring check verifies that each evidence file is present.
+
+A [further RC10 replay](milestones/M04-ownership.md#kyoto-slot-reuse-within-one-load)
+separated two cases. Reloading the same dungeon invalidated the earlier
+export. Later, two different Actors matched slot 480 during one load.
+The inspector copied the current occupant each time. The player reached
+platform 215 and climbed onto it. The next crossing targets platform 217
+from the high pause of 215. The three door flags were still clear.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

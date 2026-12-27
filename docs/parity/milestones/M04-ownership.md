@@ -466,7 +466,57 @@ at four points, including outside the proximity window and after return.
 This is a negative control for retirement. Loss of proximity alone gives
 no evidence that the Actor left the Scene. No deferred entry was observed.
 
-Both runs closed normally and restored the original profiles. The next
-route test is a westward jump toward platform 215 at its low pause.
+Both runs closed normally and restored the original profiles.
 The door flags, `6805` and `12065` were still clear at the final checks.
 The stock release in `EV_01_18_04` and receiver lifetime remain open.
+
+## Kyoto slot reuse within one load
+
+A protected replay used the installed RC10 inspector and a separate
+registration observer on the September 2 training save. After Game Over,
+loading the last save returned to the same field. The sampled Scene and
+manager addresses matched across the reload. The observed load sequence
+advanced from 1 to 2.
+
+Before reload, selector `60000` occupied direct slot 480. One sample
+during reload still found the selector in the manager after its Actor
+had left the Scene array. The next distinct sample, 15.861 ms later,
+found neither registration. That interval measures sample spacing.
+It gives no bound on the Actor's lifetime.
+
+With sequence 2, the installed inspector returned `missing` for the
+empty slot, then `unique` when `60000` registered at a different address.
+After that enemy's defeat, the same path, slot, class and stored name
+again returned `unique`. Independent reads on both sides of the query
+found selector `60002` at a third address, agreed with the copied
+position and found no remaining slot for the previous Actor. The load
+sequence was still 2. A wrong name gave `missing`. At each check the
+sequence 1 locator returned `scene-changed` without values.
+
+The observer accepted 221,071 samples at entry, 92,328 during the
+reload and 250,398 on return. It refused 31 samples and excluded one
+outside the field. The deferred list was empty in the accepted samples.
+These sequential observations demonstrate slot reuse. They leave
+destruction, same-address Actor reuse and retained references open.
+
+## Kyoto second moving platform
+
+On the return trip, a 42-frame westward jump caught platform 215 at its
+low pause. Both keys were released. Two moving traces exceeded the
+comparison tolerance. A separate check used only pauses where three
+player readings and two interleaved platform readings were stable.
+At both heights, the vertical offset was −1.05 while hanging and +1.00
+after climbing. The comparison kept 146 hanging and 143 standing samples
+and excluded 144 and 146 respectively.
+
+All 70 installed reads of each of slots 215 and 217 fell within the
+independent before-and-after bounds. A receipt check compared a tuple
+with a decoded JSON array. The recorded bytes were unchanged when all
+140 rows and the process identity were checked again. Four expired
+requests never applied. The run closed normally on the secondary desktop
+and restored the original profile and display.
+
+The player reached the west edge at X 34.68. Flags `6807`, `6808`,
+`6809`, `6805` and `12065` remained clear. The next test targets
+platform 217 from the high pause of 215, then checks the doors before
+entering the event area. The stock character release remains open.

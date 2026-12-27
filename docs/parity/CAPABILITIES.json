@@ -152,13 +152,13 @@
       "id": "P02.scene-scoped-slot-inspection",
       "operation": "Inspect a saved direct-slot Actor locator after checking the captured process, module, and stored Scene identifier",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
-      "states": "Protected pinned copied-save fields before and after runtime reload. Kyoto also exercised the pinned Continue route from the live title Scene.",
+      "states": "Protected pinned copied-save fields before and after runtime reload. Kyoto also exercised Continue, a same-path reload after Game Over and slot replacement within one load.",
       "status": "established",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
       "release": "published",
       "present_in": "v0.8.0-rc.3",
-      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md", "RELEASES.md"],
-      "limits": "Reads copied class and position fields. Scene identifier checks cannot distinguish separate visits to the same stored Scene or same-class and same-name replacement within it. Natural Scene-change refusal was verified on Kyoto."
+      "evidence": ["../reference/actor-export-query.md", "milestones/M02-copied-discovery.md", "milestones/M04-ownership.md#kyoto-slot-reuse-within-one-load", "RELEASES.md"],
+      "limits": "Reads copied class and position fields for the current match. A stored Scene identifier alone cannot distinguish repeated visits. Version 3 rejected a stale observed load sequence on Kyoto. Within one load, two Actors matched the same locator."
     },
     {
       "id": "P04.copied-scene-watch-baselines",
