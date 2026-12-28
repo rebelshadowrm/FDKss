@@ -495,6 +495,48 @@ ObjectProbe accepts the same optional count after `seconds` in
 `watch_scene_pose`. It returns the timer and a function that reads the
 latest sample, interruption reason and number of delivered samples.
 
+### Find a Kyoto character after its slot moves
+
+Use `fdk.find_scene_actor_by_selector(path, actor_selector)` when you
+know a character's selector but its direct slot may have changed.
+Pass the [Scene path](#list-the-direct-slots-in-a-scene) and an unsigned
+32-bit integer, including zero. The search covers only the direct
+`.?AVActor@chara@tx2@@` entries of that Scene. Child Scenes have their
+own slot lists.
+
+```lua
+local function locate_character(path, selector)
+    if fdk.binding_kind("engine.scene_actor_by_selector") ~= "typed" then
+        return nil, "unsupported"
+    end
+    local result = fdk.find_scene_actor_by_selector(path, selector)
+    if not result then return nil, "scene_unavailable" end
+    if result.state ~= "unique" then return nil, result.state end
+    return result.pose, result.slot_count
+end
+```
+
+A resolved Scene returns `count`, `state`, `scene_index`, `slot_count`
+and `atomic = false`. The count covers all matches. The slot count
+includes every direct Actor, across all classes.
+
+| Matches | State | Pose |
+| --- | --- | --- |
+| 0 | `missing` | None |
+| 1 | `unique` | Current direct slot, copied path, class, first name, selector, position and rotation |
+| 2 or more | `ambiguous` | None |
+
+A missing path or unavailable Scene returns `nil`. Invalid arguments
+and failed consistency checks raise an error. The owner thread repeats
+the selector reads for matching and nonmatching characters. It copies
+the pose during the same traversal and skips the Unit and status links.
+
+ObjectProbe exposes `find_scene_character(path, actor_selector)`.
+Re-run the lookup after a change. A selector can be reused and even
+a unique result cannot establish that the same Actor survived. For
+an existing slot, the [pose watch](#watch-a-kyoto-character-by-selector)
+can interrupt when another selector takes that slot.
+
 ### Watch a Kyoto character by selector
 
 Use this when a cutscene can replace a character in the same Scene slot.

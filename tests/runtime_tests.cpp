@@ -3739,6 +3739,7 @@ void test_enemy_slot_health() {
             "50000\t4294967295\tfalse\tnil","Kyoto raw key pair copied to Lua");
     run(R"lua(
         assert(not pcall(fdk.copy_scene_actor_pose_with_selector,path,5))
+        assert(not pcall(fdk.find_scene_actor_by_selector,path,50000))
         assert(not pcall(fdk.observe_scene_actor_pose_with_selector,path,5,nil,.02,function() end))
     )lua");
     keys_state=selector_only;
@@ -4094,15 +4095,22 @@ void test_selector_pose() {
         unsigned slots=2;
         float x=1.5f;
         bool other_class=false,emit_selector=true,short_result=false,absent=false;
-    } page;
+        bool lookup=false,wrong_path=false;
+        std::int64_t requested=0,matches=1;
+        std::uint32_t slot=2;
+    } page,lookup;
+    lookup.lookup=true;
     const auto read=+[](void *user,const fdkss_value *args,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
         auto &p=*static_cast<Page *>(user);++p.calls;
-        require(count==3 && args[0].type==FDKSS_STRING && std::string_view(args[0].string,args[0].string_size)=="\1\4Root" &&
-                args[1].type==FDKSS_INTEGER && args[1].integer==2 && args[2].type==FDKSS_INTEGER && args[2].integer==1,
-                "selector must use one exact slot page");
+        require(count==(p.lookup?2:3) && args[0].type==FDKSS_STRING &&
+                std::string_view(args[0].string,args[0].string_size)=="\1\4Root" && args[1].type==FDKSS_INTEGER,
+                "expected a selector request on the root path");
+        if(p.lookup)require(args[1].integer==p.requested,"selector lookup changed its key");
+        else require(args[1].integer==2 && args[2].type==FDKSS_INTEGER && args[2].integer==1,
+                     "selector must use one exact slot page");
         fdkss_value v{};
         if(p.absent)return emit(sink,&v);
-        const bool found=p.slots>=2;
+        const bool found=p.lookup?p.slot!=0:p.slots>=2;
         v.type=FDKSS_INTEGER;
         for(int word:{found?1:0,1,1,0}){v.integer=word;if(emit(sink,&v))return 1;}
         std::array<char,240> data{};
@@ -4117,10 +4125,16 @@ void test_selector_pose() {
         v.string=reinterpret_cast<const char *>(&index);v.string_size=found?4:0;
         if(emit(sink,&v))return 1;
         std::array<char,136> node{};
-        std::memcpy(node.data()+4,&p.slots,4);std::memcpy(node.data()+8,"Root",4);
+        std::memcpy(node.data()+4,&p.slots,4);std::memcpy(node.data()+8,p.wrong_path?"Else":"Root",4);
         v.string=node.data();v.string_size=node.size();
         if(emit(sink,&v))return 1;
         if(p.short_result)return 0;
+        if(p.lookup) {
+            v.string=reinterpret_cast<const char *>(&p.slot);v.string_size=found?4:0;
+            if(emit(sink,&v))return 1;
+            v={};v.type=FDKSS_INTEGER;v.integer=p.matches;
+            if(emit(sink,&v))return 1;
+        }
         v={};
         if(p.emit_selector){v.type=FDKSS_INTEGER;v.integer=p.selector;}
         return emit(sink,&v);
@@ -4133,6 +4147,7 @@ void test_selector_pose() {
     };
     SceneLoadFixture load{};
     require(fdkss_register_typed_native(f.runtime,"engine.scene_actor_selector_page",read,&page)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.scene_actor_by_selector",read,&lookup)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_load",SceneLoadFixture::read,&load)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.current_scene",current,nullptr)==FDKSS_OK &&
             fdkss_start(f.runtime)==FDKSS_OK,"start selector page fixture");
@@ -4146,17 +4161,66 @@ void test_selector_pose() {
     run(R"lua(
         path={{class_name='Root',ordinal=1}}
         read=fdk.copy_scene_actor_pose_with_selector
+        find=fdk.find_scene_actor_by_selector
         watch=fdk.observe_scene_actor_pose_with_selector
         local function fn() end
         for _,bad in ipairs({-1,1.0,4294967296,false,{},'1'}) do
             assert(not pcall(read,path,2,nil,bad))
+            assert(not pcall(find,path,bad))
             assert(not pcall(watch,path,2,nil,.02,fn,nil,nil,bad))
         end
         assert(not pcall(read,path,2,nil,0,nil) and not pcall(watch,path,2,nil,.02,fn,nil,nil,0,nil))
         assert(not pcall(read,path,0) and not pcall(read,path,4097) and not pcall(read,path,2,string.char(0)))
         assert(not pcall(watch,path,2,nil,.02,fn,nil,1) and not pcall(watch,path,2,nil,.02,fn,nil,4097))
     )lua");
-    require(!page.calls,"invalid selector input reached a page");
+    run(R"lua(
+        assert(not pcall(find,path) and not pcall(find,path,0,nil))
+        assert(not pcall(find,false,0) and not pcall(find,{},0))
+        assert(not pcall(find,{{class_name='Root',ordinal=2}},0))
+    )lua");
+    require(!page.calls && !lookup.calls,"invalid selector input reached a page");
+    run(R"lua(
+        local result=assert(find(path,0))
+        assert(result.state=='unique' and result.count==1 and result.slot_count==2)
+        assert(result.scene_index==1 and result.atomic==false)
+        original=assert(result.pose)
+        assert(original.first_name=='Z' and original.actor_selector==0 and original.direct_slot==2)
+        assert(original.class_name=='.?AVActor@chara@tx2@@' and original.atomic==false and original.address==nil)
+        assert(original.position[1]==1.5 and 1/original.position[2]==-math.huge and original.rotation_xyzw[4]==6)
+        assert(original.path~=path and original.path[1]~=path[1] and original.path[1].class_name=='Root')
+    )lua");
+    lookup.slot=1;lookup.x=7;
+    run(R"lua(
+        local moved=assert(find(path,0).pose)
+        assert(moved.direct_slot==1 and moved.position[1]==7 and moved.actor_selector==0)
+        assert(original.direct_slot==2 and original.position[1]==1.5)
+    )lua");
+    lookup.selector=lookup.requested=0xffffffffu;
+    require(run("return find(path,4294967295).pose.actor_selector")=="4294967295","lookup lost unsigned selector");
+    require(lookup.calls==3 && !page.calls,"selector lookup must use one traversal per call");
+    lookup.requested=0;
+    const auto lookup_refused=[&]{
+        require(run("return pcall(find,path,0)").starts_with("false\t"),"invalid selector lookup result accepted");
+    };
+    lookup_refused(); // Different selector than requested.
+    lookup.selector=0;lookup.other_class=true;lookup_refused();
+    lookup.other_class=false;lookup.slot=3;lookup_refused();
+    lookup.slot=1;lookup.wrong_path=true;lookup_refused();
+    lookup.wrong_path=false;lookup.short_result=true;lookup_refused();
+    lookup.short_result=false;lookup.matches=2;lookup_refused(); // Ambiguous with a pose.
+    lookup.matches=1;lookup.emit_selector=false;lookup_refused();
+    lookup.slot=0;lookup_refused(); // Unique without a pose.
+    lookup.matches=-1;lookup_refused();
+    lookup.matches=3;lookup_refused(); // More matches than direct slots.
+    lookup.matches=0;lookup.emit_selector=true;lookup_refused();
+    lookup.emit_selector=false;
+    run("local r=find(path,0);assert(r.state=='missing' and r.count==0 and not r.pose and r.slot_count==2)");
+    lookup.matches=2;
+    run("local r=find(path,0);assert(r.state=='ambiguous' and r.count==2 and not r.pose)");
+    lookup.matches=0;lookup.wrong_path=true;
+    run("assert(find(path,0)==nil)");
+    lookup.wrong_path=false;lookup.absent=true;
+    run("assert(find(path,0)==nil)");
     run(R"lua(
         held=assert(read(path,2,'Z',0))
         assert(held.actor_selector==0 and not held.atomic and held.direct_slot==2 and held.first_name=='Z')

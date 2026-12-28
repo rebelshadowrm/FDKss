@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.15).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.16).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -20,7 +20,10 @@ Lua mods can also pass a page's `slot_count` to a
 The watch skips mismatches and starts a new comparison when the
 expected count returns.
 
-On Kyoto, [watch a character's selector and pose together](docs/reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector).
+On Kyoto, [find a character after its slot moves](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves).
+A unique selector returns the current slot and pose. Missing and
+ambiguous results withhold the pose.
+You can also [watch a character's selector and pose together](docs/reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector).
 Supply the selector to skip other occupants, or leave it open to start
 a fresh comparison when the selector changes. Selectors can repeat.
 

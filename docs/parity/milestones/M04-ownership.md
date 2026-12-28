@@ -1175,3 +1175,61 @@ slots 468 and 469 matched all 48 checks. An earlier attempt refused
 an export that changed between traversals. That attempt contributes no
 post-reload snapshot. This observation leaves `EV_01_18_04` and general
 Actor lifetime unverified.
+
+#### West mirror timing
+
+A later RC10 run narrowed the gap around the removal of the extra
+entry. We matched selector `43000` to its Actor address in the Manager's
+14th position and direct Scene slot 480. We then compared copied
+addresses in the two lists. We did not follow a removed address.
+
+Of 20,633 paired reads, the first 18,325 included that address in
+both places and the remaining 2,308 included it in neither. The other
+479 Scene addresses kept their order. The last pair with the address
+and the first pair without it spanned 236 microseconds in total.
+No read caught a deferred entry. These sequential copies cannot
+establish the order of removal or rule out a shorter queue entry.
+
+### Find a Kyoto character after its slot moves
+
+The [selector lookup](../../reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
+searches all direct character Actors in one Scene on the verified
+owner thread. It checks the pinned build, function bodies, exact
+class and table. The traversal repeats all character selector reads,
+including those for nonmatches. A second match suppresses the first
+pose even at the native binding. No Unit or status pointer is needed.
+
+Generated cases cover a moved slot, a duplicate in the same Scene,
+a matching child Scene, a different Actor class, a nonmatch that
+changes during the read, unsigned endpoints and malformed replies.
+The installed development SDK and ObjectProbe passed on Windows.
+Across two Lua generations, 26 single matches in the 59-slot Kyoto
+field agreed with independent reads of the slots, selectors and all
+182 transform components. A missing selector and an unrelated path
+yielded no pose. All seven other profiles refused the operation in
+both generations.
+
+#### Development barrier crossing
+
+On a separate copy of the dungeon save, we compared four lookups
+against independent character lists immediately before and after each
+set of calls. The Scene path and load sequence stayed fixed.
+
+| Sample | Direct slots | Character Actors | Selectors 60000 and 60001 | Selectors 50100 and 50101 |
+| --- | ---: | ---: | --- | --- |
+| Approach | 481 | 15 | 468 and 469 | 470 and 471 |
+| Dialogue | 480 | 14 | Missing | 468 and 469 |
+| Tutorial | 479 | 13 | Missing | 468 and 469 |
+
+All eight returned poses matched the seven stored components in the
+independent reads. All four missing results withheld the pose.
+Reusing the old direct slots would have selected other characters.
+The six accompanying watches stayed quiet for 249 timer ticks after
+cancellation. We sent no dialogue or tutorial input.
+
+The route sampler discarded two unstable reads and recorded 162
+samples. All three lookup comparisons passed on the first attempt.
+The process exited normally, restored its hooks and original profile,
+and left the copied save unchanged. A selector can repeat. These
+checks support fresh discovery within a Scene. They leave retained
+identity, release order and the later `EV_01_18_04` event open.
