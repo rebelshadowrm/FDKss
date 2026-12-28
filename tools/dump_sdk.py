@@ -370,6 +370,11 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
             '---@field pose? FDKSceneActorSlotPose','---@field atomic false']
     lua += ['---@alias FDKPoseFailure "scene_changed"|"scene_unavailable"|"slot_count_changed"|"no_match"|"reference_changed"|"read_failed"',
             '---@alias FDKPoseReader fun():(FDKSceneActorSlotPose?,FDKPoseFailure?)']
+    lua += ['---@class FDKPlayerLocation',
+            '---@field scene_kind "map_id"', '---@field scene_value string',
+            '---@field position number[]', '---@field atomic false',
+            '---@alias FDKPlayerLocationFailure "scene_changed"|"scene_unavailable"|"selection_changed"|"reference_changed"|"player_unavailable"|"read_failed"',
+            '---@alias FDKPlayerLocationReader fun():(FDKPlayerLocation?,FDKPlayerLocationFailure?)']
     lua += ['---@class FDKGuardedSceneSlotSample',
             '---@field state "unique"|"missing"|"absent"','---@field count integer',
             '---@field values? table<string,string|integer|number|boolean|number[]>',
@@ -584,7 +589,8 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
         '---@field observe_scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name:string|nil,seconds:number,callback:fun(current:FDKSceneActorSlotSample,previous:FDKSceneActorSlotSample?,initial:boolean),on_interruption?:fun(reason:"scene_changed"|"scene_unavailable"|"read_failed"|"slot_count_changed"),expected_slot_count?:integer):integer',
         '---@field find_actor_by_entity_id fun(id:integer, class_name?:string):FDKEntitySelection|nil',
         '---@field current_player_actor fun():FDK_actor|nil',
-        '---@field player_location_snapshot fun():{scene_kind:string,scene_value:string,position:number[],atomic:false}|nil',
+        '---@field player_location_snapshot fun():FDKPlayerLocation?',
+        '---@field bind_player_location fun():(FDKPlayerLocationReader?,FDKPlayerLocation|FDKPlayerLocationFailure)',
         '---@field observe_player_region fun(center:{scene_kind:string,scene_value:string,position:number[]},radius:number,seconds:number,callback:fun(state:string,previous:string?,initial:boolean),on_failure?:fun(reason:string)):integer',
         '---@field rotate_vector fun(rotation_xyzw:number[],vector:number[]):number[] Original native quaternion-vector operation.',
         '---@field command_group fun(group:integer):FDKCommandGroup',

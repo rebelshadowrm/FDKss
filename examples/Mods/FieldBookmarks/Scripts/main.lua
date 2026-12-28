@@ -49,13 +49,31 @@ local function matching_player_location(saved)
     return current
 end
 
-function compare_field_bookmark(name)
-    local saved = read_field_bookmark(name)
-    local current = matching_player_location(saved)
+local function comparison(saved, current)
     local x,y,z = table.unpack(saved.position)
     local dx, dy, dz = x-current.position[1], y-current.position[2], z-current.position[3]
     return {saved = {x, y, z}, current = current.position, delta = {dx, dy, dz},
             coordinate_distance = math.sqrt(dx*dx + dy*dy + dz*dz)}
+end
+
+function compare_field_bookmark(name)
+    local saved = read_field_bookmark(name)
+    return comparison(saved, matching_player_location(saved))
+end
+
+-- Track distance to the saved point until the original selection fails a check.
+function bind_field_bookmark(name)
+    local saved = read_field_bookmark(name)
+    local read, initial = fdk.bind_player_location()
+    if not read then return nil, initial end
+    assert(initial.scene_kind == saved.scene_kind and initial.scene_value == saved.scene_value, "Bookmark belongs to another Scene")
+    local function compare(...)
+        assert(select('#', ...) == 0, "A bookmark reader takes no arguments")
+        local current, reason = read()
+        if not current then return nil, reason end
+        return comparison(saved, current)
+    end
+    return compare, comparison(saved, initial)
 end
 
 function return_to_field_bookmark(name)

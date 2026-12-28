@@ -56,11 +56,19 @@ function fdk.observe_controlled_character(seconds, callback) end
 ---@return FDKPlayerLocation? location Nil when the Scene identifier or selected player is absent.
 function fdk.player_location_snapshot() end
 
+---@alias FDKPlayerLocationFailure 'scene_changed'|'scene_unavailable'|'selection_changed'|'slot_count_changed'|'player_unavailable'|'read_failed'
+---@alias FDKPlayerLocationReader fun():(FDKPlayerLocation?,FDKPlayerLocationFailure?)
+---Each call checks the same observed Scene load, player locator and direct slot count.
+---A failed check permanently expires this reader. A new binding selects the current player.
+---@return FDKPlayerLocationReader? read
+---@return FDKPlayerLocation|FDKPlayerLocationFailure initial_or_reason
+function fdk.bind_player_location() end
+
 ---@alias FDKRegionState 'inside'|'outside'|'other_scene'|'unavailable'|'transition'
 ---@param center FDKPlayerLocation Scene and position are copied at registration.
 ---@param radius number Inclusive radius in stored game units.
 ---@param seconds number Sampling interval from 0.01 to 60 seconds.
----@param callback fun(current:FDKRegionState,previous:FDKRegionState?,initial:boolean)
+---@param callback fun(current:FDKRegionState,previous:FDKRegionState?,initial:boolean) A changed load sequence starts a new comparison.
 ---@param on_failure? fun(reason:string)
 ---@return integer token Cancel with fdk.cancel_timer.
 function fdk.observe_player_region(center,radius,seconds,callback,on_failure) end

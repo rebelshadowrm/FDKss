@@ -51,6 +51,16 @@ even on a failed load or a reload of the same path. A failed sequence
 read ends it with `read_failed`. Sky checks the current map and a guarded
 Actor reference without a loader sequence.
 
+On both Nordics games, both Daybreak games and Horizon, a
+[bound player location](scene-actor-spatial.md#track-one-player-selection)
+uses the same sequence checks as a bound pose. For a one-time read,
+`fdk.player_location_snapshot()` raises an error if a completion arrives
+while copying the coordinates. A [player region watch](scene-actor-spatial.md#watch-a-saved-area)
+reports `transition` in that case. A new sequence between stable samples
+starts a fresh comparison, even when the player remains inside the region.
+If reading the sequence fails, the watch stops and calls its optional
+failure handler.
+
 A Scene can gain or lose Actors within one load. The
 [optional count check for slot poses](scene-actor-spatial.md#check-the-owning-scene-during-a-watch)
 also starts a fresh comparison after a sampled mismatch. If the load

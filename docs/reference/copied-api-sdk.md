@@ -44,6 +44,14 @@ in `scene_actor_details.lua`. The two full Sky SDKs declare them in
 `fdk.lua`. A Sky reader can report `reference_changed`. Only Kyoto
 character poses include `actor_selector`.
 
+The [player location reader](scene-actor-spatial.md#track-one-player-selection)
+appears in `controlled_character.lua` for both Nordics games, both Daybreak
+games and Horizon. Its copied-API entry lists the typed selection, Scene
+and loader queries under `location_reader_bindings`. The existing six-value
+slot query is unchanged. These readers can report `slot_count_changed`.
+The full Sky SDKs declare `reference_changed` for a stale Actor instead.
+Kyoto has no player location declaration.
+
 The scope follows [accepted runtime support](supports.md), including the separate
 six-profile spatial boundary. Current process state and capability availability
 are not observed. Check `game.capabilities` before using a generated declaration.

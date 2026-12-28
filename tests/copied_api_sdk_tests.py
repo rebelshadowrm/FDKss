@@ -196,6 +196,36 @@ class CatalogTests(unittest.TestCase):
                 self.assertNotIn(other, failure)
                 self.assertIn('---@alias FDKPoseReader fun():(', text)
 
+    def test_location_binding_requires_verified_player_selection(self):
+        for game in BUILDS:
+            with self.subTest(game=game):
+                if game in ('sky1','sky2'):
+                    with tempfile.TemporaryDirectory() as temp:
+                        dump_sdk.write_sdk(Path(temp), [], [], game)
+                        text = (Path(temp) / 'fdk.lua').read_text(encoding='utf8')
+                    self.assertEqual(text.count('---@field bind_player_location '), 1)
+                    self.assertIn('fun():(FDKPlayerLocationReader?,FDKPlayerLocation|FDKPlayerLocationFailure)', text)
+                    expected, other = 'reference_changed', 'slot_count_changed'
+                else:
+                    report, assets = catalog(profile(game), ROOT / 'include/fdkss')
+                    rows = [op for op in report['copied_operations'] if 'fdk.bind_player_location' in op['lua_functions']]
+                    if game == 'kyoto':
+                        self.assertFalse(rows)
+                        self.assertTrue(all(b'bind_player_location' not in data for data in assets.values()))
+                        continue
+                    op, = rows
+                    self.assertEqual(op['capability'], 'controlled_character')
+                    self.assertEqual(op['location_reader_bindings'],
+                                     ['engine.controlled_character_location','engine.current_scene','engine.scene_load'])
+                    text = assets[op['annotation']].decode('utf8')
+                    self.assertIn('function fdk.bind_player_location() end', text)
+                    expected, other = 'slot_count_changed', 'reference_changed'
+                self.assertIn('---@alias FDKPlayerLocationReader fun():(FDKPlayerLocation?,FDKPlayerLocationFailure?)', text)
+                failure, = [line for line in text.splitlines() if line.startswith('---@alias FDKPlayerLocationFailure ')]
+                for name in ('scene_changed','scene_unavailable','player_unavailable','selection_changed','read_failed',expected):
+                    self.assertIn(name, failure)
+                self.assertNotIn(other, failure)
+
     def test_slot_pose_observer_declares_count_guard_in_both_sdks(self):
         details = (ROOT / 'include/fdkss/scene_actor_details.lua').read_text(encoding='utf8')
         observer = details.split('function fdk.copy_scene_actor_at_path(', 1)[1].split(
