@@ -39,6 +39,11 @@ These are editor stubs: do not execute them as mod code.
 | Daybreak I / Daybreak II | Application state, Framework timing, current scene, Scene inventory, Actor string metadata, stored spatial components, combined Actor details, field-map character pose, Scene locator, selected health, HP/EP/CP copy and observation, turn-battle flag |
 | Kyoto | Application state, Framework timing, current scene, Scene inventory, Actor string metadata, stored spatial components, exact-slot Actor selector and status key, [character pose and selector copies and watches](scene-actor-spatial.md#watch-a-kyoto-character-by-selector), [character lookup](scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves) and [observation by selector](scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes), combined Actor details with exact selected-slot HP, presentation rectangle, selected-player HP copy and observation, WaveBattle dispatch activity |
 
+The six copied-API bundles declare [bound slot pose readers](scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+in `scene_actor_details.lua`. The two full Sky SDKs declare them in
+`fdk.lua`. A Sky reader can report `reference_changed`. Only Kyoto
+character poses include `actor_selector`.
+
 The scope follows [accepted runtime support](supports.md), including the separate
 six-profile spatial boundary. Current process state and capability availability
 are not observed. Check `game.capabilities` before using a generated declaration.

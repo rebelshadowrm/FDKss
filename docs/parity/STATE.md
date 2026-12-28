@@ -434,6 +434,15 @@ In a separate [development crossing](milestones/M04-ownership.md#development-wat
 the watch followed two selectors into new slots and reported two missing.
 A replacement between polls can go undetected. Actor lifetime remains open.
 
+[PR #66](https://github.com/rebelshadowrm/FDKss/pull/66) recorded RC17
+at `88b03dc4bac281069913e58414909a7986be4507`.
+
+The [bound slot pose reader](milestones/M04-ownership.md#bound-slot-poses-across-updates)
+passed development checks on all eight builds. All 156 poses matched
+independent copies. Six old readers stopped after slot count changes
+during a separate Kyoto crossing. Actor lifetime and the later release
+event remain open.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

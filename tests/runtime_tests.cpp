@@ -2725,6 +2725,34 @@ void test_property_snapshot() {
             "slot_count_changed,missing\ttrue","missing Sky match escaped the second count check");
     tick();
     require(sample.count_reads==4,"cancelled Sky pose watch still queried slot counts");
+    run(R"lua(
+        function bind_sky_pose()
+            return fdk.bind_scene_actor_pose(sky_path,5,'Character',479)
+        end
+        saved_reader,first_pose=bind_sky_pose()
+        assert(type(saved_reader)=='function' and first_pose.first_name==string.char(255))
+        assert(first_pose.token==nil and first_pose.address==nil and first_pose.atomic==false)
+        first_pose.path[1].ordinal=2
+        first_pose.position[1]=42
+        local copy=saved_reader()
+        assert(copy and copy.path[1].ordinal==1 and copy.position[1]==1.5)
+    )lua");
+    sample.slot_token="@fixture2";
+    const auto address_before_replacement=sample.address_reads;
+    require(run("return saved_reader()")=="nil\treference_changed" &&
+            sample.address_reads==address_before_replacement,"bound Sky pose read through a replacement token");
+    sample.slot_token="@fixture";
+    const auto reads_before_recovery=sample.slot_reads;
+    require(run("return saved_reader()")=="nil\treference_changed" && sample.slot_reads==reads_before_recovery,
+            "expired Sky reader resumed when the original token returned");
+    sample.count_reads=0;sample.change_after_lookup=true;
+    require(run("return bind_sky_pose()")=="nil\tslot_count_changed","Sky binding ignored a late count change");
+    sample.change_after_lookup=false;
+    run("saved_reader=assert(bind_sky_pose())");
+    sample.replace_slot=true;sample.slot_reads=0;
+    require(run("return saved_reader()")=="nil\tread_failed","mixed Sky binding escaped a token change within the read");
+    sample.replace_slot=false;
+    require(run("return saved_reader()")=="nil\tread_failed","interrupted Sky reader revived");
     require(run(R"lua(
         sky_slot=fdk.scene_actor_slot_query(sky_path,5,'Character',string.char(255))
         local fields={}
@@ -4261,6 +4289,29 @@ void test_selector_pose() {
     page.emit_selector=false;
     require(run("return read(path,2)")=="nil","missing slot supplied a selector pose");
     page.slots=2;page.emit_selector=true;
+    page.selector=0;
+    run(R"lua(
+        function bind_character()
+            return fdk.bind_scene_actor_pose(path,2,'.?AVActor@chara@tx2@@',2,'Z')
+        end
+        read_bound,baseline=bind_character()
+        assert(baseline.actor_selector==0 and baseline.position[1]==1.5)
+        baseline.actor_selector=42
+        assert(read_bound().actor_selector==0)
+    )lua");
+    page.selector=0xffffffff;
+    require(run("return read_bound()")=="nil\tactor_selector_changed","zero selector did not pin a Kyoto binding");
+    page.selector=0;
+    const auto stale_calls=page.calls;
+    require(run("return read_bound()")=="nil\tactor_selector_changed" && page.calls==stale_calls,
+            "expired Kyoto reader followed a reused selector");
+    page.selector=50100;
+    run("read_bound=assert(bind_character())");
+    page.first_name='B';
+    require(run("return read_bound()")=="nil\tno_match","bound Kyoto character changed its name");
+    page.first_name='Z';page.emit_selector=false;
+    require(run("return bind_character()")=="nil\tread_failed","Kyoto binding accepted a missing selector");
+    page.emit_selector=true;
     run(R"lua(
         events={}
         function record(now,previous,initial)
@@ -4938,7 +4989,76 @@ void test_scene_actor_metadata_copy() {
     pose_tick();empty_slot_tick();pose_tick();
     require(run("return table.concat(counted,','),fdk.cancel_timer(counted_watch)")=="present,present\ttrue",
             "a zero count must interrupt even without a gap callback");
+    run(R"lua(
+        local bind=fdk.bind_scene_actor_pose
+        local kind='.?AVFixture@fdk@@'
+        local path={{class_name='S',ordinal=1},{class_name='S',ordinal=1}}
+        for _,bad in ipairs({false,0,-1,1.0,1.2,'1',{},4097}) do
+            assert(not pcall(bind,path,1,kind,bad))
+        end
+        assert(not pcall(bind,path,1,kind))
+        assert(not pcall(bind,path,1,kind,1,nil,1))
+        assert(not pcall(bind,path,2,kind,1))
+        assert(not pcall(bind,path,1,kind,1,false))
+        assert(not pcall(bind,{},1,kind,1))
+        local missing,reason=bind(path,1,kind,1,'other')
+        assert(not missing and reason=='no_match')
+        local changed,why=bind(path,1,kind,2)
+        assert(not changed and why=='slot_count_changed')
+        function bind_pose()
+            return bind({{class_name='S',ordinal=1},{class_name='S',ordinal=1}},1,kind,1)
+        end
+        bound,baseline=bind(path,1,kind,1)
+        assert(type(bound)=='function' and not pcall(bound,nil))
+        path[2].ordinal=2
+        baseline.first_name='other'
+        baseline.path[1]={}
+        baseline.position[2]=-100
+        local a=assert(bound())
+        assert(a.path[1].ordinal==1 and a.path[2].ordinal==1 and a.first_name==string.char(129,255))
+        assert(a.position[2]==1.5 and 1/a.position[1]==-math.huge and #a.rotation_xyzw==4 and a.atomic==false)
+        a.path[2].ordinal=3
+        a.position[2]=17
+        assert(bound().path[2].ordinal==1 and bound().position[2]==1.5)
+    )lua");
+    state.bytes[140]='b';
+    require(run("return bound()")=="nil\tno_match","omitted name did not pin the first stored bytes");
+    state.bytes=first;
+    const auto inactive_calls=state.calls;
+    require(run("return bound()")=="nil\tno_match" && state.calls==inactive_calls,"missed slot revived");
+    run("bound=assert(bind_pose())");
+    state.nodes[136+4]=2;
+    require(run("return bound()")=="nil\tslot_count_changed","slot count changed within the same Scene");
+    state.nodes[136+4]=1;
+    require(run("return bound()")=="nil\tslot_count_changed","restored count revived an expired reader");
+    run("bound=assert(bind_pose())");
+    const auto same_path_calls=state.calls;
+    load.sequence=1;load.succeeded=false;
+    require(run("return bound()")=="nil\tscene_changed" && state.calls==same_path_calls,
+            "same-path loader completion must stop the reader before resolving the old slot");
+    run("bound=assert(bind_pose())");
+    scene.label="other";
+    require(run("return bound()")=="nil\tscene_changed" && state.calls==same_path_calls+1,
+            "changed Scene reached slot lookup");
+    scene.label=nullptr;
+    require(run("return bind_pose()")=="nil\tscene_unavailable","missing Scene accepted a binding");
+    scene.label="fixture";scene.drifting=true;
+    require(run("return bind_pose()")=="nil\tscene_changed","drifting Scene produced a mixed binding");
+    scene.drifting=false;load.drifting=true;
+    require(run("return bind_pose()")=="nil\tscene_changed","load changed during pose binding");
+    load={};load.fail_on_read=2;
+    require(run("return bind_pose()")=="nil\tread_failed","late load-read failure ignored");
+    load.sequence=-1;
+    require(run("return bind_pose()")=="nil\tread_failed","malformed load snapshot accepted");
+    load={};
+    run("bound=assert(bind_pose())");
+    state.bytes.clear();
+    require(run("return bound()")=="nil\tread_failed","malformed page yielded a pose");
+    state.bytes=first;
+    require(run("return bound()")=="nil\tread_failed","failed native copy did not expire the binding");
+    run("bound,original_pose=bind_pose()");
     std::memcpy(state.bytes.data()+216,&new_slot_y,4);
+    require(run("return bound().position[2],original_pose.position[2]")=="2.5\t1.5","bound pose did not copy the current transform");
     require(run(R"lua(
         local current=slot_query:copy_properties({'position'})
         return current.state,current.atomic,current.values.position[2],saved_slot.values.position[2]

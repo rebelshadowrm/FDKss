@@ -47,7 +47,7 @@ SPECS=(
     ('scene_actor_details','scene_actor_details.lua',NON_SKY,('scene_actor_details_snapshot','scene_actor_tree_details_snapshot',
         'scene_actor_page','scene_actor_page_by_path','nearby_scene_actors','scene_actor_pair_distance',
         'scene_actor_transform_snapshot','observe_scene_actor_transform','scene_actor_query','scene_actor_slot_query',
-        'scene_actor_slots_by_path','copy_scene_actor_at_path','observe_scene_actor_at_path','scene_actor_region')),
+        'scene_actor_slots_by_path','copy_scene_actor_at_path','observe_scene_actor_at_path','bind_scene_actor_pose','scene_actor_region')),
     ('scene_actor_slot_health','scene_actor_slot_health.lua',('ysx','ysxpn'),('scene_actor_health_at_path',)),
     ('scene_actor_slot_keys','scene_actor_slot_keys.lua',('kyoto',),('scene_actor_keys_at_path',)),
     ('scene_actor_selector_page','scene_actor_selector_page.lua',('kyoto',),

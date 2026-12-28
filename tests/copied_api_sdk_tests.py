@@ -172,6 +172,30 @@ class CatalogTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):catalog(profile('ysx'),Path(tmp))
 
+    def test_pose_reader_carries_the_profile_specific_refusals(self):
+        for game in BUILDS:
+            with self.subTest(game=game):
+                if game in ('sky1', 'sky2'):
+                    with tempfile.TemporaryDirectory() as temp:
+                        dump_sdk.write_sdk(Path(temp), [], [], game)
+                        text = (Path(temp) / 'fdk.lua').read_text(encoding='utf8')
+                    self.assertEqual(text.count('---@field bind_scene_actor_pose '), 1)
+                    self.assertIn('expected_slot_count:integer,expected_name?:string):(FDKPoseReader?', text)
+                    changed, other = 'reference_changed', 'actor_selector_changed'
+                else:
+                    report, assets = catalog(profile(game), ROOT / 'include/fdkss')
+                    details, = [op for op in report['copied_operations'] if op['capability']=='scene_actor_details']
+                    self.assertIn('fdk.bind_scene_actor_pose', details['lua_functions'])
+                    text = assets[details['annotation']].decode('utf8')
+                    self.assertIn('function fdk.bind_scene_actor_pose(path,direct_slot,class_name,expected_slot_count,expected_name)', text)
+                    self.assertIn('---@return FDKBoundActorPose|FDKPoseFailure initial_or_reason', text)
+                    changed, other = 'actor_selector_changed', 'reference_changed'
+                failure, = [line for line in text.splitlines() if line.startswith('---@alias FDKPoseFailure ')]
+                for name in ('scene_changed', 'scene_unavailable', 'slot_count_changed', 'no_match', 'read_failed', changed):
+                    self.assertIn(name, failure)
+                self.assertNotIn(other, failure)
+                self.assertIn('---@alias FDKPoseReader fun():(', text)
+
     def test_slot_pose_observer_declares_count_guard_in_both_sdks(self):
         details = (ROOT / 'include/fdkss/scene_actor_details.lua').read_text(encoding='utf8')
         observer = details.split('function fdk.copy_scene_actor_at_path(', 1)[1].split(

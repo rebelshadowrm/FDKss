@@ -32,6 +32,13 @@ function inspect_scene_pose(path, direct_slot, expected_class, expected_name)
     return fdk.copy_scene_actor_at_path(path, direct_slot, expected_class, expected_name)
 end
 
+-- Use one row of scene_actor_slots_by_path and its page's full slot_count.
+-- Keep the reader for later updates. A refusal is final for this selection.
+function bind_scene_pose(locator, slot_count)
+    return fdk.bind_scene_actor_pose(locator.path, locator.direct_slot, locator.class_name,
+                                     slot_count, locator.first_name)
+end
+
 -- On Kyoto, omit the selector to discover the value stored alongside the pose.
 function inspect_scene_pose_with_selector(path, direct_slot, expected_name, expected_selector)
     return fdk.copy_scene_actor_pose_with_selector(path, direct_slot, expected_name, expected_selector)

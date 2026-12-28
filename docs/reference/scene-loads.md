@@ -44,6 +44,13 @@ the same path loads again, when all copied values remain equal, and when
 the loader returns `false`. A mod that computes a delta should start over
 whenever `initial` is true.
 
+A [bound pose reader](scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+also checks the completion sequence before and after each call, including
+the initial copy. A changed sequence ends the selection with `scene_changed`,
+even on a failed load or a reload of the same path. A failed sequence
+read ends it with `read_failed`. Sky checks the current map and a guarded
+Actor reference without a loader sequence.
+
 A Scene can gain or lose Actors within one load. The
 [optional count check for slot poses](scene-actor-spatial.md#check-the-owning-scene-during-a-watch)
 also starts a fresh comparison after a sampled mismatch. If the load

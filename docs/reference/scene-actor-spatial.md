@@ -426,6 +426,63 @@ reference again after reading its properties. A later call resolves the slot
 again, so a replacement with the expected class and name can qualify.
 ObjectProbe exposes the shared operation as `inspect_scene_pose`.
 
+### Bind a slot pose for later reads
+
+Use `fdk.bind_scene_actor_pose(path, direct_slot, class_name, expected_slot_count,
+expected_name?)` when a later update must stop at the first sign that your
+selection changed. Choose a row from a [slot page](#list-the-direct-slots-in-a-scene)
+and pass the page's full `slot_count`. The number of rows on the page can be
+much smaller.
+
+```lua
+-- At selection time, keep the reader and the initial copy.
+local read, initial = fdk.bind_scene_actor_pose(
+    row.path, row.direct_slot, row.class_name, page.slot_count, row.first_name)
+if not read then
+    print("Selection failed", initial)
+    return
+end
+
+-- Call this from a later update in the same mod.
+local function displacement_x()
+    local pose, reason = read()
+    if not pose then return nil, reason end
+    return pose.position[1] - initial.position[1]
+end
+```
+
+Each successful call returns a new [pose copy](#copy-a-scene-slot-pose-across-games).
+Changing the input path or a returned table cannot change the reader's
+selection. Omit the name to bind the first name bytes observed on the
+initial read. An empty string requires an empty name. ObjectProbe exposes
+the example as `bind_scene_pose(row, page.slot_count)`.
+
+The reader takes no arguments and creates no timer. A failed check returns
+`nil, reason`. All later calls return that same failure without another
+lookup, even if the slot looks valid again. Select a fresh row and bind
+again to resume. Use a [pose watch](#observe-a-scene-slot-pose) for periodic
+samples that can start a new comparison after a gap.
+
+| Reason | What the reader observed |
+| --- | --- |
+| `scene_unavailable` | The current Scene or the path's slot count was unavailable. |
+| `scene_changed` | The Scene identifier changed during or between reads, or a new [loader completion](scene-loads.md#scene-observer-baselines) appeared on a build with load tracking. |
+| `slot_count_changed` | The owning Scene's direct slot count differed from the supplied count. |
+| `no_match` | The slot had no matching Actor with the required class and name. |
+| `reference_changed` | On Sky, the guarded reference was missing or different when the reader tried to resolve it again. |
+| `actor_selector_changed` | A Kyoto character in the same slot had a different selector, including a change to or from zero. |
+| `read_failed` | A copy failed validation or the reader could not finish its checks. |
+
+Invalid arguments and unavailable APIs raise errors. Use slots 1 through
+4096. The full count must include the slot and can reach 16384 on Sky
+or 4096 on the other builds. The exact Kyoto character class requires
+its selector page. Its pose includes `actor_selector`.
+
+These reads are non-atomic. The comparisons start at binding time, so a
+change since the page was listed can go undetected. A replacement between
+calls can also pass every check if it has the same observed values.
+The reader exposes no native pointer and cannot establish Actor lifetime.
+
 ### Observe a Scene slot pose
 
 `fdk.observe_scene_actor_at_path(path, direct_slot, class_name, expected_name,

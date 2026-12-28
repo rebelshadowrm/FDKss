@@ -745,6 +745,14 @@ pose readings. The other seven games refused the watch. In a separate
 two selectors moved to earlier slots and two became missing. Each slot
 count change started a new comparison. A selector can repeat between polls.
 
+The [bound pose reader](scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+passed [development checks](../parity/milestones/M04-ownership.md#bound-slot-poses-across-updates)
+on all eight pinned builds. Each reader returns owned copies and stops
+at its first failed check. At the Kyoto barrier, six old readers refused
+after slot count changes and eight new selections matched independent
+copies. Reuse between calls can remain invisible. Same-address replacement
+on Sky and a changed Kyoto selector at a fixed count have generated coverage.
+
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
 The portable locator page is declared for eight pinned builds. Protected Sky2 matched three pages with 36 locators in each of two samples. Horizon matched two pages with 20 locators. ObjectProbe reopened selected rows through the property query. Empty and unverified slots, continuation and truncation have fixture coverage. [List Scene slots](scene-actor-spatial.md#list-the-direct-slots-in-a-scene)
