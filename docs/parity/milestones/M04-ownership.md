@@ -1339,3 +1339,53 @@ package tests establish field observations across reload. They cannot
 rule out a replacement between samples. The next lifetime check will
 compare character removal during `EV_01_18_04` with the deferred list
 and the Scene slot.
+
+### Bound slot poses across updates
+
+The [bound reader](../../reference/scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+lets a mod sample one direct slot on demand and stop after the first
+failed check. It copies the path and first stored name, checks the exact
+class and full direct slot count, and compares the Scene identifier around
+each copy. The six builds with loader observations also compare the
+completion sequence. On Sky, the reader checks the guarded reference
+before reading properties. On Kyoto it compares the selector for the
+character class, including zero.
+
+The installed development build passed in eight separate copied-save
+fields. In each Lua generation we bound 13 slots across the eight games,
+including five nested paths, and another 13 Kyoto characters. Each reader
+returned an initial pose and two later copies. Across both generations
+all 156 poses matched the independent reads for all seven stored float
+components. All 52 wrong counts and 26 wrong names were refused.
+
+The first attempts on each Sky build ended during audio sampling before
+FDKss loaded. We verified both exits and repeated the full checks in
+fresh processes. All accepted processes exited normally. The Daybreak
+games and Horizon wrote to their isolated save copies. The runner
+verified restoration of every original profile.
+
+#### Held readers at the Kyoto barrier
+
+We sampled a separate copy of the dungeon at three points. The path and
+load sequence stayed the same. Each new reader returned an initial copy
+and a second copy after we edited the first table. All 16 copies matched
+the independently sampled selectors, slots and transforms.
+
+| Sample | Direct slots | Newly bound slots | Earlier readers returning `slot_count_changed` |
+| --- | ---: | --- | ---: |
+| Approach | 481 | 468 through 471 | 0 |
+| Dialogue | 480 | 468 and 469 | 4 |
+| Tutorial | 479 | 468 and 469 | 6 |
+
+The four selector watches also saw 479 slots between the approach and
+dialogue. Selectors 50100 and 50101 moved from slots 470 and 471 into
+468 and 469. Selectors 60000 and 60001 disappeared. All six expired
+readers still refused after we cancelled the ten watches. The separate
+passive trace had three sampling gaps. We sent no dialogue or panel
+inputs, and the copied save was unchanged.
+
+Generated tests cover a changed Sky token at the same address, a Kyoto
+selector change with an unchanged slot count, changes during a read,
+failed loader completions and restored counts after refusal. The live
+tests cannot rule out reuse between calls or establish release order.
+The next lifetime check remains the later `EV_01_18_04` event.

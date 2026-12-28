@@ -3040,7 +3040,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             assert(expected_selector==nil or valid_actor_selector(expected_selector),'invalid expected Actor selector')
             return checked_actor_slot(path,slot,kyoto_actor_class,name,4096,extra)
         end
-        local function read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count,binding,expected_selector)
+        local function read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,expected_slot_count,binding,expected_selector,expected_token)
             local name,position,rotation,selector
             local token
             if guarded then
@@ -3050,6 +3050,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     if gap then return nil,nil,gap end
                 end
                 token=guarded_actor_slot_token(path,direct_slot,class_name,expected_name)
+                if expected_token and token~=expected_token then return nil,nil,'reference_changed' end
                 if token then
                     local value=guarded_slot_values(token,path,direct_slot,class_name,expected_name,{'class','name','position','rotation_xyzw'})
                     name,position,rotation=value.name,value.position,value.rotation_xyzw
@@ -4559,14 +4560,74 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             return {path=copy_scene_path(path),direct_slot=slot,class_name=class_name,first_name=row.name,
                     position={x,y,z},rotation_xyzw={qx,qy,qz,qw},actor_selector=row.actor_selector,atomic=false}
         end
+        local function check_slot_count(expected,direct_slot,guarded)
+            assert(math.type(expected)=='integer' and expected>=direct_slot and
+                   expected<=(guarded and 16384 or 4096),'invalid expected Scene slot count')
+            assert(not guarded or fdk.binding_kind('engine.scene_actor_slots_by_path')=='typed','Scene slot counts unavailable')
+        end
+    )lua" R"lua(
+        -- A bound reader never follows a recovery. Only copied locator data and
+        -- the private Sky generation token survive between calls.
+        function fdk.bind_scene_actor_pose(path,direct_slot,class_name,expected_slot_count,expected_name,...)
+            path=checked_actor_slot(path,direct_slot,class_name,expected_name,4096,select('#',...))
+            local binding=class_name==kyoto_actor_class and selector_page or nil
+            local guarded=not binding and guarded_scene_slot_pose()
+            check_slot_count(expected_slot_count,direct_slot,guarded)
+            if binding then
+                assert(fdk.binding_kind(binding)=='typed','Scene Actor selector pose unavailable')
+            end
+            if not guarded then
+                assert(fdk.binding_kind('engine.current_scene')=='typed' and fdk.binding_kind('engine.scene_load')=='typed',
+                       'Scene identity and load tracking required for bound poses')
+            end
+            local scene=scene_identity_reader()
+            local identity,sequence,token,selector,failure
+            local function copy()
+                local before=scene()
+                if not before then return nil,'scene_unavailable' end
+                if identity and not same_scene_copy(identity,before) then return nil,'scene_changed' end
+                local pose,key,problem=read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,
+                                                           expected_slot_count,binding,selector,token)
+                if not same_scene_copy(before,scene()) then return nil,'scene_changed' end
+                if not pose then return nil,problem or 'no_match' end
+                if not identity then
+                    identity,token,selector,expected_name=before,key,pose.actor_selector,pose.first_name
+                end
+                pose.path=copy_scene_path(path)
+                return pose
+            end
+            local function read(...)
+                assert(select('#',...)==0,'a bound pose reader takes no arguments')
+                if failure then return nil,failure end
+                if not guarded then
+                    local current=checked_scene_load()
+                    if not current then failure='read_failed'
+                    elseif sequence and current~=sequence then failure='scene_changed' end
+                    if failure then return nil,failure end
+                    sequence=current
+                end
+                local ok,pose,problem=pcall(copy)
+                if not guarded then
+                    local after=checked_scene_load()
+                    if not after then failure='read_failed'
+                    elseif sequence~=after then failure='scene_changed' end
+                end
+                if not failure then
+                    if not ok then failure='read_failed'
+                    elseif not pose then failure=problem end
+                end
+                if failure then return nil,failure end
+                return pose
+            end
+            local initial,reason=read()
+            if not initial then return nil,reason end
+            return read,initial
+        end
+    )lua" R"lua(
         local function observe_slot_pose(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,guarded,binding,expected_selector)
             assert(type(callback)=='function' and (on_interruption==nil or type(on_interruption)=='function'),
                    'expected a Scene slot pose observer and optional interruption callback')
-            if expected_slot_count~=nil then
-                assert(math.type(expected_slot_count)=='integer' and expected_slot_count>=direct_slot and
-                       expected_slot_count<=(guarded and 16384 or 4096),'invalid expected Scene slot count')
-                assert(not guarded or fdk.binding_kind('engine.scene_actor_slots_by_path')=='typed','Scene slot counts unavailable')
-            end
+            if expected_slot_count~=nil then check_slot_count(expected_slot_count,direct_slot,guarded) end
             local scene=scene_identity_reader()
             local last_key,scope,gap=nil,0,nil
             local function copy()

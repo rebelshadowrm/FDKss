@@ -193,6 +193,21 @@ function fdk.copy_scene_actor_at_path(path,direct_slot,class_name,expected_name)
 ---@return integer token Cancel with fdk.cancel_timer.
 function fdk.observe_scene_actor_at_path(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count) end
 
+---@alias FDKPoseFailure 'scene_changed'|'scene_unavailable'|'slot_count_changed'|'no_match'|'actor_selector_changed'|'read_failed'
+---@class FDKBoundActorPose : FDKSceneActorSlotPose
+---@field actor_selector? integer Only for a Kyoto character.
+---@alias FDKPoseReader fun():(FDKBoundActorPose?,FDKPoseFailure?)
+
+---Recheck this slot on each call. Any failed check permanently expires the reader.
+---@param path FDKScenePathPart[]
+---@param direct_slot integer One-based direct slot, 1 through 4096.
+---@param class_name string Exact concrete Actor class.
+---@param expected_slot_count integer Full direct slot count of the owning Scene.
+---@param expected_name? string Exact first name bytes. Omit to bind the first observed name.
+---@return FDKPoseReader? read Nil if there was no initial match or a check failed.
+---@return FDKBoundActorPose|FDKPoseFailure initial_or_reason
+function fdk.bind_scene_actor_pose(path,direct_slot,class_name,expected_slot_count,expected_name) end
+
 ---@class FDKSceneActorRegionMatch : FDKSceneActorLocator
 ---@field position number[] Three stored float32 components.
 ---@field distance_squared number Squared separation in stored coordinate units.

@@ -368,6 +368,8 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
             '---@class FDKSceneActorSlotSample','---@field state "present"|"missing"|"absent"',
             '---@field scene_kind? string','---@field scene_value? string',
             '---@field pose? FDKSceneActorSlotPose','---@field atomic false']
+    lua += ['---@alias FDKPoseFailure "scene_changed"|"scene_unavailable"|"slot_count_changed"|"no_match"|"reference_changed"|"read_failed"',
+            '---@alias FDKPoseReader fun():(FDKSceneActorSlotPose?,FDKPoseFailure?)']
     lua += ['---@class FDKGuardedSceneSlotSample',
             '---@field state "unique"|"missing"|"absent"','---@field count integer',
             '---@field values? table<string,string|integer|number|boolean|number[]>',
@@ -578,6 +580,7 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
         '---@field set_scene_actor_resource_if_current fun(locator:{path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string},resource:"hp"|"ep"|"cp",expected:integer,replacement:integer):{state:"applied"|"value_changed"|"selection_changed",applied?:boolean,previous?:integer,value?:integer,maximum?:integer,atomic:false}',
         '---@field prepare_scene_actor_position_edit fun(locator:{path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,first_name:string},expected:number[],replacement:number[]):{commit:fun():{state:"submitted"|"value_changed"|"selection_changed"|"spent",submitted?:boolean,previous?:number[],atomic:false},cancel:fun():boolean}?',
         '---@field copy_scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name?:string):FDKSceneActorSlotPose?',
+        '---@field bind_scene_actor_pose fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,class_name:string,expected_slot_count:integer,expected_name?:string):(FDKPoseReader?,FDKSceneActorSlotPose|FDKPoseFailure)',
         '---@field observe_scene_actor_at_path fun(path:{class_name:string,ordinal:integer}[],direct_slot:integer,expected_class:string,expected_name:string|nil,seconds:number,callback:fun(current:FDKSceneActorSlotSample,previous:FDKSceneActorSlotSample?,initial:boolean),on_interruption?:fun(reason:"scene_changed"|"scene_unavailable"|"read_failed"|"slot_count_changed"),expected_slot_count?:integer):integer',
         '---@field find_actor_by_entity_id fun(id:integer, class_name?:string):FDKEntitySelection|nil',
         '---@field current_player_actor fun():FDK_actor|nil',

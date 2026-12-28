@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.17).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.18).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -19,6 +19,10 @@ Lua mods can also pass a page's `slot_count` to a
 [Scene slot pose watch](docs/reference/scene-actor-spatial.md#check-the-owning-scene-during-a-watch).
 The watch skips mismatches and starts a new comparison when the
 expected count returns.
+
+For a delayed read that must stop after a mismatch, [bind a slot pose](docs/reference/scene-actor-spatial.md#bind-a-slot-pose-for-later-reads).
+The reader checks the Scene, slot count, class and name on each call.
+A refusal is final. Matching samples cannot prove continuous Actor identity.
 
 On Kyoto, [find a character after its slot moves](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves).
 A unique selector returns the current slot and pose. Missing and
