@@ -3087,13 +3087,14 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local pose=read_scene_slot_pose(path,direct_slot,kyoto_actor_class,expected_name,false,nil,selector_page,expected_selector)
             return pose
         end
-        function fdk.find_scene_actor_by_selector(path,actor_selector,...)
-            local binding='engine.scene_actor_by_selector'
-            assert(fdk.binding_kind(binding)=='typed','Scene Actor selector lookup unavailable')
-            assert(select('#',...)==0 and type(path)=='table' and valid_actor_selector(actor_selector),
+        local function checked_selector_path(path,actor_selector,extra)
+            assert(fdk.binding_kind('engine.scene_actor_by_selector')=='typed','Scene Actor selector lookup unavailable')
+            assert(extra==0 and type(path)=='table' and valid_actor_selector(actor_selector),
                    'expected a Scene path and an unsigned 32-bit Actor selector')
-            path=copy_scene_path(path)
-            local copy=copy_actor_metadata(binding,true,false,encode_scene_path(path),actor_selector)
+            return copy_scene_path(path)
+        end
+        local function find_by_selector(path,actor_selector)
+            local copy=copy_actor_metadata('engine.scene_actor_by_selector',true,false,encode_scene_path(path),actor_selector)
             if not copy then return nil end
             local index=resolve_scene_path(copy.nodes,sibling_ordinals(copy.nodes),path)
             local node,count=copy.nodes[index],copy.selector_matches
@@ -3109,6 +3110,10 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                              position=actor.translation,rotation_xyzw=actor.rotation_xyzw,atomic=false}
             end
             return result
+        end
+        function fdk.find_scene_actor_by_selector(path,actor_selector,...)
+            path=checked_selector_path(path,actor_selector,select('#',...))
+            return find_by_selector(path,actor_selector)
         end
     )lua" R"lua(
         local function read_property_values(root, selected, fields)
@@ -4540,6 +4545,20 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             end,notify,true,{'scene_kind','scene_value'},copy_row)
         end
     )lua" R"lua(
+        -- Compare the original float bytes. Each delivery gets fresh path and transform tables.
+        local function pack_actor_pose(row,pose)
+            row.name=pose.first_name
+            row.actor_selector=pose.actor_selector
+            row.position=string.pack('<fff',table.unpack(pose.position))
+            row.rotation=string.pack('<ffff',table.unpack(pose.rotation_xyzw))
+        end
+        local function unpack_actor_pose(row,path,slot,class_name)
+            if not row.position then return nil end
+            local x,y,z=string.unpack('<fff',row.position)
+            local qx,qy,qz,qw=string.unpack('<ffff',row.rotation)
+            return {path=copy_scene_path(path),direct_slot=slot,class_name=class_name,first_name=row.name,
+                    position={x,y,z},rotation_xyzw={qx,qy,qz,qw},actor_selector=row.actor_selector,atomic=false}
+        end
         local function observe_slot_pose(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,guarded,binding,expected_selector)
             assert(type(callback)=='function' and (on_interruption==nil or type(on_interruption)=='function'),
                    'expected a Scene slot pose observer and optional interruption callback')
@@ -4563,23 +4582,13 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 last_key=key
                 local row={state=not after and 'absent' or pose and 'present' or 'missing',
                            scene_kind=after and after.kind,scene_value=after and after.value,scope=scope}
-                if pose then
-                    row.name=pose.first_name
-                    row.actor_selector=pose.actor_selector
-                    row.position=string.pack('<fff',table.unpack(pose.position))
-                    row.rotation=string.pack('<ffff',table.unpack(pose.rotation_xyzw))
-                end
+                if pose then pack_actor_pose(row,pose) end
                 return row
             end
             local function sample(row)
                 if not row then return nil end
                 local result={state=row.state,scene_kind=row.scene_kind,scene_value=row.scene_value,atomic=false}
-                if row.state=='present' then
-                    local x,y,z=string.unpack('<fff',row.position)
-                    local qx,qy,qz,qw=string.unpack('<ffff',row.rotation)
-                    result.pose={path=copy_scene_path(path),direct_slot=direct_slot,class_name=class_name,first_name=row.name,
-                                 position={x,y,z},rotation_xyzw={qx,qy,qz,qw},actor_selector=row.actor_selector,atomic=false}
-                end
+                result.pose=unpack_actor_pose(row,path,direct_slot,class_name)
                 return result
             end
             local notify=on_interruption and function() on_interruption(gap) end
@@ -4596,6 +4605,43 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             path=checked_selector_slot(path,direct_slot,expected_name,expected_selector,select('#',...))
             return observe_slot_pose(path,direct_slot,kyoto_actor_class,expected_name,seconds,callback,on_interruption,
                                      expected_slot_count,false,selector_page,expected_selector)
+        end
+    )lua" R"lua(
+        function fdk.observe_scene_actor_by_selector(path,actor_selector,seconds,callback,on_interruption,...)
+            path=checked_selector_path(path,actor_selector,select('#',...))
+            assert(fdk.binding_kind('engine.current_scene')=='typed' and fdk.binding_kind('engine.scene_load')=='typed',
+                   'Scene identity and load tracking required for selector observation')
+            assert(type(callback)=='function' and (on_interruption==nil or type(on_interruption)=='function'),
+                   'expected a selector observer and optional interruption callback')
+            local scene=scene_identity_reader()
+            local gap
+            local function read()
+                local before=scene()
+                local current=find_by_selector(path,actor_selector)
+                local after=scene()
+                if not same_scene_copy(before,after) then return nil,'scene_changed' end
+                if not after or not current then return nil,'scene_unavailable' end
+                local row={state=current.state,count=current.count,scene_index=current.scene_index,
+                           slot_count=current.slot_count,scene_kind=after.kind,scene_value=after.value}
+                if current.pose then
+                    row.slot=current.pose.direct_slot
+                    pack_actor_pose(row,current.pose)
+                end
+                return row
+            end
+            local function sample(row)
+                if not row then return nil end
+                return {state=row.state,count=row.count,scene_index=row.scene_index,slot_count=row.slot_count,
+                        scene_kind=row.scene_kind,scene_value=row.scene_value,atomic=false,
+                        pose=unpack_actor_pose(row,path,row.slot,kyoto_actor_class)}
+            end
+            -- A selector can be reused. Never compare poses across a change of locator.
+            local scoped=load_scoped(read,function(why) gap=why end)
+            return observe_copy(scoped,
+                {'state','count','scene_index','slot_count','scene_kind','scene_value','slot','name','position','rotation','actor_selector'},
+                seconds,function(now,previous,initial) callback(sample(now),sample(previous),initial) end,
+                on_interruption and function() on_interruption(gap) end,true,
+                {'scene_kind','scene_value','scene_index','slot_count','state','slot','name'})
         end
     )lua" R"lua(
         observe_scene_query=function(read,selected,fields,seconds,callback,on_interruption,guarded,resume_on_read_failure)

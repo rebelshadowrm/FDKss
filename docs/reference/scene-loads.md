@@ -34,7 +34,7 @@ sequence before and after each sample.
 
 | Observer | If a completion arrives during the read |
 |---|---|
-| [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`, Kyoto's `observe_scene_actor_pose_with_selector`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
+| [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`, Kyoto's `observe_scene_actor_pose_with_selector` and `observe_scene_actor_by_selector`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
 | [Actor query](scene-actor-spatial.md) (`query:observe_properties`) | Skip the sample and call the optional interruption handler with no arguments. |
 | [Class count](scene-inventory.md), [name count](scene-actor-metadata.md) and [named transform](scene-actor-spatial.md) | Skip the sample and report `scene_changed` to the optional interruption callback. |
 
@@ -54,8 +54,10 @@ can also distinguish different selectors within one load. If you require
 a particular selector, a mismatch reports `actor_selector_changed`.
 Without that requirement, the watch starts a new comparison when it sees
 a different selector. The watch stays on its original direct slot.
-If the character may have moved, [look up the selector again](scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
-and check for a unique match before starting a new watch.
+If the character can move to another slot, [observe the selector across slots](scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes).
+That watch searches the same Scene path each time. It starts a new
+comparison on a change of slot, slot count or match state. An unavailable
+path interrupts it. A missing or ambiguous match delivers a count without a pose.
 
 Before the first observed completion the empty cache is a valid starting
 point. An unreadable sequence interrupts sampling. Handlers that take a

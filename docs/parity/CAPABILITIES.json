@@ -221,6 +221,18 @@
       "limits": "Direct character Actors of a single Scene. Non-atomic reads and reusable selectors cannot prove an Actor's lifetime or identity across calls."
     },
     {
+      "id": "P04.kyoto-selector-watch",
+      "operation": "Observe a Kyoto character selector across direct slot changes in one Scene. Deliver a copied pose only while the selector matches exactly once.",
+      "profiles": ["kyoto"],
+      "states": "Development field before and after Lua reload. Four watches on a separate barrier crossing restarted at each observed slot count change. Two selectors moved and two became missing. Generated cases cover ambiguity.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.17",
+      "evidence": ["../reference/scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes", "milestones/M04-ownership.md#observe-a-kyoto-selector-as-slots-move"],
+      "limits": "Exact Kyoto character class in the chosen Scene. Polls are non-atomic and may miss a replacement or a reused selector. No retained identity or release order."
+    },
+    {
       "id": "P04.copied-scene-watch-baselines",
       "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],

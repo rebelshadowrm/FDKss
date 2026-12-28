@@ -1259,6 +1259,55 @@ The runner verified normal exit and restoration of all eight original
 profiles.
 
 The [barrier crossing](#development-barrier-crossing) used the
-development build. The next test will trace character removal during
-`EV_01_18_04` and compare the Scene slot with the deferred list.
-The order of release remains open.
+development build.
+
+### Observe a Kyoto selector as slots move
+
+The [new watch](../../reference/scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes)
+repeats the checked lookup at each interval. It holds a copied path
+and selector. Missing and ambiguous results carry a count without a
+pose. A changed slot or slot count starts a new comparison even when
+the transform stays the same. The existing fixed-slot watch continues
+to monitor its original slot.
+
+Generated cases cover movement, a change of first name, ambiguity,
+an unavailable Scene, a load or Scene change during the read, recovery
+without an interruption handler, edits to callback tables, callback
+failure and cancellation. The installed development SDK and ObjectProbe
+passed on Windows.
+
+In the pinned Kyoto field we watched 13 selectors before and after
+Lua reload. Independent reads matched the slots and selectors in all
+26 results and all 182 transform components. In each generation an
+unused selector returned `missing` and an unrelated Scene path
+interrupted the watch. The other seven builds refused the new watch
+before and after reload. All eight passed the 130 existing pose
+watches, including the stale-count checks.
+
+#### Development watch at the barrier
+
+We started four selector watches and six fixed-slot controls on a
+separate copy of the dungeon save. The Scene path and load sequence
+stayed constant. Each selector watch delivered four initial samples.
+
+| Observation | Direct slots | Selectors 60000 and 60001 | Selectors 50100 and 50101 |
+| --- | ---: | --- | --- |
+| Approach | 481 | 468 and 469 | 470 and 471 |
+| Crossing | 479 | Missing | 468 and 469 |
+| Dialogue | 480 | Missing | 468 and 469 |
+| Tutorial | 479 | Missing | 468 and 469 |
+
+At the approach, dialogue and tutorial we compared the four latest
+watch results and four fresh lookups with character lists read before
+and after the calls. All 12 comparisons agreed, including every
+available transform. The crossing row comes from the callbacks.
+The separate passive trace recorded 163 samples and two gaps.
+It cannot establish release order. No dialogue or tutorial input was
+sent. All ten watches stayed quiet after cancellation. The game
+exited normally, restored the hooks and original profile, and left
+the copied save unchanged.
+
+A selector can repeat between samples. Retained Actor identity and
+lifetime remain open. The field investigation continues with
+`EV_01_18_04` to compare character release with the Scene slot and
+the deferred list.
