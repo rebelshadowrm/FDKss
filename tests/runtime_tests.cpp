@@ -432,6 +432,215 @@ void test_field_bookmarks() {
     run("fdk.controlled_character_snapshot=function() error('read failed') end");tick();
     require(run("return table.concat(states,','),failure:find('read failed',1,true)~=nil,fdk.cancel_timer(region)")==
             "inside\ttrue\tfalse","frozen region, zero radius and cancellation on failed read");
+    run(setup);
+    run(R"lua(
+        local kind,copy=fdk.binding_kind,fdk.controlled_character_snapshot
+        function fdk.binding_kind(name)
+            if name=='engine.scene_load' then return 'typed' end
+            return kind(name)
+        end
+        serial=0
+        function fdk.scene_load_snapshot()
+            if load_error then error('missing completion') end
+            if serial~=0 then return {sequence=serial,succeeded=false} end
+        end
+        function fdk.controlled_character_snapshot()
+            local value=copy()
+            if during then serial=serial+1 end
+            if fail_after then load_error=true end
+            return value
+        end
+        local center=assert(fdk.player_location_snapshot())
+        during=true
+        assert(not pcall(fdk.player_location_snapshot))
+        during=false
+        fail_after=true
+        assert(not pcall(fdk.player_location_snapshot))
+        fail_after,load_error=false,false
+        events={}
+        region=fdk.observe_player_region(center,0,.01,function(state,prior,initial)
+            events[#events+1]=state..'/'..(prior or '-')..'/'..tostring(initial)
+        end,function(reason) stopped=reason end)
+    )lua");
+    tick();tick();
+    run("serial=serial+1");tick();tick();
+    run("during=true");tick();tick();
+    run("during=false");tick();
+    run("position={1,2,3}");tick();
+    run("fail_after=true");tick();
+    run("load_error=false;fail_after=false;position=nil");tick();
+    require(run("return table.concat(events,','),stopped:find('Scene load read failed',1,true)~=nil,fdk.cancel_timer(region)")==
+            "inside/-/true,inside/-/true,transition/inside/false,inside/-/true,outside/inside/false\ttrue\tfalse",
+            "same-name completions, failed loader return, discarded coordinates and cancelled region");
+}
+void test_bound_player_location() {
+    Fixture f;
+    fs::create_directories(f.root);
+    fs::copy(FDKSS_FIELD_BOOKMARKS,f.root/"Location",fs::copy_options::recursive);
+    std::ofstream(f.root/"Location"/"enabled.txt")<<"1";
+    f.create();
+    require(fdkss_start(f.runtime)==FDKSS_OK,"location fixture startup");
+    char output[512]{};
+    auto run=[&](const char *source){
+        if(fdkss_execute(f.runtime,"Location",source,output,sizeof(output))!=FDKSS_OK)
+            throw std::runtime_error(fdkss_last_error(f.runtime));
+        return std::string(output);
+    };
+    require(run(R"lua(
+        local bind=fdk.bind_player_location
+        assert(not pcall(bind))
+        local fields={controlled_character=true,current_scene=true,scene_load=true}
+        fdk.binding_kind=function(name)
+            if fields[name:sub(8)] then return 'typed' end
+        end
+        assert(not pcall(bind))
+        fields.controlled_character_location=true
+        local calls=0
+        local function fixture()
+            return {scene='same',serial=0,index=3,slot=2,count=2,kind='Player',name=string.char(255),
+                    pose=string.pack('<I4I4fffff',0x80000000,1,3,0,0,0,1)}
+        end
+        local state=fixture()
+        local function node(parent,count,class) return string.pack('<I4I4c128',parent,count,class) end
+        fdk.invoke=function(op,...)
+            assert(select('#',...)==0)
+            calls=calls+1
+            if op=='engine.current_scene' then
+                if not state.scene then return nil end
+                return 'name',state.scene
+            end
+            if op=='engine.scene_load' then
+                if state.load_error then error('unavailable') end
+                if state.serial==0 then return nil end
+                return state.serial,'same',false
+            end
+            assert(op=='engine.controlled_character_location')
+            if state.absent then return nil end
+            if state.read_error then error('no copy') end
+            if state.change_scene then state.scene='other' end
+            if state.change_load then state.serial=state.serial+1 end
+            if state.fail_after then state.load_error=true end
+            local tree=node(0,0,'Root')..node(1,2,'Child')..node(1,state.count,'Child')
+            local values={3,state.index,state.slot,state.kind,state.name,state.tree or tree,state.pose}
+            return table.unpack(values,1,state.arity or 7)
+        end
+        assert(not pcall(bind,nil) and calls==0)
+        local sample,first=bind()
+        assert(sample and first.scene_value=='same' and first.scene_kind=='name' and first.atomic==false)
+        assert(1/first.position[1]==-math.huge and first.position[2]==2^-149 and first.position[3]==3)
+        first.position[1],first.scene_value=99,'another'
+        local before=calls
+        assert(not pcall(sample,nil) and calls==before)
+        state.pose=string.pack('<fffffff',2,3,4,0,0,0,1)
+        local copy=sample()
+        assert(copy.scene_value=='same' and copy.position[1]==2 and copy.position[3]==4)
+        local function refuses(change,expected)
+            state=fixture()
+            local read=assert(bind())
+            for key,value in pairs(change) do state[key]=value end
+            local v,reason=read()
+            assert(v==nil and reason==expected,tostring(reason))
+            state=fixture()
+            local n=calls
+            local later,again=read()
+            assert(later==nil and again==expected and calls==n)
+        end
+        for _,change in ipairs({{index=2},{slot=1},{kind='Another'},{name=''}}) do
+            refuses(change,'selection_changed')
+        end
+        refuses({count=3},'slot_count_changed')
+        refuses({absent=true},'player_unavailable')
+        refuses({scene=false},'scene_unavailable')
+        for _,change in ipairs({{scene='elsewhere'},{serial=1},{change_load=true},{change_scene=true}}) do
+            refuses(change,'scene_changed')
+        end
+        for _,change in ipairs({{slot=0},{slot=3},{index=4},{count=0},{kind=''},{name=string.char(0)},
+              {arity=6},{arity=8},{pose='short'},{tree='bad'},{pose=string.rep(string.pack('<I4',0x7f800000),7)},
+              {pose=string.rep('x',24)..string.pack('<I4',0x7fc00000)},{load_error=true},{serial=-1},
+              {fail_after=true},{read_error=true}}) do
+            refuses(change,'read_failed')
+        end
+        state.absent=true
+        local read,why=bind()
+        assert(not read and why=='player_unavailable')
+        state=fixture()
+        state.change_load=true
+        read,why=bind()
+        assert(not read and why=='scene_changed')
+        local build=string.rep('a',64)
+        fdk.call=function(op) assert(op=='game.build_sha256');return build end
+        assert(fdk.save_new_data('Inn.fwp',string.pack('<c4c64s1s1ddd','FWP1',build,'name','same',5,7,4)))
+        state=fixture()
+        state.pose=string.pack('<fffffff',2,3,4,0,0,0,1)
+        local compare,start=bind_field_bookmark('Inn')
+        assert(start.coordinate_distance==5 and not pcall(compare,1))
+        start.saved[1],start.current[2],start.delta[3]=-1,-1,-1
+        state.pose=string.pack('<fffffff',5,7,4,0,0,0,1)
+        local moved=compare()
+        assert(moved.coordinate_distance==0 and moved.saved[1]==5 and moved.current[2]==7 and moved.delta[3]==0)
+        state.name='other'
+        local lost,reason=compare()
+        assert(not lost and reason=='selection_changed')
+        state=fixture()
+        assert(compare()==nil)
+        state.scene='elsewhere'
+        assert(not pcall(bind_field_bookmark,'Inn'))
+        state.absent=true
+        local missing,problem=bind_field_bookmark('Inn')
+        assert(not missing and problem=='player_unavailable')
+        return 'checked'
+    )lua")=="checked","controller location selection, copy and permanent expiry");
+    require(run(R"lua(
+        local bind=fdk.bind_player_location
+        local map='field'
+        local selected,stamp,read_count,bind_count=true,'current',0,0
+        local on_copy
+        local actor={}
+        function actor:reference_status() return stamp end
+        function actor:is_current_player() return selected end
+        function actor:copy_properties(names)
+            assert(#names==1 and names[1]=='position')
+            read_count=read_count+1
+            if on_copy then on_copy() end
+            return {values={position={1,2,3}}}
+        end
+        fdk.current_player_actor=function()
+            bind_count=bind_count+1
+            if selected then return actor end
+        end
+        fdk.invoke=function(op,root,name)
+            assert(op=='engine.get' and root=='scene' and name=='map_id')
+            return map
+        end
+        local fields={get=true,property_schema=true,list=true}
+        fdk.binding_kind=function(name) if fields[name:sub(8)] then return 'typed' end end
+        assert(not pcall(bind))
+        fields.actor_reference_status=true
+        local read,first=bind()
+        assert(read and first.scene_kind=='map_id' and first.scene_value=='field')
+        first.position[1]=12
+        assert(read().position[1]==1 and read_count==2 and bind_count==1)
+        local function refuses(action,expected,during)
+            local sample=assert(bind())
+            if during then on_copy=action else action() end
+            local before=read_count
+            local v,reason=sample()
+            assert(not v and reason==expected and read_count==before+(during and 1 or 0))
+            selected,stamp,map,on_copy=true,'current','field',nil
+            local binds,reads=bind_count,read_count
+            local again,why=sample()
+            assert(not again and why==reason and binds==bind_count and reads==read_count)
+        end
+        for _,during in ipairs({false,true}) do
+            refuses(function() selected=false end,'selection_changed',during)
+            refuses(function() stamp='expired' end,'reference_changed',during)
+            refuses(function() map='different' end,'scene_changed',during)
+        end
+        selected=false
+        local no_player,reason=bind()
+        assert(not no_player and reason=='player_unavailable')
+        return 'checked'
+    )lua")=="checked","guarded Sky selection before and after the position copy");
 }
 void test_lifecycle_and_reload() {
     Fixture f;
@@ -6983,6 +7192,7 @@ int main() {
         test_selected_command_observation();
         test_inventory_export();
         test_field_bookmarks();
+        test_bound_player_location();
         test_player_resource_observation();
         test_battle_activity();
         test_battle_mode("turn_battle"); test_battle_mode("wave_battle");

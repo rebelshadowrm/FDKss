@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.18).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.19).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -23,6 +23,11 @@ expected count returns.
 For a delayed read that must stop after a mismatch, [bind a slot pose](docs/reference/scene-actor-spatial.md#bind-a-slot-pose-for-later-reads).
 The reader checks the Scene, slot count, class and name on each call.
 A refusal is final. Matching samples cannot prove continuous Actor identity.
+
+To stop a measurement on a detected player change, [bind the selected
+player's location](docs/reference/scene-actor-spatial.md#track-one-player-selection).
+This works on both Sky games, both Nordics games, both Daybreak games and
+Horizon. FieldBookmarks can use the same reader to track distance to a saved point.
 
 On Kyoto, [find a character after its slot moves](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves).
 A unique selector returns the current slot and pose. Missing and

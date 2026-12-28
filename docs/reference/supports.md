@@ -753,6 +753,14 @@ six readers stopped after slot count changes. A replacement between
 calls can go undetected. Synthetic tests cover same-address replacement
 on Sky and a changed Kyoto selector at a fixed slot count.
 
+The [bound player location reader](scene-actor-spatial.md#track-one-player-selection)
+matched independent position samples on both Sky games, both Nordics
+games, both Daybreak games and Horizon in the [installed development tests](../parity/milestones/M04-ownership.md#bound-player-locations).
+Kyoto refused it. Sky 1 also rejected a stale player after a return to
+title and a second load of the same map. The five controller-based readers
+compare a copied locator and slot count. Same-count replacements with
+identical locator fields can go undetected.
+
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
 The portable locator page is declared for eight pinned builds. Protected Sky2 matched three pages with 36 locators in each of two samples. Horizon matched two pages with 20 locators. ObjectProbe reopened selected rows through the property query. Empty and unverified slots, continuation and truncation have fixture coverage. [List Scene slots](scene-actor-spatial.md#list-the-direct-slots-in-a-scene)

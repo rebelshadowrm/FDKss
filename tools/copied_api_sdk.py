@@ -56,7 +56,7 @@ SPECS=(
         ('find_scene_actor_by_selector','observe_scene_actor_by_selector')),
     ('controlled_character','controlled_character.lua',('ysx','ysxpn','daybreak1','daybreak2','horizon'),
         ('controlled_character_snapshot','controlled_character_scene_snapshot','controlled_character_slot','nearby_player_actors',
-         'player_waypoint','observe_controlled_character','player_location_snapshot','observe_player_region')),
+         'player_waypoint','observe_controlled_character','player_location_snapshot','bind_player_location','observe_player_region')),
     ('controlled_character_health','controlled_character_health.lua',('ysx','ysxpn',*INTEGER_HEALTH),('controlled_character_health_snapshot',
         'observe_controlled_character_health')),
     ('player_resources','player_resources.lua',('horizon','daybreak1','daybreak2'),('player_resources','observe_player_resources')),
@@ -184,6 +184,7 @@ def catalog(profile,annotation_root):
                 'binding':'engine.scene_actor_selected_nordics_health_page','names':['hp','max_hp'],'type':'number'}
         if capability=='controlled_character':
             operations[-1]['locator_binding']='engine.controlled_character_slot'
+            operations[-1]['location_reader_bindings']=['engine.controlled_character_location','engine.current_scene','engine.scene_load']
         if capability=='player_resources':
             operations[-1]['observer_bindings']=['engine.player_resource_sample','engine.current_scene','engine.scene_load']
         if capability=='player_health':

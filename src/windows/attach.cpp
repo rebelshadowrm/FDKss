@@ -1401,6 +1401,9 @@ template<bool scoped> int FDKSS_CALL field_character_resources_copy(void *,const
         return 1;
     }
 }
+// The pose and the slot come from one checked selection and Scene traversal.
+// Preserve the original six-value slot query for existing callers.
+template<bool WithPose>
 int FDKSS_CALL controlled_character_slot_copy(void *,const fdkss_value *,size_t count,
         fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
     try {
@@ -1429,6 +1432,11 @@ int FDKSS_CALL controlled_character_slot_copy(void *,const fdkss_value *,size_t 
         if(emit(sink,&value))return 1;
         value.string=reinterpret_cast<const char *>(snapshot->nodes.data());
         value.string_size=snapshot->nodes.size()*sizeof(scene_inventory::TreeNode);
+        if constexpr(WithPose) {
+            if(emit(sink,&value))return 1;
+            value.string=reinterpret_cast<const char *>(&snapshot->pose);
+            value.string_size=sizeof(snapshot->pose);
+        }
         return emit(sink,&value);
     } catch(...) {
         std::snprintf(error,capacity,"controlled character slot copied-storage failure");
@@ -1867,7 +1875,8 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                         controlled_character::field_player(profile->sha256))) {
                     fdkss_register_typed_native(runtime,"engine.controlled_character",
                         controlled_character_copy<controlled_character::Field::pose>,nullptr);
-                    fdkss_register_typed_native(runtime,"engine.controlled_character_slot",controlled_character_slot_copy,nullptr);
+                    fdkss_register_typed_native(runtime,"engine.controlled_character_slot",controlled_character_slot_copy<false>,nullptr);
+                    fdkss_register_typed_native(runtime,"engine.controlled_character_location",controlled_character_slot_copy<true>,nullptr);
                 }
                 if(scene_loads::enabled.load() && controlled_character_health::select(profile->sha256)) {
                     fdkss_register_typed_native(runtime,"engine.controlled_character_health",

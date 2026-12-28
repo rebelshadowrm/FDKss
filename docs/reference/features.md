@@ -153,7 +153,9 @@ stops when it can no longer read the guarded character.
 
 FieldBookmarks uses the shared player location query to save a Scene label
 and three stored coordinates, then compare them with a later observation on
-the same build and label. [Player bookmarks](scene-actor-spatial.md#save-a-player-position-bookmark)
+the same build and label. To stop a comparison after a detected change of
+player or Scene, [bind the player selection](scene-actor-spatial.md#track-one-player-selection)
+when you start measuring. [Player bookmarks](scene-actor-spatial.md#save-a-player-position-bookmark)
 
 FieldBookmarks can return the current Sky or Horizon player to a saved position in the same Scene after checking the selected slot and current coordinates. [Player bookmarks](scene-actor-spatial.md#save-a-player-position-bookmark)
 

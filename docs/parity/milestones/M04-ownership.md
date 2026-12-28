@@ -1419,3 +1419,61 @@ The separate [barrier crossing](#held-readers-at-the-kyoto-barrier)
 tested permanent refusal after a slot count change. Neither test rules
 out reuse between samples. The next step is to compare character release
 in `EV_01_18_04` with the deferred list and the Scene slot.
+
+### Bound player locations
+
+Use a [bound player reader](../../reference/scene-actor-spatial.md#track-one-player-selection)
+when a movement measurement must stop on a detected change in selection.
+Both Nordics games, both Daybreak games and Horizon copy the controller's
+selection, Scene path, direct slot count and pose in one traversal. A new
+load completion ends the measurement even when the label stays the same.
+Sky checks the map ID, the guarded Actor and the current player selection.
+The copied coordinates carry no authority to move an Actor.
+
+#### Development field checks
+
+We ran the installed development build in eight isolated processes. On
+the five controller builds and both Sky builds we sampled three times
+before Lua reload and three times after it. We took independent readings
+on both sides of each sample. The bound reader, one-time snapshot and
+FieldBookmarks comparison returned 126 position copies. All 378 coordinate
+components matched the independent readings bit for bit. Editing a result
+left the next comparison intact.
+
+Each of the seven runs created a new bookmark, refused to overwrite it and
+read the original bytes after reload. All 14 region watches reported an
+initial `inside` sample and stayed quiet for at least eight more timer ticks
+after cancellation. Kyoto refused player location reads and watches in
+both generations. Across the eight builds the existing 52 bound slot
+readers returned 156 matching poses.
+
+We excluded four attempts. Proud Nordics and Daybreak II each exceeded
+the 30-second observation limit once. The first Daybreak I comparison
+used a verifier without that profile. Both Daybreak comparisons now
+check their own controller, original getter slots, code bodies and Scene
+membership. A second Daybreak II attempt timed out before the field
+settled. The runner observed both mod stops but could not verify hook
+restoration before process exit. After confirming exit, we recovered
+both original directories and checked their identities and file hashes.
+Fresh runs passed with the same limits. All eight accepted runs verified
+normal exit, hook restoration and original profile contents.
+
+#### Sky 1 return to title
+
+We bound two readers in a copied field. One continued to match independent
+readings in camp, in the system menu and at the confirmation prompt.
+The other stayed idle. Returning to title removed the selected Actor
+from the Scene. One destruction arrived with no overflow. The first
+reader returned `scene_unavailable` and kept that result after Continue.
+
+The Scene address stayed the same at title. Continue loaded the same map
+with a different Actor address. On its first call since binding, the idle
+reader returned `reference_changed`. A fresh reader matched the replacement
+Actor. We verified all 11 input releases, original bodies and settings,
+normal exit and restoration of the original save directory.
+
+This tests a destroyed Actor with a different replacement address. A switch
+and return between samples can escape detection. A matching locator and
+slot count on a controller build still leave continuous identity open.
+The next Kyoto test compares the stock `EV_01_18_04` release with the
+deferred list and the Scene slot.

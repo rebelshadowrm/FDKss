@@ -849,10 +849,12 @@ live SDK verification is pending a quiet startup route.
 `fdk.player_location_snapshot()` returns `scene_kind`, `scene_value`,
 three stored `position` coordinates and `atomic=false`. The Sky builds use
 the current player's structured position property. The two Nordics builds,
-Horizon and both Daybreak games use their selected-character pose adapters. The query
-checks the Scene identifier before and after reading the coordinates. An
-absent Scene identifier or player yields nil. A changing identifier raises
-an error.
+Horizon and both Daybreak games use their selected-character pose adapters.
+Kyoto has no player location adapter. Each call selects the current player.
+An absent Scene identifier or player yields nil. The query raises an error
+if the identifier changes during the copy. On the five controller builds with a
+[Scene loader](scene-loads.md#scene-observer-baselines), a completion
+during the copy also raises an error, even when the label stays the same.
 
 Enable FieldBookmarks and run these commands in its console.
 
@@ -877,6 +879,61 @@ current coordinates before submitting. A result of `state='submitted'`
 means the original placement operation was called. Compare the bookmark
 again after an owner update to see the resulting position. The game's ground
 placement can adjust the resulting height.
+
+### Track one player selection
+
+Use `fdk.bind_player_location()` to measure movement across updates while
+the original selection still passes its checks. It returns a zero-argument
+reader and an initial [location copy](#save-a-player-position-bookmark).
+On a supported build, a failed first check returns `nil, reason`.
+Calling this function on Kyoto raises an error because the player
+adapter is unavailable.
+
+```lua
+local read, start = fdk.bind_player_location()
+if not read then
+    print("Cannot select a player", start)
+    return
+end
+
+-- Call from a later update in the same mod.
+local function displacement()
+    local current, reason = read()
+    if not current then return nil, reason end
+    local a, b = start.position, current.position
+    return {b[1] - a[1], b[2] - a[2], b[3] - a[3]}
+end
+```
+
+The reader creates no timer. Each successful call returns a fresh table.
+Editing a copy leaves the selection unchanged. After a failed check, every
+later call returns the same `nil, reason` without reading the game again.
+Bind again to start a new measurement.
+
+| Reason | What stopped the read |
+| --- | --- |
+| `scene_unavailable` | No current Scene identifier was available. |
+| `scene_changed` | The identifier changed, or the loader reported a new completion during or between reads. |
+| `player_unavailable` | The adapter could not select a player. |
+| `selection_changed` | The selected locator changed, or the guarded Sky Actor was no longer the current player. |
+| `slot_count_changed` | The selected Actor's Scene had a different number of direct slots on Nordics, Daybreak or Horizon. |
+| `reference_changed` | The guarded Sky Actor reference was no longer current. |
+| `read_failed` | A required read failed or returned invalid data. |
+
+Both Nordics games, both Daybreak games and Horizon copy the selection
+and pose in one checked traversal. The reader compares the Scene path,
+direct slot, class, first stored name and direct slot count. It also checks
+the loader sequence, including failed loads. Sky checks the map ID and
+the guarded Actor's status and selection around each position copy.
+These observations are non-atomic. A switch and return between calls or
+a replacement with identical observed values can escape detection.
+
+In FieldBookmarks, `local compare, first = bind_field_bookmark("Inn entrance")`
+binds the player when you start comparing. Call `compare()` for another
+comparison with `saved`, `current`, `delta` and `coordinate_distance`.
+The reader uses the saved point it loaded at binding and returns the same
+failure reasons as the player reader. The bookmark still requires a valid
+file for this build and Scene. Binding never moves the player.
 
 ### Rotate a vector using copied values
 
@@ -1174,14 +1231,20 @@ slots apply only to the current copy.
 Call `fdk.observe_player_region(center, radius, seconds, callback, on_failure)`
 with a center returned by `fdk.player_location_snapshot()`. It copies the
 Scene identifier and coordinates. The callback receives the current state,
-previous state and an initial-sample flag. It runs on the first sample and
-then only when the state changes.
+previous state and an initial-sample flag. It runs on the first sample,
+on changes of state and when a new comparison starts. The watch follows
+the current player. Use a [bound reader](#track-one-player-selection)
+to stop on a detected selection change.
 
 Within the same Scene, the states are `inside` and `outside`. The boundary
 counts as inside. A different Scene produces `other_scene`, missing location
 data produces `unavailable`, and a Scene change during a read produces
-`transition`. A read error cancels the timer and invokes the optional failure
-callback. Movement between samples can go unobserved.
+`transition`. On Nordics, Daybreak and Horizon, a loader completion during
+a read also produces `transition`. When the sequence differs from the last
+stable sample, the next stable result has `initial=true` and `previous=nil`,
+even for another `inside` result on the same map. A read error cancels the
+timer and invokes the optional failure callback. Movement between samples
+can go unobserved.
 
 In FieldBookmarks, save a location with `save_field_bookmark("Inn")`. Run
 `watch = watch_field_bookmark("Inn", 5)` to print changes within five stored

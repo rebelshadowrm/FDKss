@@ -471,6 +471,18 @@
       "limits": "Non-atomic. No continuous ownership or retained Actor identity. Reuse between calls can go undetected. Sky uses guarded references. Kyoto character selectors can repeat."
     },
     {
+      "id": "P03.selected-player-location-binding",
+      "operation": "Bind a read-only player location reader and end the measurement on the first failed selection or Scene check.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "horizon"],
+      "states": "Seven installed development profiles matched independent field readings before and after Lua reload. Sky 1 rejected a missing Scene at title and a stale Actor after reloading the same map. Kyoto refused the unsupported operation.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.19",
+      "evidence": ["../reference/scene-actor-spatial.md#track-one-player-selection", "milestones/M04-ownership.md#bound-player-locations"],
+      "limits": "Non-atomic. A matching locator and direct slot count cannot prove continuous identity. Sky uses guarded Actor references without a loader sequence. Natural same-address Actor reuse remains open."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

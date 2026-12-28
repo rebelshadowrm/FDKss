@@ -1922,19 +1922,28 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             assert(select('#',...)==0,'controlled_character_scene_snapshot expects no arguments')
             return unpack_transform(read_character_pose(true))
         end
-        function fdk.controlled_character_slot(...)
-            assert(select('#',...)==0,'controlled_character_slot expects no arguments')
-            local sample=table.pack(fdk.invoke('engine.controlled_character_slot'))
+        local function read_controlled_slot(with_pose)
+            local binding=with_pose and 'engine.controlled_character_location' or 'engine.controlled_character_slot'
+            local sample=table.pack(fdk.invoke(binding))
             if sample.n==1 and sample[1]==nil then return nil end
             local scenes,index,slot,class_name,name,tree=table.unpack(sample,1,6)
-            assert(sample.n==6 and math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and
+            assert(sample.n==(with_pose and 7 or 6) and math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and
                    math.type(index)=='integer' and index>=1 and index<=scenes and math.type(slot)=='integer' and
                    valid_actor_class(class_name) and type(name)=='string' and #name<=31 and not name:find('%z'),
                    'invalid controlled character slot')
             local nodes=decode_scene_nodes(scenes,tree)
             assert(slot>=1 and slot<=nodes[index].actor_count,'invalid controlled character direct slot')
-            return {path=containing_path(nodes,sibling_ordinals(nodes),index),direct_slot=slot,
-                    class_name=class_name,first_name=name,atomic=false}
+            local locator={path=containing_path(nodes,sibling_ordinals(nodes),index),direct_slot=slot,
+                           class_name=class_name,first_name=name,atomic=false}
+            if not with_pose then return locator end
+            local pose=sample[7]
+            assert(type(pose)=='string' and #pose==28,'invalid controlled character location')
+            local position=unpack_actor_components(pose,1)
+            return locator,nodes[index].actor_count,position
+        end
+        function fdk.controlled_character_slot(...)
+            assert(select('#',...)==0,'controlled_character_slot expects no arguments')
+            return read_controlled_slot(false)
         end
         function fdk.nearby_player_actors(class_name,limit,...)
             assert(select('#',...)==0 and valid_actor_class(class_name) and
@@ -4264,8 +4273,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             assert(on_failure==nil or type(on_failure)=='function','expected an optional failure callback')
             local token
             local function read()
-                local ok,value=pcall(reader)
-                if ok then return value end
+                local ok,value,scope=pcall(reader)
+                if ok then return value,scope==new_baseline and new_baseline or nil end
                 fdk.cancel_timer(token)
                 if on_failure then on_failure(tostring(value)) else error(value) end
                 return nil,false
@@ -4566,8 +4575,47 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             assert(not guarded or fdk.binding_kind('engine.scene_actor_slots_by_path')=='typed','Scene slot counts unavailable')
         end
     )lua" R"lua(
-        -- A bound reader never follows a recovery. Only copied locator data and
-        -- the private Sky generation token survive between calls.
+        -- A bound reader never follows a recovery. Bracket the entire copy,
+        -- including the Scene checks and failures, with observed completions.
+        local function bind_scene_copy(guarded,copy,error_message)
+            local scene=scene_identity_reader()
+            local identity,sequence,failure
+            local function sample()
+                local before=scene()
+                if not before then return nil,'scene_unavailable' end
+                if identity and not same_scene_copy(identity,before) then return nil,'scene_changed' end
+                local value,reason=copy(before)
+                if not same_scene_copy(before,scene()) then return nil,'scene_changed' end
+                identity=before
+                return value,reason
+            end
+            local function read(...)
+                assert(select('#',...)==0,error_message)
+                if failure then return nil,failure end
+                if not guarded then
+                    local current=checked_scene_load()
+                    if not current then failure='read_failed'
+                    elseif sequence and current~=sequence then failure='scene_changed' end
+                    if failure then return nil,failure end
+                    sequence=current
+                end
+                local ok,value,problem=pcall(sample)
+                if not guarded then
+                    local after=checked_scene_load()
+                    if not after then failure='read_failed'
+                    elseif sequence~=after then failure='scene_changed' end
+                end
+                if not failure then
+                    if not ok then failure='read_failed'
+                    elseif not value then failure=problem or 'no_match' end
+                end
+                if failure then return nil,failure end
+                return value
+            end
+            local initial,reason=read()
+            if not initial then return nil,reason end
+            return read,initial
+        end
         function fdk.bind_scene_actor_pose(path,direct_slot,class_name,expected_slot_count,expected_name,...)
             path=checked_actor_slot(path,direct_slot,class_name,expected_name,4096,select('#',...))
             local binding=class_name==kyoto_actor_class and selector_page or nil
@@ -4580,48 +4628,16 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 assert(fdk.binding_kind('engine.current_scene')=='typed' and fdk.binding_kind('engine.scene_load')=='typed',
                        'Scene identity and load tracking required for bound poses')
             end
-            local scene=scene_identity_reader()
-            local identity,sequence,token,selector,failure
+            local token,selector
             local function copy()
-                local before=scene()
-                if not before then return nil,'scene_unavailable' end
-                if identity and not same_scene_copy(identity,before) then return nil,'scene_changed' end
                 local pose,key,problem=read_scene_slot_pose(path,direct_slot,class_name,expected_name,guarded,
                                                            expected_slot_count,binding,selector,token)
-                if not same_scene_copy(before,scene()) then return nil,'scene_changed' end
                 if not pose then return nil,problem or 'no_match' end
-                if not identity then
-                    identity,token,selector,expected_name=before,key,pose.actor_selector,pose.first_name
-                end
+                token,selector,expected_name=key,pose.actor_selector,pose.first_name
                 pose.path=copy_scene_path(path)
                 return pose
             end
-            local function read(...)
-                assert(select('#',...)==0,'a bound pose reader takes no arguments')
-                if failure then return nil,failure end
-                if not guarded then
-                    local current=checked_scene_load()
-                    if not current then failure='read_failed'
-                    elseif sequence and current~=sequence then failure='scene_changed' end
-                    if failure then return nil,failure end
-                    sequence=current
-                end
-                local ok,pose,problem=pcall(copy)
-                if not guarded then
-                    local after=checked_scene_load()
-                    if not after then failure='read_failed'
-                    elseif sequence~=after then failure='scene_changed' end
-                end
-                if not failure then
-                    if not ok then failure='read_failed'
-                    elseif not pose then failure=problem end
-                end
-                if failure then return nil,failure end
-                return pose
-            end
-            local initial,reason=read()
-            if not initial then return nil,reason end
-            return read,initial
+            return bind_scene_copy(guarded,copy,'a bound pose reader takes no arguments')
         end
     )lua" R"lua(
         local function observe_slot_pose(path,direct_slot,class_name,expected_name,seconds,callback,on_interruption,expected_slot_count,guarded,binding,expected_selector)
@@ -4846,7 +4862,54 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     fdk.binding_kind('engine.property_schema')=='typed'),'player location unavailable')
             return selected
         end
-        local function read_player_location(selected)
+        function fdk.bind_player_location(...)
+            assert(select('#',...)==0,'bind_player_location takes no arguments')
+            local selected=player_location_adapter()
+            if selected then
+                assert(fdk.binding_kind('engine.controlled_character_location')=='typed' and
+                       fdk.binding_kind('engine.scene_load')=='typed','controlled player location binding unavailable')
+            else
+                assert(fdk.binding_kind('engine.list')=='typed' and fdk.binding_kind('engine.actor_reference_status')=='typed',
+                       'guarded player location binding unavailable')
+            end
+            local player,locator,count
+            local function copy(scene)
+                local position
+                if selected then
+                    local current,slots,xyz=read_controlled_slot(true)
+                    if not current then return nil,'player_unavailable' end
+                    if locator then
+                        if current.direct_slot~=locator.direct_slot or current.class_name~=locator.class_name or
+                           current.first_name~=locator.first_name or encode_scene_path(current.path)~=encode_scene_path(locator.path) then
+                            return nil,'selection_changed'
+                        end
+                        if slots~=count then return nil,'slot_count_changed' end
+                    else
+                        locator,count=current,slots
+                    end
+                    position=xyz
+                else
+                    if not player then
+                        player=fdk.current_player_actor()
+                        if not player then return nil,'player_unavailable' end
+                    end
+                    if player:reference_status()~='current' then return nil,'reference_changed' end
+                    if not player:is_current_player() then return nil,'selection_changed' end
+                    local values=player:copy_properties({'position'}).values
+                    if player:reference_status()~='current' then return nil,'reference_changed' end
+                    if not player:is_current_player() then return nil,'selection_changed' end
+                    position=values.position
+                end
+                assert(type(position)=='table' and #position==3 and finite_coordinate(position[1]) and
+                       finite_coordinate(position[2]) and finite_coordinate(position[3]),'invalid player location')
+                return {scene_kind=scene.kind,scene_value=scene.value,position=position,atomic=false}
+            end
+            return bind_scene_copy(not selected,copy,'a bound player location reader takes no arguments')
+        end
+    )lua" R"lua(
+        local function read_player_location(selected,tracked)
+            local sequence
+            if tracked then sequence=assert(checked_scene_load(),'Scene load read failed') end
             local before=fdk.scene_identity()
             local position
             if before then
@@ -4859,13 +4922,14 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 end
             end
             local after=fdk.scene_identity()
+            if tracked and sequence~=assert(checked_scene_load(),'Scene load read failed') then return nil,false end
             if not same_scene_copy(before,after) then return nil,false end
-            if not position then return nil end
-            return {scene_kind=after.kind,scene_value=after.value,position=position,atomic=false}
+            if not position then return nil,true,sequence end
+            return {scene_kind=after.kind,scene_value=after.value,position=position,atomic=false},true,sequence
         end
         function fdk.player_location_snapshot(...)
             assert(select('#',...)==0,'player_location_snapshot takes no arguments')
-            local location,stable=read_player_location(player_location_adapter())
+            local location,stable=read_player_location(player_location_adapter(),fdk.binding_kind('engine.scene_load')=='typed')
             assert(stable~=false,'Scene changed during player location copy')
             return location
         end
@@ -4882,14 +4946,21 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local selected=player_location_adapter()
             local x,y,z=point[1]+0.0,point[2]+0.0,point[3]+0.0
             local squared=(radius+0.0)*radius
-            local function read()
-                local sample,stable=read_player_location(selected)
-                if stable==false then return {state='transition'} end
-                if not sample then return {state='unavailable'} end
-                if sample.scene_kind~=kind or sample.scene_value~=scene then return {state='other_scene'} end
+            local tracked=fdk.binding_kind('engine.scene_load')=='typed'
+            local previous
+            local function classify(sample)
+                if not sample then return 'unavailable' end
+                if sample.scene_kind~=kind or sample.scene_value~=scene then return 'other_scene' end
                 local p=sample.position
                 local dx,dy,dz=p[1]-x,p[2]-y,p[3]-z
-                return {state=dx*dx+dy*dy+dz*dz<=squared and 'inside' or 'outside'}
+                return dx*dx+dy*dy+dz*dz<=squared and 'inside' or 'outside'
+            end
+            local function read()
+                local sample,stable,sequence=read_player_location(selected,tracked)
+                if not stable then return {state='transition'} end
+                local reset=previous and previous~=sequence
+                previous=sequence
+                return {state=classify(sample)},reset and new_baseline or nil
             end
             return observe_guarded(read,{'state'},seconds,function(now,old,initial)
                 callback(now.state,old and old.state,initial)
