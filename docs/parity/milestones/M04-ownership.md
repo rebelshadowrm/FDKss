@@ -1150,3 +1150,28 @@ the same limit. All counts above use the eight accepted runs.
 These were settled fields. The two selector changes during the barrier
 event used the development build. The later character release and the
 deferred list remain open.
+
+#### Kyoto west mirror
+
+With RC10 and a copy of the post-tutorial save, we examined the west
+mirror in `d0200`. The game enabled node `18` before we acknowledged
+the Transfer notice. We closed the skill tree and made no further
+input during automatic dialogue.
+
+The first 37 paired reads found selector `43000` in the Manager and the
+same address in Scene slot 480. The next 164 found neither the Manager
+entry nor the slot. The first 479 addresses stayed in the same order
+throughout the accepted reads. One changing sample was refused.
+
+The last read with the extra slot and the first without it were 173 ms
+apart. Each accepted read found an empty deferred list and no selector
+`1`. The gap leaves the order of removal and any brief queue entry
+unknown. Flag `14573` was set on the first read without the slot.
+Flag `18090` followed, and the copied save stayed unchanged.
+
+Before and after Lua reload, four independent copies matched each
+export of 4,290 actors across 42 Scenes. The two tracked positions in
+slots 468 and 469 matched all 48 checks. An earlier attempt refused
+an export that changed between traversals. That attempt contributes no
+post-reload snapshot. This observation leaves `EV_01_18_04` and general
+Actor lifetime unverified.
