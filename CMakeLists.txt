@@ -577,6 +577,7 @@ install(FILES include/fdkss/application_state.lua include/fdkss/application_view
     include/fdkss/scene_inventory.lua include/fdkss/scene_actors.lua
     include/fdkss/scene_actor_metadata.lua include/fdkss/scene_actor_spatial.lua include/fdkss/scene_actor_details.lua
     include/fdkss/scene_actor_slot_health.lua include/fdkss/scene_actor_slot_keys.lua include/fdkss/scene_actor_selector_page.lua
+    include/fdkss/scene_actor_by_selector.lua
     include/fdkss/nordics_boss_actor.lua
     include/fdkss/controlled_character.lua include/fdkss/controlled_character_health.lua include/fdkss/controlled_party_member.lua
     include/fdkss/player_resources.lua

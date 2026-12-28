@@ -209,6 +209,18 @@
       "limits": "Exact Kyoto character class. A selector can repeat. Non-atomic samples cannot establish a retained identity, lifetime or a release between reads."
     },
     {
+      "id": "P04.kyoto-scene-selector",
+      "operation": "Find an exact Kyoto character by selector in one Scene. Return its current direct slot and copied pose only for a unique match.",
+      "profiles": ["kyoto"],
+      "states": "The development install matched 26 field samples across Lua reload. At the barrier, two selectors changed slots and two disappeared. Duplicate matches have synthetic coverage.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.16",
+      "evidence": ["../reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves", "milestones/M04-ownership.md#find-a-kyoto-character-after-its-slot-moves"],
+      "limits": "Direct character Actors of a single Scene. Non-atomic reads and reusable selectors cannot prove an Actor's lifetime or identity across calls."
+    },
+    {
       "id": "P04.copied-scene-watch-baselines",
       "operation": "Start a new comparison after an observed load for paths, slot poses, query properties, class and name counts and named transforms. Optionally resume class, name, transform and query watches after a failed copy.",
       "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],

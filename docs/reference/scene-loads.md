@@ -53,7 +53,9 @@ Kyoto's [selector watch](scene-actor-spatial.md#watch-a-kyoto-character-by-selec
 can also distinguish different selectors within one load. If you require
 a particular selector, a mismatch reports `actor_selector_changed`.
 Without that requirement, the watch starts a new comparison when it sees
-a different selector.
+a different selector. The watch stays on its original direct slot.
+If the character may have moved, [look up the selector again](scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
+and check for a unique match before starting a new watch.
 
 Before the first observed completion the empty cache is a valid starting
 point. An unreadable sequence interrupts sampling. Handlers that take a

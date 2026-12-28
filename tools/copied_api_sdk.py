@@ -52,6 +52,7 @@ SPECS=(
     ('scene_actor_slot_keys','scene_actor_slot_keys.lua',('kyoto',),('scene_actor_keys_at_path',)),
     ('scene_actor_selector_page','scene_actor_selector_page.lua',('kyoto',),
         ('copy_scene_actor_pose_with_selector','observe_scene_actor_pose_with_selector')),
+    ('scene_actor_by_selector','scene_actor_by_selector.lua',('kyoto',),('find_scene_actor_by_selector',)),
     ('controlled_character','controlled_character.lua',('ysx','ysxpn','daybreak1','daybreak2','horizon'),
         ('controlled_character_snapshot','controlled_character_scene_snapshot','controlled_character_slot','nearby_player_actors',
          'player_waypoint','observe_controlled_character','player_location_snapshot','observe_player_region')),

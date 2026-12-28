@@ -1459,6 +1459,8 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
         end
         local function copy_actor_metadata(binding, with_spatial, keep_pose, ...)
             local class_filter,slot_filter,name_filter,include_derived=...
+            local by_selector=binding=='engine.scene_actor_by_selector'
+            if by_selector then class_filter,slot_filter=kyoto_actor_class,nil end
             local selected_health=binding=='engine.scene_actor_selected_health_page'
             local selected_nordics_health=binding=='engine.scene_actor_selected_nordics_health_page'
             local selected_resources=binding=='engine.scene_actor_selected_resources_page'
@@ -1473,14 +1475,14 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local matched=include_derived and {} or nil
             local v=table.pack(fdk.invoke(binding,...))
             if v.n==1 and v[1]==nil then return nil end
-            local locators=binding=='engine.scene_actor_slot_matches'
+            local locators=by_selector or binding=='engine.scene_actor_slot_matches'
             local indexed=page or locators or binding=='engine.scene_actor_tree_details'
             local filtered_page=page and class_filter~=nil
-            assert(v.n==(filtered_page and 9 or (locators or selected_status or binding==selector_page) and 8 or indexed and 7 or 5),
+            assert(v.n==(by_selector and 10 or filtered_page and 9 or (locators or selected_status or binding==selector_page) and 8 or indexed and 7 or 5),
                    'invalid scene actor metadata arity')
             local count,scenes,fields,mask,bytes=table.unpack(v,1,5)
             local stride=with_spatial and 240 or 212
-            local record_limit=page and select(3,...) or 4096
+            local record_limit=by_selector and 1 or page and select(3,...) or 4096
             assert(math.type(count)=='integer' and count>=0 and count<=record_limit and
                    math.type(scenes)=='integer' and scenes>=1 and scenes<=128 and
                    math.type(fields)=='integer' and fields>=1 and fields<=2 and
@@ -1529,7 +1531,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             local nodes,tree_count
             if indexed then
                 assert(type(v[6])=='string' and #v[6]==4*count,'invalid Scene index bytes')
-                nodes,tree_count=decode_scene_nodes(scenes,v[7],page and max_tree_actors)
+                nodes,tree_count=decode_scene_nodes(scenes,v[7],(page or by_selector) and max_tree_actors)
                 if locators then
                     assert(type(v[8])=='string' and #v[8]==4*count,'invalid matching Actor slot bytes')
                 end
@@ -1554,7 +1556,18 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 for i,row in ipairs(actors) do row.slot=string.unpack('<I4',v[8],4*i-3) end
                 copy.next_match=v[9]
             end
-            if binding==selector_page then
+            if by_selector then
+                local matches,key=v[9],v[10]
+                assert(math.type(matches)=='integer' and matches>=0 and count==(matches==1 and 1 or 0),
+                       'invalid Scene Actor selector match count')
+                if count==1 then
+                    assert(valid_actor_selector(key) and key==select(2,...),'unexpected Scene Actor selector')
+                    actors[1].actor_selector=key
+                else
+                    assert(key==nil,'unexpected selector without a unique Actor')
+                end
+                copy.selector_matches=matches
+            elseif binding==selector_page then
                 local actor=actors[1]
                 if actor and actor.class_name==kyoto_actor_class then
                     assert(valid_actor_selector(v[8]),'invalid Scene Actor selector')
@@ -3073,6 +3086,29 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             path=checked_selector_slot(path,direct_slot,expected_name,expected_selector,select('#',...))
             local pose=read_scene_slot_pose(path,direct_slot,kyoto_actor_class,expected_name,false,nil,selector_page,expected_selector)
             return pose
+        end
+        function fdk.find_scene_actor_by_selector(path,actor_selector,...)
+            local binding='engine.scene_actor_by_selector'
+            assert(fdk.binding_kind(binding)=='typed','Scene Actor selector lookup unavailable')
+            assert(select('#',...)==0 and type(path)=='table' and valid_actor_selector(actor_selector),
+                   'expected a Scene path and an unsigned 32-bit Actor selector')
+            path=copy_scene_path(path)
+            local copy=copy_actor_metadata(binding,true,false,encode_scene_path(path),actor_selector)
+            if not copy then return nil end
+            local index=resolve_scene_path(copy.nodes,sibling_ordinals(copy.nodes),path)
+            local node,count=copy.nodes[index],copy.selector_matches
+            assert(count<=(node and node.actor_count or 0),'too many selector matches in Scene')
+            if not node then return nil end
+            local result={state=count==1 and 'unique' or count==0 and 'missing' or 'ambiguous',
+                          count=count,scene_index=index,slot_count=node.actor_count,atomic=false}
+            local actor=copy.actors[1]
+            if actor then
+                assert(actor.scene_index==index,'selector match in a different Scene')
+                result.pose={path=path,direct_slot=actor.slot,class_name=actor.class_name,
+                             first_name=stored_bytes(actor.strings[1].hex),actor_selector=actor.actor_selector,
+                             position=actor.translation,rotation_xyzw=actor.rotation_xyzw,atomic=false}
+            end
+            return result
         end
     )lua" R"lua(
         local function read_property_values(root, selected, fields)

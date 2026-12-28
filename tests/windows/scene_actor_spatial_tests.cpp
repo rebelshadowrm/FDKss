@@ -1173,7 +1173,76 @@ void kyoto_selected_hp_slot() {
     selection.selected_status=SelectedStatus::health;
     require(!copy(1));
     selection.selected_status=SelectedStatus::none;
+
+    stage="Kyoto selector lookup requires the complete exact-class Scene";
+    selection.kyoto_selector=0;
+    selection.class_name=hp::actor_class;
+    require(!copy(1)); // Cannot combine a direct slot read and a selector lookup.
+    selection.slot_read=SlotRead::none;
+    require(!copy(2));
+    selection.page->limit=2;
+    require(!copy(1));
+    selection.page->limit=1;
+    selection.include_derived=true;
+    require(!copy(1));
+    selection.include_derived=false;
+    selection.class_name=f.actors[1].name;
+    require(!copy(1));
+    selection.class_name=hp::actor_class;
+    selection.page=scene_actor_details::Page{1,1,1};
+    require(!copy(1));
+    selection.page=scene_actor_details::Page{0,1,1,path};
+
+    stage="Kyoto selector zero excludes other classes and child Scenes";
+    constexpr std::uintptr_t child_actor=0x30002000;
+    for(auto at:{actor,other,child_actor})f.memory.word<std::uint32_t>(at+hp::actor_key,0);
+    f.memory.calls.clear();
+    require(copy(1) && out.actor_selector==0 && out.selector_matches==1 && out.actors.size()==1 &&
+            out.matched_slots==std::vector<std::uint32_t>{1} && out.scene_indices==std::vector<std::uint32_t>{1});
+    require(!f.memory.calls.contains(other+hp::actor_key) && !f.memory.calls.contains(child_actor+hp::actor_key) &&
+            !f.memory.calls.contains(actor+hp::unit_link) && !f.memory.calls.contains(manager+hp::player_link));
+    const std::array<scene_actor_details::ScenePathPart,2> nested{{path[0],{f.scenes[1].name,1}}};
+    selection.page->path=nested;
+    require(copy(1) && out.selector_matches==1 && out.scene_indices==std::vector<std::uint32_t>{2});
+    selection.page->path=path;
+    f.memory.word(other,base+hp::actor_table);
+    require(copy(1) && out.selector_matches==2 && out.actors.empty() && out.matched_slots.empty() &&
+            out.scene_indices.empty() && !out.actor_selector);
+    selection.kyoto_selector=0xffffffffu;
+    require(copy(1) && !out.selector_matches && !out.actor_selector && out.actors.empty());
+
+    stage="Kyoto lookup reacquires a moved selector and repeats even nonmatching keys";
+    f.memory.word<std::uint32_t>(other+hp::actor_key,0xffffffffu);
+    f.memory.calls.clear();
+    require(copy(1) && out.actor_selector==0xffffffffu && out.selector_matches==1 && out.actors.size()==1 &&
+            out.matched_slots==std::vector<std::uint32_t>{2} && out.actors[0].translation==translation);
+    require(f.memory.calls[actor+hp::actor_key]>=2 && f.memory.calls[other+hp::actor_key]>=2 &&
+            !f.memory.calls.contains(actor+spatial.translation));
+    f.array(Fixture::main+f.profile.primary,0x40000000,{other,actor},3);
+    require(copy(1) && out.actor_selector==0xffffffffu && out.matched_slots==std::vector<std::uint32_t>{1});
+    f.memory.calls.clear();
+    f.memory.mutate=[&](auto at,unsigned count){if(at==actor+hp::actor_key && count==2)f.memory.word<std::uint32_t>(at,0xffffffffu);};
+    require(!copy(1) && out.actors.empty() && !out.selector_matches && !out.actor_selector);
+    f.memory.mutate={};
+    require(copy(1) && out.selector_matches==2 && out.actors.empty() && !out.actor_selector);
+
+    stage="Kyoto lookup counts and checks later matches even after ambiguity";
+    constexpr std::uintptr_t later=0x30004000;
+    populate(f,spatial,later);
+    f.memory.word<std::uint32_t>(later+hp::actor_key,0xffffffffu);
+    f.array(Fixture::main+f.profile.primary,0x40000000,{other,actor,later},3);
+    f.memory.calls.clear();
+    require(copy(1) && out.selector_matches==3 && out.actors.empty() && !out.actor_selector &&
+            f.memory.calls[later+hp::actor_key]>=2 && !f.memory.calls.contains(later+spatial.translation));
+    f.memory.calls.clear();
+    f.memory.mutate=[&](auto at,unsigned count){if(at==later+hp::actor_key && count==2)f.memory.word<std::uint32_t>(at,0);};
+    require(!copy(1) && !out.selector_matches && out.actors.empty() && !out.actor_selector);
+    f.memory.mutate={};
     ++f.root.manager_table;
+    require(!copy(1) && !out.actor_selector && !out.selector_matches);
+    selection.kyoto_selector.reset();
+    selection.class_name={};
+    selection.slot_read=SlotRead::kyoto_pose;
     require(!copy(1) && !out.actor_selector);
 }
 void enemy_slot_health() {

@@ -29,6 +29,7 @@ struct Snapshot {
     std::optional<enemy_actor_health::Values> enemy_health;
     std::optional<kyoto_actor_keys::Values> kyoto_keys;
     std::optional<std::uint32_t> actor_selector;
+    std::uint32_t selector_matches=0;
     std::optional<field_character_health::Values> selected_health;
     std::optional<field_character_health::Resources> selected_resources;
     std::optional<std::array<std::uint32_t,2>> selected_nordics_health;
@@ -116,9 +117,10 @@ struct Selection {
     SlotRead slot_read=SlotRead::none;
     std::optional<std::string_view> slot_name{};
     SelectedStatus selected_status=SelectedStatus::none;
+    std::optional<std::uint32_t> kyoto_selector{};
 
     bool kyoto_slot() const {
-        return slot_read==SlotRead::kyoto_keys || slot_read==SlotRead::kyoto_pose;
+        return kyoto_selector || slot_read==SlotRead::kyoto_keys || slot_read==SlotRead::kyoto_pose;
     }
 
     bool valid(unsigned slots) const {
@@ -126,6 +128,8 @@ struct Selection {
         if(include_slots && (!include_tree || page || second_name))return false;
         const bool selected=selected_status!=SelectedStatus::none;
         const bool reads_slot=slot_read!=SlotRead::none;
+        if(kyoto_selector && (!page || page->path.empty() || page->first!=1 || page->limit!=1 ||
+           class_name!=kyoto_player_health::actor_class || include_derived || reads_slot || selected || !slots))return false;
         if((reads_slot || selected) &&
             (!page || page->path.empty() || page->limit!=1 || !class_name.empty() || !slots))return false;
         if(reads_slot && selected)return false;
@@ -232,6 +236,14 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
             return kyoto_actor_keys::copy(actor,result.kyoto_keys,fetch);
         }
         if(!matches_class(type))return true;
+        if(selection.kyoto_selector) {
+            // Count every exact character match in this Scene, including after the first hit.
+            // Nonmatches enter the same repeated read set as the returned pose.
+            std::uint32_t key=0;
+            if(!kyoto_actor_keys::copy_selector(actor,key,fetch))return false;
+            if(key!=*selection.kyoto_selector || ++result.selector_matches>1)return true;
+            result.actor_selector=key;
+        }
         if(selection.page && result.actors.size()==selection.page->limit) {
             if(!selection.class_name.empty() && !result.next_match)result.next_match=direct_slot;
             return true;
@@ -298,6 +310,13 @@ template<class Reader> inline bool copy_fields(std::uintptr_t base,const current
         const auto &page=*selection.page;
         const auto total=page_scene && page_scene<=inventory.nodes.size() ? inventory.nodes[page_scene-1].actor_count : 0;
         if(total!=direct_slot || result.actors.size()>page.size(total))return false;
+        if(selection.kyoto_selector && result.selector_matches>1) {
+            // Even a direct binding caller must never receive an arbitrary first match.
+            result.actors.clear();
+            result.scene_indices.clear();
+            result.matched_slots.clear();
+            result.actor_selector.reset();
+        }
         if(!includes_kyoto_keys && selection.class_name.empty() && result.actors.size()!=page.size(total))return false;
     } else if(result.actors.size()>selected || (!selection.slot && result.actors.size()!=selected))return false;
     result.available=inventory.available;

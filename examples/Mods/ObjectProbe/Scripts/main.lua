@@ -37,6 +37,10 @@ function inspect_scene_pose_with_selector(path, direct_slot, expected_name, expe
     return fdk.copy_scene_actor_pose_with_selector(path, direct_slot, expected_name, expected_selector)
 end
 
+function find_scene_character(path, actor_selector)
+    return fdk.find_scene_actor_by_selector(path, actor_selector)
+end
+
 function inspect_scene_slot_properties(path, direct_slot, expected_class, expected_name, properties)
     local query = fdk.scene_actor_slot_query(path, direct_slot, expected_class, expected_name)
     if properties then return query:copy_properties(properties) end

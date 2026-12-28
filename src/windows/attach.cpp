@@ -431,11 +431,12 @@ int emit_actor_details(const scene_actor_details::Selection &selection,fdkss_res
                     value.string_size=copy.matched_slots.size()*sizeof(copy.matched_slots[0]);
                     if(filtered_page) {
                         if(emit(sink,&value))return 1;
-                        value={}; value.type=FDKSS_INTEGER; value.integer=copy.next_match;
+                        value={}; value.type=FDKSS_INTEGER;
+                        value.integer=selection.kyoto_selector ? copy.selector_matches : copy.next_match;
                     }
                 }
                 if(emit(sink,&value))return 1;
-                if(selection.slot_read==scene_actor_details::SlotRead::kyoto_pose) {
+                if(selection.kyoto_selector || selection.slot_read==scene_actor_details::SlotRead::kyoto_pose) {
                     value={};
                     if(copy.actor_selector) {
                         value.type=FDKSS_INTEGER;
@@ -505,6 +506,24 @@ template<bool Tree,bool Slots=false> int FDKSS_CALL scene_actor_details_copy(voi
     }
     if(derived_option)selection.include_derived=args[count-1].boolean;
     if(pair)selection.second_name=std::string_view(args[3].string,args[3].string_size);
+    return emit_actor_details(selection,emit,sink,error,capacity);
+}
+int FDKSS_CALL scene_actor_by_selector(void *,const fdkss_value *args,size_t count,
+    fdkss_result_fn emit,void *sink,char *error,size_t capacity) {
+    std::array<scene_actor_details::ScenePathPart,scene_inventory::max_depth+1> storage{};
+    if(!args || count!=2 || args[0].type!=FDKSS_STRING || !args[0].string || args[0].string_size>storage.size()*129 ||
+       args[1].type!=FDKSS_INTEGER || args[1].integer<0 || args[1].integer>0xffffffff) {
+        std::snprintf(error,capacity,"expected a Scene path and an unsigned 32-bit Actor selector");return 1;
+    }
+    const auto path=scene_actor_details::decode_path({args[0].string,args[0].string_size},storage);
+    if(path.empty()) {
+        std::snprintf(error,capacity,"invalid Scene path bytes");return 1;
+    }
+    scene_actor_details::Selection selection{};
+    selection.include_tree=true;
+    selection.class_name=kyoto_player_health::actor_class;
+    selection.page=scene_actor_details::Page{0,1,1,path};
+    selection.kyoto_selector=static_cast<std::uint32_t>(args[1].integer);
     return emit_actor_details(selection,emit,sink,error,capacity);
 }
 enum class PageStatus {none,enemy,kyoto_keys,kyoto_pose,selected_health,selected_resources,selected_nordics_health};
@@ -1826,6 +1845,7 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     if(kyoto_player_health::supported(profile->sha256)) {
                         fdkss_register_typed_native(runtime,"engine.scene_actor_slot_keys",scene_actor_page_copy<true,PageStatus::kyoto_keys>,nullptr);
                         fdkss_register_typed_native(runtime,"engine.scene_actor_selector_page",scene_actor_page_copy<true,PageStatus::kyoto_pose>,nullptr);
+                        fdkss_register_typed_native(runtime,"engine.scene_actor_by_selector",scene_actor_by_selector,nullptr);
                     }
                     if(controlled_character_max_health::select(profile->sha256))
                         fdkss_register_typed_native(runtime,"engine.scene_actor_selected_nordics_health_page",

@@ -411,6 +411,13 @@ on RC10 found selector `43000` in a temporary 480th slot during dialogue.
 The character and slot disappeared between samples. The deferred queue
 was empty at each successful read. The release path remains open.
 
+The [Kyoto selector lookup](milestones/M04-ownership.md#find-a-kyoto-character-after-its-slot-moves)
+matched independent reads before and after Lua reload. During a separate
+barrier crossing, selectors `50100` and `50101` moved from slots 470 and
+471 to 468 and 469. Both earlier occupants became missing. The development
+install passed on all eight profiles, including refusal on the other
+seven. RC16 awaits exact-commit package verification.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.
