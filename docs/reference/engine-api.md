@@ -1,19 +1,20 @@
 # Objects, battle copies and resource observers
 
-The object, battle, property and native hook APIs in this guide are supported by
-the pinned Sky adapters. Original and Proud Nordics provide separate core and
-copied-data capabilities; the retained object APIs below are unavailable there. Inspect `game.capabilities` before
-selecting an engine-dependent path in a mod shared across games. Original Nordics
-also has a separate [copied application-state API](application-state.md), which
-does not enable the object APIs below.
+The pinned Sky builds provide the guarded Actor references, battle copies
+and native hooks described below. For a mod that runs across games, check
+`game.capabilities` and use `fdk.binding_kind` for the specific operation.
 
-Both Nordics builds provide [owned stored Actor name/flag copies](scene-actors.md).
-Both Nordics builds, Daybreak I/II, Horizon and Kyoto also provide a separate [copied Scene class inventory](scene-inventory.md).
-All six non-Sky profiles provide separately pinned [stored Actor metadata](scene-actor-metadata.md), with profile-specific string slots and optional hashes.
-The six non-Sky profiles also provide [owned stored spatial components](scene-actor-spatial.md),
-with raw translation/quaternion float32 values and no assigned coordinate basis.
-It counts stored references, including inactive pools, and does not enable the
-retained object APIs below.
+All eight builds support [Scene slot pose copies](scene-actor-spatial.md#copy-a-scene-slot-pose-across-games).
+When a later update needs another sample, a [bound reader](scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+checks the selection again. It stops permanently on the first failed check.
+Use the [slot's property schema](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
+to discover the fields available for that Actor.
+
+Both Nordics builds, both Daybreak games, Horizon and Kyoto expose a
+[copied Scene inventory](scene-inventory.md), [stored Actor metadata](scene-actor-metadata.md)
+and [spatial components](scene-actor-spatial.md). The inventory can include
+inactive pools. Copies do not give mods a retained Actor reference.
+Both Nordics builds also expose [name and flag copies](scene-actors.md).
 
 The QuartzNotebook examples in this guide use the consumer mod distributed
 with FDK Saved Quartz Loadouts. [QuartzNotebook](https://github.com/rebelshadowrm/FDK-Saved-Quartz-Loadouts/tree/main/Mods/QuartzNotebook)

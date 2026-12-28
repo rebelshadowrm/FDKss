@@ -12,7 +12,7 @@ build, as listed below.
 ## Build from source
 
 Use Windows x64, Visual Studio 2022 Build Tools with C++ support, and CMake 3.24
-or newer. CMake downloads hash-pinned Lua, MinHook and Dear ImGui dependencies.
+or newer. CMake downloads hash-pinned Lua, MinHook, Dear ImGui and yyjson sources.
 
 ```powershell
 python -m pip install -r tools/test-requirements.txt
@@ -69,27 +69,30 @@ inputs and logs without opening the host or the source mod directory.
 
 ## Pinned game builds
 
-| Executable | SHA-256 |
-| --- | --- |
-| `sora_1st.exe` | `4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf` |
-| `sora_2nd.exe` | `d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf` |
-| `ysx_pn.exe` (core mod platform) | `34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e` |
-| `ysx.exe` (core mod platform) | `224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246` |
-| `kuro.exe` (core mod platform) | `089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a` |
-| `kuro2.exe` (core mod platform) | `2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27` |
-| `kyoto_xanadu.exe` (core mod platform) | `3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610` |
-| `kai.exe` (core mod platform) | `d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b` |
+| Game | Executable | SHA-256 |
+| --- | --- | --- |
+| Trails in the Sky 1st Chapter | `sora_1st.exe` | `4f84cb3be200cfd0485d9d6b2fec0ba70a63d73d3fb8a29a515e3a7abdbf13cf` |
+| Trails in the Sky 2nd Chapter | `sora_2nd.exe` | `d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf` |
+| Ys X: Nordics | `ysx.exe` | `224df0db3e0867cc83d4f71b2e3e78f71f47c430899c76b9beb12da5403ae246` |
+| Ys X: Proud Nordics | `ysx_pn.exe` | `34badc3071d5c571524a2234ad64a4c4251214de578eaa18c04b96432501765e` |
+| Trails through Daybreak | `kuro.exe` | `089f044affe12fee66f34f9c6e9d21a0a3104dbc4599cdde91539bd5c130b22a` |
+| Trails through Daybreak II | `kuro2.exe` | `2a35c40bc24f3b6f13f1eca8916b24fe9994c14faf46602242682a67622f4e27` |
+| Kyoto Xanadu | `kyoto_xanadu.exe` | `3316e4377cce06b9d2884942756198f1b5ed47b185b44c6794e8cf9f0eee9610` |
+| Trails beyond the Horizon | `kai.exe` | `d9df0a5174284cfa541eaa244109bb19ff252acd68375532ed59ccff7bd8c58b` |
 
-Other hashes are rejected before DLL loading and again during attachment.
-Original and Proud Nordics support Lua/native mod lifecycle, frame updates, reload and the
-external console. It uses an independently verified Framework frame bridge on
-the main thread. Actor, property, VM, content and render APIs remain unavailable
-there. Daybreak I/II now use independently pinned variants of the same core bridge
-with fresh-process lifecycle/reload/restoration acceptance; their broader engine
-APIs also remain unavailable. Kyoto and Horizon use independent frame contracts
-with distinct delta offsets, owner publication and restoration acceptance.
-All six non-Sky games expose core functionality only. Shared engine
-lineage does not establish ABI compatibility.
+FDKss checks the executable hash before loading the DLL and again during
+attachment. Other hashes are refused.
+
+All eight builds support Lua and native mod lifecycle, frame updates, reload
+and the external console. For an Actor's position and rotation, start with
+[a direct Scene slot](scene-actor-spatial.md#copy-a-scene-slot-pose-across-games).
+Each read returns a copy. To stop at the first failed check across updates,
+[bind a slot pose](scene-actor-spatial.md#bind-a-slot-pose-for-later-reads).
+
+Both Sky builds also expose guarded Actor references. The two Nordics builds,
+both Daybreak games, Kyoto and Horizon use copied Scene data. Check the
+[per-game support matrix](supports.md) for available properties, edits
+and hooks. A matching slot alone cannot establish Actor lifetime.
 
 ## Attach and control
 
