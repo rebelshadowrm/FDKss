@@ -738,12 +738,12 @@ selectors. Ambiguous matches have generated coverage. A selector can
 repeat, so a match cannot prove continued Actor identity.
 
 The [selector watch](scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes)
-is available on the pinned Kyoto development build. Across Lua reload,
-26 unique observations matched independent slot and pose readings.
-The other seven games refused the watch. During a separate
-[barrier crossing](../parity/milestones/M04-ownership.md#observe-a-kyoto-selector-as-slots-move),
-two selectors moved to earlier slots and two became missing.
-The watch started fresh comparisons as the direct slot count changed.
+shipped for the pinned Kyoto build in [RC17](../parity/RELEASES.md#published-v080-rc17).
+Across Lua reload, 26 unique observations matched independent slot and
+pose readings. The other seven games refused the watch. In a separate
+[development run](../parity/milestones/M04-ownership.md#development-watch-at-the-barrier),
+two selectors moved to earlier slots and two became missing. Each slot
+count change started a new comparison. A selector can repeat between polls.
 
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 

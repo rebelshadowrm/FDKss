@@ -1311,3 +1311,31 @@ A selector can repeat between samples. Retained Actor identity and
 lifetime remain open. The field investigation continues with
 `EV_01_18_04` to compare character release with the Scene slot and
 the deferred list.
+
+#### RC17 package checks
+
+The [published package](../RELEASES.md#published-v080-rc17) ran on the
+eight pinned builds, each on a separate non-input desktop. In Kyoto we
+observed 13 selectors before and after Lua reload. The 26 unique results
+matched independent readings of the direct slot, selector and all 182
+transform components. Each generation also reported one missing selector
+and interrupted one watch for an unavailable path. Neither supplied a
+pose. These 30 watches and 24 fixed-slot controls account for all 54
+Kyoto watches. The other seven builds refused the new operation in all
+14 checks.
+
+The existing lookup also matched all 26 unique results. It refused
+16 malformed requests. The 130 existing pose watches covered 13 Scene paths
+in each generation across the eight games. The 26 samples matched all
+182 components. Both sets of stale-count controls withheld their poses
+in all 52 checks. After cancellation, the watches stayed quiet for at
+least 6 more updates. All processes exited normally.
+
+Daybreak I, Daybreak II and Horizon wrote to their isolated save
+copies. The runner verified that every original profile was restored.
+
+The barrier crossing above used a separate development build. The
+package tests establish field observations across reload. They cannot
+rule out a replacement between samples. The next lifetime check will
+compare character removal during `EV_01_18_04` with the deferred list
+and the Scene slot.
