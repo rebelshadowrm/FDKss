@@ -729,11 +729,13 @@ Watches for the new selectors and those following the slots started
 fresh comparisons. Equal selectors can hide a replacement.
 
 The [Kyoto Scene lookup](scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
-matched all 26 field samples in the development install. At the
-[barrier](../parity/milestones/M04-ownership.md#development-barrier-crossing),
-it found two selectors in their new slots and withheld poses for two
-missing selectors. Ambiguous matches have generated test coverage.
-The other seven builds refused the lookup.
+shipped in [RC16](../parity/RELEASES.md#published-v080-rc16).
+On the pinned Kyoto build, all 26 unique matches agreed with independent
+slot, selector and pose reads before and after Lua reload. The other
+seven builds refused the lookup. A separate [development run at the barrier](../parity/milestones/M04-ownership.md#development-barrier-crossing)
+found two characters in new slots and withheld poses for two missing
+selectors. Ambiguous matches have generated coverage. A selector can
+repeat, so a match cannot prove continued Actor identity.
 
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 

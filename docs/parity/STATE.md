@@ -1,6 +1,6 @@
 # FDKss parity state
 
-December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
+December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 - Active work is [M04 native lifetime and general-object prerequisites](milestones/M04-ownership.md).
   Scoped [M03 typed inspection and watch evidence](milestones/M03-typed-inspection-and-watches.md)
@@ -12,7 +12,7 @@ December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc15) is `v0.8.0-rc.15`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc16) is `v0.8.0-rc.16`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -411,12 +411,17 @@ on RC10 found selector `43000` in a temporary 480th slot during dialogue.
 The character and slot disappeared between samples. The deferred queue
 was empty at each successful read. The release path remains open.
 
-The [Kyoto selector lookup](milestones/M04-ownership.md#find-a-kyoto-character-after-its-slot-moves)
-matched independent reads before and after Lua reload. During a separate
-barrier crossing, selectors `50100` and `50101` moved from slots 470 and
-471 to 468 and 469. Both earlier occupants became missing. The development
-install passed on all eight profiles, including refusal on the other
-seven. RC16 awaits exact-commit package verification.
+[PR #63](https://github.com/rebelshadowrm/FDKss/pull/63) integrated the
+[Kyoto selector lookup](milestones/M04-ownership.md#find-a-kyoto-character-after-its-slot-moves)
+at `2c114c62d5d028155f1817da4f7c56d485a39a07`.
+The [RC16 package](milestones/M04-ownership.md#rc16-package-checks)
+matched 26 unique Kyoto lookups across Lua reload. The other seven
+builds refused the lookup. All eight passed the existing pose watches.
+
+During a separate [development run at the barrier](milestones/M04-ownership.md#development-barrier-crossing),
+selectors `50100` and `50101` moved from slots 470 and 471 to 468 and
+469. Queries for the earlier occupants returned no pose. A selector
+can repeat, so lifetime remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

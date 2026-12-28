@@ -381,3 +381,35 @@ Its SHA-256 is `6508d6de81d6dcdafb6ad6cc05370bc2d6eb1d5515d4bc115434d2473f74e028
 The `package.json` SHA-256 is `eb5af3aa6c47b2dc67779ee9e8379d5ab321d48fe345aa9125b14384264076d3`.
 The protected matrix SHA-256 is `2a7793f2ad2e9ba681b718d9d2aefcac21fb74b765cbaebb9b0303a002235fda`.
 Both downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.16
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.16)
+is GitHub release `500458527`. Its annotated tag resolves to
+`2c114c62d5d028155f1817da4f7c56d485a39a07`.
+
+The [Kyoto Scene lookup](../reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
+returns a character's current slot and copied pose when exactly one
+direct character Actor matches the selector. Missing and ambiguous
+matches return no pose. Selectors can repeat, so a later match cannot
+establish the lifetime of the original Actor.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52238507454)
+passed 210 public CTest groups. Local public and private runs each
+passed all 210 groups on the same clean build. The private run used
+144 original-code inputs. The extracted package passed 40 Actor tests,
+13 SDK tests, the Lua example and the installed Lua and native mod
+authoring checks.
+
+The [package checks](milestones/M04-ownership.md#rc16-package-checks)
+matched 26 unique Kyoto lookups and exercised 24 selector watches.
+The other seven builds refused the lookup in all 14 checks across Lua
+reload. All eight builds passed the existing 130 pose watches. The
+26 samples matched 182 transform components. All 52 stale-count
+controls withheld their samples.
+
+`FDKss-windows-x64-2c114c62d5d02815.zip` contains 966 files in 3,280,686 bytes.
+Its SHA-256 is `dfa2f3a924ec193c544e362517ce2122115c300fde539f68396e2bdae32d0a16`.
+The `package.json` SHA-256 is `e5711054c03b006a688df249ad208c7a71a19de626cb8554306770d684199d07`.
+The protected matrix SHA-256 is `6372b6b5fc7ca533bb10fd23d23819fc934ffa6f10d9bd673bf095bc8e609a38`.
+Both public downloads matched the tested files byte for byte.
