@@ -1118,3 +1118,35 @@ and left the copied save unchanged.
 These observations cover the early barrier event. Selectors can repeat.
 The later `EV_01_18_04` release, deferred list entry, and general Actor
 lifetime remain unverified.
+
+#### RC15 package checks
+
+We tested the [RC15 download](../RELEASES.md#published-v080-rc15)
+on all eight pinned builds with copied saves. On Kyoto, ObjectProbe
+read 13 character slots before and after Lua reload. Independent reads
+matched all 26 selectors and 182 transform components. The separate
+key lookup agreed. We checked a selector of zero and both ends of the
+character list.
+
+All 24 Kyoto selector watches passed. A stale selector interrupted the
+watch with `actor_selector_changed`. A stale slot count took
+precedence, and a wrong name gave `missing`. Cancellation stopped
+delivery. The other seven games refused both operations in all 14
+checks across the two generations.
+
+The portable watches covered 13 Scene paths in each generation. All 182
+components matched across 26 samples. The 52 stale-count checks withheld
+poses. All 130 watches stayed quiet for at least 6 more timer
+ticks after cancellation. The eight processes exited normally and
+restored the original hooks, profiles and display settings. Daybreak I,
+Daybreak II and Horizon updated only their isolated copies.
+
+The first Ys X run reached 30.579 seconds before teardown, past the
+30-second limit. It exited normally. We verified that its job was empty
+and that hooks, saves, preferences and display settings were restored.
+We excluded that attempt. The fresh run took 17.681 seconds under
+the same limit. All counts above use the eight accepted runs.
+
+These were settled fields. The two selector changes during the barrier
+event used the development build. The later character release and the
+deferred list remain open.
