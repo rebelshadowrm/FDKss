@@ -406,6 +406,11 @@ watches on all eight builds. The seven other builds refused the new
 operations. The development run observed two selector changes at the
 barrier. A selector can repeat, so Actor lifetime remains open.
 
+The [west mirror observation](milestones/M04-ownership.md#kyoto-west-mirror)
+on RC10 found selector `43000` in a temporary 480th slot during dialogue.
+The character and slot disappeared between samples. The deferred queue
+was empty at each successful read. The release path remains open.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

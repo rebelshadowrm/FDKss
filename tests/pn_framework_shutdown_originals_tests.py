@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import unittest
 
+# The other original-code checks also import bounded_run through this module.
+from checked_emulation import bounded_run
 from pn_meshbatch_release_originals_tests import RENDERER, RETURN, ROOT_SLOT, STACK, emulator, store, value
 from pn_meshbatch_worker_originals_tests import pointer_words
 from publication_fixtures import private_evidence
@@ -34,14 +36,6 @@ def set_stack(uc):
     rsp = STACK + 0xff8
     store(uc, rsp, RETURN)
     uc.reg_write(UC_X86_REG_RSP, rsp)
-
-
-def bounded_run(uc, start, stop, count=400):
-    from unicorn.x86_const import UC_X86_REG_RIP
-
-    uc.emu_start(start, stop, timeout=1000000, count=count)
-    if uc.reg_read(UC_X86_REG_RIP) != stop:
-        raise AssertionError(f'Unexpected stop at {uc.reg_read(UC_X86_REG_RIP):#x}, expected {stop:#x}')
 
 
 class ProudNordicsFrameworkShutdownOriginals(unittest.TestCase):
