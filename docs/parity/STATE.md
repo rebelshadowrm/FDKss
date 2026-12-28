@@ -12,7 +12,7 @@ December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc17) is `v0.8.0-rc.17`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc18) is `v0.8.0-rc.18`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -437,11 +437,16 @@ A replacement between polls can go undetected. Actor lifetime remains open.
 [PR #66](https://github.com/rebelshadowrm/FDKss/pull/66) recorded RC17
 at `88b03dc4bac281069913e58414909a7986be4507`.
 
-The [bound slot pose reader](milestones/M04-ownership.md#bound-slot-poses-across-updates)
-passed development checks on all eight builds. All 156 poses matched
-independent copies. Six old readers stopped after slot count changes
-during a separate Kyoto crossing. Actor lifetime and the later release
-event remain open.
+[PR #67](https://github.com/rebelshadowrm/FDKss/pull/67) added the
+[bound slot pose reader](milestones/M04-ownership.md#bound-slot-poses-across-updates).
+[PR #68](https://github.com/rebelshadowrm/FDKss/pull/68) corrected the
+eight-game installation and Actor guides at
+`2f93f6c2cd1ca2728fa66b375855eae0224f4911`.
+
+In the [RC18 package checks](milestones/M04-ownership.md#rc18-package-checks),
+52 readers returned 156 poses that matched independent observations on
+all eight builds. In a separate Kyoto crossing, six earlier readers stopped
+after slot count changes. Actor lifetime remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

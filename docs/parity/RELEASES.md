@@ -443,3 +443,35 @@ Its SHA-256 is `4e4ea56ddc1aff68a11f8bc7db1e61f84526c6457697c77eded27c6e3d92d0f2
 The `package.json` SHA-256 is `4d45372ea4619a5e9e26115b942b6d6633e39061700feb31713a4cf4577f8997`.
 The protected matrix SHA-256 is `1b9ce01c7e138c5dfc3a40e35886c2d59c5a3c8ef987a526b20822c99106537b`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.18
+
+GitHub release [501141709](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.18)
+is a Windows x64 prerelease. The annotated tag resolves to
+`2f93f6c2cd1ca2728fa66b375855eae0224f4911`.
+
+The [bound pose reader](../reference/scene-actor-spatial.md#bind-a-slot-pose-for-later-reads)
+lets a mod select a direct Scene slot and request new pose copies on
+later updates. The first failed check ends the selection. A replacement
+between samples can pass every check, so Actor lifetime remains open.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52332089640)
+passed all 210 public CTest groups. Local public and private runs on
+the same commit passed 210 groups each. The private run used 144
+original-code inputs. The extracted ZIP passed Lua and native authoring,
+the ObjectProbe example, 40 Actor tests and 14 SDK tests.
+
+The [package checks](milestones/M04-ownership.md#rc18-package-checks)
+covered all eight pinned builds before and after Lua reload. The 52
+readers returned 156 copies. All 1,092 pose components matched independent
+observations. All 52 incorrect slot counts and 26 wrong names were refused.
+The 130 pose watches and 54 Kyoto selector and control watches passed.
+The seven other builds refused Kyoto-only lookups in all 14 checks.
+The ordinary slot samples matched all 182 components. Daybreak II passed
+on a fresh run after a read-only status query timed out in the first run.
+
+`FDKss-windows-x64-2f93f6c2cd1ca272.zip` contains 966 files in 3,305,424 bytes.
+Its SHA-256 is `761301d38faa36e198144850e31e8ecac35f57049258bfc9ad1f6b3d140479a0`.
+The `package.json` SHA-256 is `03edb5827a6060b75fdcc92cb4bdc4509ef3d16c98c29cf2072d6fb2bc51f58e`.
+The protected matrix SHA-256 is `2891611f7b43eecda59ef989b34836ec0dfac92b971ba0175414a7aa15bde252`.
+Both public downloads matched the tested files byte for byte.
