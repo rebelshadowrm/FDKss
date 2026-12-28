@@ -12,7 +12,7 @@ December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc18) is `v0.8.0-rc.18`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc19) is `v0.8.0-rc.19`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -451,11 +451,15 @@ after slot count changes. Actor lifetime remains open.
 [PR #69](https://github.com/rebelshadowrm/FDKss/pull/69) recorded RC18 at
 `95e524dd7dfc43a901ae86b7872a1ae732440dbd`.
 
-The [bound player location reader](milestones/M04-ownership.md#bound-player-locations)
-matched 42 independent field samples on seven installed development profiles.
-Kyoto refused the operation. In a separate Sky 1 return to title, an idle
-reader detected a stale Actor when the same map returned. Continuous
-identity and natural same-address Actor reuse remain open.
+[PR #70](https://github.com/rebelshadowrm/FDKss/pull/70) added
+[bound player locations](../reference/scene-actor-spatial.md#track-one-player-selection)
+at `42d21587725f969b9b277380e1d7a8bee4e98a52`.
+In the [RC19 package checks](milestones/M04-ownership.md#rc19-package-checks),
+126 copies matched 42 independent samples on seven builds. Kyoto refused
+the operation. After a return to title and a second load of the same map
+on Sky 1, an idle reader detected a stale player. The replacement had a
+different address. Continuous identity and natural same-address reuse
+remain open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
