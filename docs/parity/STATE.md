@@ -12,7 +12,7 @@ December 27, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc14) is `v0.8.0-rc.14`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc15) is `v0.8.0-rc.15`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -397,11 +397,14 @@ Each game exited normally and the original profile was restored.
 On a copied save, Kyoto's [post-tutorial autosave](milestones/M04-ownership.md#resume-after-the-barrier-tutorial)
 reopened at the same position with flag `12065` set and 479 root slots.
 
-The new [Kyoto selector and pose watch](milestones/M04-ownership.md#watch-a-kyoto-character-by-selector)
-passed the installed development checks. It distinguished the two
-selector changes at the barrier. All seven other builds refused the
-Kyoto operations. The existing pose watches passed on all eight builds.
-The later release and the lifetime of a particular Actor remain open.
+[PR #60](https://github.com/rebelshadowrm/FDKss/pull/60) integrated the
+[Kyoto selector and pose watch](milestones/M04-ownership.md#watch-a-kyoto-character-by-selector)
+at `8cda44d8970c0d04246ff526094fad03af3bb577`.
+The [RC15 package](milestones/M04-ownership.md#rc15-package-checks)
+matched all 26 Kyoto selector and pose samples and passed the existing
+watches on all eight builds. The seven other builds refused the new
+operations. The development run observed two selector changes at the
+barrier. A selector can repeat, so Actor lifetime remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

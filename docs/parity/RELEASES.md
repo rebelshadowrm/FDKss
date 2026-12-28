@@ -339,3 +339,45 @@ Its SHA-256 is `043020a013b766b417f911e07b4095082301deb22f77807c26f10144556f2fff
 The `package.json` SHA-256 is `df2e663ebcbc6c63879e9cde3a23a08280172c50f1dedc742ac7b7450545e8ea`.
 The protected matrix SHA-256 is `e69d2fde8c055229fdfdfdf8ddcd905a033925c4a96be30c5f584805891a159f`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.15
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.15)
+is GitHub release `500178269`. Its annotated tag resolves to
+`8cda44d8970c0d04246ff526094fad03af3bb577`.
+
+The [Kyoto selector and pose watch](../reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector)
+can pause delivery when a slot's selector differs from the expected
+value. An unrestricted watch starts a new comparison when the sampled
+selector changes.
+Selectors can repeat. This check cannot establish Actor lifetime.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52186066522)
+passed all 209 public CTest groups. Three private groups failed on the
+first local run. Each passed three consecutive reruns. All 209 groups
+then passed with the same build, settings and 144 private inputs.
+Later diagnostic runs recorded emulator timeouts, including one after
+the disk scans ended. We verified the emulator files and ran a small
+control before testing. Three diagnostic rounds and the unmodified
+209-group suite passed under the same limits. The first failures lacked
+timeout measurements, so their cause remains unconfirmed.
+
+The extracted ZIP passed 40 Actor tests, 13 SDK tests, the guide
+example and smoke tests for Lua and native mod authors.
+
+The [package checks](milestones/M04-ownership.md#rc15-package-checks)
+matched 26 Kyoto character samples and exercised 24 selector watches.
+The other seven games refused the two operations in all 14 checks
+over two Lua generations.
+
+Across all eight builds, the existing 130 pose watches passed.
+Independent reads matched 182 transform components in 26 samples.
+All 52 watches given stale counts withheld their samples. The first
+Ys X attempt exceeded the 30-second limit. We excluded it, verified
+cleanup and repeated the test in a fresh process under the same limit.
+
+`FDKss-windows-x64-8cda44d8970c0d04.zip` contains 965 files in 3,270,025 bytes.
+Its SHA-256 is `6508d6de81d6dcdafb6ad6cc05370bc2d6eb1d5515d4bc115434d2473f74e028`.
+The `package.json` SHA-256 is `eb5af3aa6c47b2dc67779ee9e8379d5ab321d48fe345aa9125b14384264076d3`.
+The protected matrix SHA-256 is `2a7793f2ad2e9ba681b718d9d2aefcac21fb74b765cbaebb9b0303a002235fda`.
+Both downloads matched the tested files byte for byte.
