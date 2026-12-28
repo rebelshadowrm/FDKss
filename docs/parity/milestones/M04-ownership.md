@@ -1233,3 +1233,32 @@ The process exited normally, restored its hooks and original profile,
 and left the copied save unchanged. A selector can repeat. These
 checks support fresh discovery within a Scene. They leave retained
 identity, release order and the later `EV_01_18_04` event open.
+
+#### RC16 package checks
+
+The [published package](../RELEASES.md#published-v080-rc16) ran on
+all eight pinned builds. Each test used a fresh process and copied
+profile on its own non-input Windows desktop. Each compared the
+settled field before and after Lua reload.
+
+On Kyoto, 26 unique lookups agreed with independent reads of the
+direct slots, selectors and all 182 transform components. Each
+generation also checked a missing selector and a different path.
+Neither returned a pose. The lookup rejected 16 malformed requests
+across the two generations. The 24 selector watches passed. The other
+seven profiles refused the lookup in all 14 checks. Ambiguous matches
+have generated test coverage.
+
+Across the eight builds, 13 Scene paths produced 26 samples, including
+10 in child Scenes. The existing 130 pose watches matched all 182
+stored components and withheld samples in all 52 stale-count controls.
+After cancellation, each test observed at least 6 more updates
+without another delivery. Only Daybreak I, Daybreak II
+and Horizon wrote to their copied profiles.
+The runner verified normal exit and restoration of all eight original
+profiles.
+
+The [barrier crossing](#development-barrier-crossing) used the
+development build. The next test will trace character removal during
+`EV_01_18_04` and compare the Scene slot with the deferred list.
+The order of release remains open.
