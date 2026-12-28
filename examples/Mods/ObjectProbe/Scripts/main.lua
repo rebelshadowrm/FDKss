@@ -84,6 +84,12 @@ local function pose_callbacks()
     return receive, interrupt, function() return latest, gap, samples end
 end
 
+-- Search all direct Kyoto character slots each time. Only a unique result has a pose.
+function watch_scene_character(path, actor_selector, seconds)
+    local receive, interrupt, poll = pose_callbacks()
+    return fdk.observe_scene_actor_by_selector(path, actor_selector, seconds, receive, interrupt), poll
+end
+
 -- Pass the owning page's slot_count last to interrupt on a changed count.
 function watch_scene_pose(path, direct_slot, expected_class, expected_name, seconds, ...)
     local receive, interrupt, poll = pose_callbacks()

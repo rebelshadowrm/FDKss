@@ -3740,6 +3740,7 @@ void test_enemy_slot_health() {
     run(R"lua(
         assert(not pcall(fdk.copy_scene_actor_pose_with_selector,path,5))
         assert(not pcall(fdk.find_scene_actor_by_selector,path,50000))
+        assert(not pcall(fdk.observe_scene_actor_by_selector,path,50000,.02,function() end))
         assert(not pcall(fdk.observe_scene_actor_pose_with_selector,path,5,nil,.02,function() end))
     )lua");
     keys_state=selector_only;
@@ -4096,6 +4097,7 @@ void test_selector_pose() {
         float x=1.5f;
         bool other_class=false,emit_selector=true,short_result=false,absent=false;
         bool lookup=false,wrong_path=false;
+        char first_name='Z';
         std::int64_t requested=0,matches=1;
         std::uint32_t slot=2;
     } page,lookup;
@@ -4116,7 +4118,7 @@ void test_selector_pose() {
         std::array<char,240> data{};
         const char *type=p.other_class?"Other":".?AVActor@chara@tx2@@";
         std::memcpy(data.data()+4,type,std::strlen(type));
-        data[132]=1;data[140]='Z';
+        data[132]=1;data[140]=p.first_name;
         const std::array<float,7> pose{p.x,-0.f,2.f,3.f,4.f,5.f,6.f};
         std::memcpy(data.data()+212,pose.data(),sizeof(pose));
         v={.type=FDKSS_STRING,.string=data.data(),.string_size=found?data.size():0u};
@@ -4139,17 +4141,26 @@ void test_selector_pose() {
         if(p.emit_selector){v.type=FDKSS_INTEGER;v.integer=p.selector;}
         return emit(sink,&v);
     };
-    const auto current=+[](void *,const fdkss_value *,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
+    struct Current {
+        bool absent=false,other=false;
+        int change_on_read=0;
+    } identity;
+    const auto current=+[](void *user,const fdkss_value *,size_t count,fdkss_result_fn emit,void *sink,char *,size_t)->int {
         if(count)return 1;
-        fdkss_value v{.type=FDKSS_STRING,.string="path",.string_size=4};
+        auto &scene=*static_cast<Current *>(user);
+        if(scene.change_on_read>0 && --scene.change_on_read==0)scene.other=!scene.other;
+        fdkss_value v{};
+        if(scene.absent)return emit(sink,&v);
+        v={.type=FDKSS_STRING,.string="path",.string_size=4};
         if(emit(sink,&v))return 1;
-        v.string="scene/field.json";v.string_size=16;return emit(sink,&v);
+        v.string=scene.other?"scene/other.json":"scene/field.json";v.string_size=16;
+        return emit(sink,&v);
     };
     SceneLoadFixture load{};
     require(fdkss_register_typed_native(f.runtime,"engine.scene_actor_selector_page",read,&page)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_actor_by_selector",read,&lookup)==FDKSS_OK &&
             fdkss_register_typed_native(f.runtime,"engine.scene_load",SceneLoadFixture::read,&load)==FDKSS_OK &&
-            fdkss_register_typed_native(f.runtime,"engine.current_scene",current,nullptr)==FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime,"engine.current_scene",current,&identity)==FDKSS_OK &&
             fdkss_start(f.runtime)==FDKSS_OK,"start selector page fixture");
     const auto run=[&](const char *lua) {
         char out[512]{};
@@ -4162,11 +4173,13 @@ void test_selector_pose() {
         path={{class_name='Root',ordinal=1}}
         read=fdk.copy_scene_actor_pose_with_selector
         find=fdk.find_scene_actor_by_selector
+        follow=fdk.observe_scene_actor_by_selector
         watch=fdk.observe_scene_actor_pose_with_selector
         local function fn() end
         for _,bad in ipairs({-1,1.0,4294967296,false,{},'1'}) do
             assert(not pcall(read,path,2,nil,bad))
             assert(not pcall(find,path,bad))
+            assert(not pcall(follow,path,bad,.02,fn))
             assert(not pcall(watch,path,2,nil,.02,fn,nil,nil,bad))
         end
         assert(not pcall(read,path,2,nil,0,nil) and not pcall(watch,path,2,nil,.02,fn,nil,nil,0,nil))
@@ -4174,6 +4187,11 @@ void test_selector_pose() {
         assert(not pcall(watch,path,2,nil,.02,fn,nil,1) and not pcall(watch,path,2,nil,.02,fn,nil,4097))
     )lua");
     run(R"lua(
+        local fn=function() end
+        assert(not pcall(follow,path,0,0,fn) and not pcall(follow,path,0,61,fn))
+        assert(not pcall(follow,{},0,.02,fn) and not pcall(follow,false,0,.02,fn))
+        assert(not pcall(follow,path,0,.02,fn,nil,nil) and not pcall(follow,path,0,.02))
+        assert(not pcall(follow,path,0,.02,fn,false))
         assert(not pcall(find,path) and not pcall(find,path,0,nil))
         assert(not pcall(find,false,0) and not pcall(find,{},0))
         assert(not pcall(find,{{class_name='Root',ordinal=2}},0))
@@ -4290,6 +4308,81 @@ void test_selector_pose() {
             "wrong name must not reveal changes to a selector");
     const auto calls=page.calls;tick();tick();
     require(page.calls==calls,"cancelled selector watch kept reading");
+
+    // Poll the entire Scene by selector, including when the old slot no longer matches.
+    lookup=Page{};
+    lookup.lookup=true;
+    run(R"lua(
+        events={}
+        function receive(now,previous,initial)
+            assert(initial==(previous==nil) and now.scene_kind=='path' and now.scene_value=='scene/field.json')
+            assert(now.atomic==false and now.scene_index==1)
+            local label=initial and 'start' or 'delta'
+            if now.pose then
+                local p=now.pose
+                assert(now.state=='unique' and now.count==1 and p.actor_selector==0 and p.atomic==false)
+                assert(p.path[1].class_name=='Root' and p.path[1].ordinal==1)
+                assert(p.class_name=='.?AVActor@chara@tx2@@' and 1/p.position[2]==-math.huge and p.rotation_xyzw[4]==6)
+                if previous then
+                    local q=previous.pose
+                    assert(q.direct_slot==p.direct_slot and q.first_name==p.first_name)
+                    assert(q.path[1]~=p.path[1] and q.path[1].ordinal==1 and q.position[1]==1.5)
+                    assert(q.rotation_xyzw[4]==6 and previous.slot_count==now.slot_count)
+                end
+                label=label..p.first_name..p.direct_slot..'/'..now.slot_count
+                p.path[1].ordinal=3;p.position[1]=99;p.rotation_xyzw[4]=-1;p.direct_slot=42
+            else
+                assert(now.state=='missing' and now.count==0 or now.state=='ambiguous' and now.count>=2)
+                label=label..now.state..now.count
+            end
+            events[#events+1]=label
+            now.slot_count=0;now.state='edited'
+        end
+        local owner={{class_name='Root',ordinal=1}}
+        token=follow(owner,0,.02,receive,gap)
+        owner[1].class_name='Edited'
+    )lua");
+    tick();tick();lookup.x=7;tick();
+    lookup.slot=1;tick();lookup.slots=3;tick();lookup.first_name='A';tick();tick();
+    require(lookup.calls==7 && run("return table.concat(events,',')")==
+            "startZ2/2,deltaZ2/2,startZ1/2,startZ1/3,startA1/3","selector watch missed a move or compared different locators");
+    run("events={}");
+    lookup.slot=0;lookup.matches=0;lookup.emit_selector=false;tick();tick();
+    lookup.matches=2;tick();tick();lookup.matches=3;tick();
+    lookup.matches=1;lookup.slot=1;lookup.emit_selector=true;tick();
+    ++load.sequence;tick();
+    require(run("return table.concat(events,',')")==
+            "startmissing0,startambiguous2,deltaambiguous3,startA1/3,startA1/3","nonunique selector, recovery or same-Scene reload");
+    run("events={}");
+    lookup.absent=true;tick();tick();lookup.absent=false;tick();
+    lookup.short_result=true;tick();tick();lookup.short_result=false;tick();
+    load.drifting=true;lookup.short_result=true;tick();lookup.short_result=false;load={};tick();
+    load.fail_on_read=2;tick();tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token),fdk.cancel_timer(token)")==
+            "scene_unavailable,startA1/3,read_failed,startA1/3,scene_changed,startA1/3,read_failed,startA1/3\ttrue\tfalse",
+            "selector watch gap precedence, deduplication, recovery or cancellation");
+    run("events={};token=follow(path,0,.02,receive)");
+    tick();lookup.absent=true;tick();lookup.absent=false;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")=="startA1/3,startA1/3\ttrue",
+            "selector watch silently reused a sample from before a gap");
+    run(R"lua(
+        events={}
+        token=follow(path,0,.02,function(now,old,initial)
+            assert(initial and not old)
+            events[#events+1]=now.scene_value
+        end,gap)
+    )lua");
+    tick();identity.other=true;tick();identity.change_on_read=2;tick();tick();
+    identity.absent=true;tick();tick();identity.absent=false;tick();
+    require(run("return table.concat(events,','),fdk.cancel_timer(token)")==
+            "scene/field.json,scene/other.json,scene_changed,scene/field.json,scene_unavailable,scene/field.json\ttrue",
+            "selector watch crossed a Scene change or supplied a pose without a Scene");
+    run("token=follow(path,0,.02,function() error('stop') end)");
+    tick();
+    require(run("return fdk.cancel_timer(token)")=="false","throwing selector callback kept its timer");
+    const auto queries=lookup.calls;
+    tick();tick();
+    require(lookup.calls==queries,"cancelled selector observer kept searching");
 }
 
 void test_scene_actor_metadata_copy() {

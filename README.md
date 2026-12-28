@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.16).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.17).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -22,10 +22,11 @@ expected count returns.
 
 On Kyoto, [find a character after its slot moves](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves).
 A unique selector returns the current slot and pose. Missing and
-ambiguous results withhold the pose.
-You can also [watch a character's selector and pose together](docs/reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector).
-Supply the selector to skip other occupants, or leave it open to start
-a fresh comparison when the selector changes. Selectors can repeat.
+ambiguous results withhold the pose. To keep searching as slots move,
+[watch the selector](docs/reference/scene-actor-spatial.md#watch-a-kyoto-selector-across-slot-changes).
+Each move starts a fresh comparison. To monitor one direct slot,
+[watch its occupant](docs/reference/scene-actor-spatial.md#watch-a-kyoto-character-by-selector)
+and optionally require a particular selector. Selectors can repeat.
 
 On the six copied Scene adapters, [Scene and Actor watchers](docs/reference/scene-loads.md#scene-observer-baselines)
 start a fresh comparison after an observed load, even when the path stays

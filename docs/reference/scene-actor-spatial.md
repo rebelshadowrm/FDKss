@@ -537,6 +537,60 @@ a unique result cannot establish that the same Actor survived. For
 an existing slot, the [pose watch](#watch-a-kyoto-character-by-selector)
 can interrupt when another selector takes that slot.
 
+### Watch a Kyoto selector across slot changes
+
+`fdk.observe_scene_actor_by_selector(path, actor_selector, seconds,
+callback, on_interruption?)` repeats the [lookup](#find-a-kyoto-character-after-its-slot-moves)
+on the update owner. Use it when a character can move to a different
+direct slot in the same Scene. Each poll searches all direct character
+Actors in that Scene. For a known slot, the [fixed-slot watch](#watch-a-kyoto-character-by-selector)
+can read a single page.
+
+```lua
+local function watch_character(path, selector)
+    if type(fdk.observe_scene_actor_by_selector) ~= "function" or
+       fdk.binding_kind("engine.scene_actor_by_selector") ~= "typed" then
+        return nil, "unsupported"
+    end
+    return fdk.observe_scene_actor_by_selector(path, selector, 0.25,
+        function(current, previous, initial)
+            local pose = current.pose
+            if not pose then
+                print(current.state, current.count)
+            elseif initial then
+                print("Found at slot", pose.direct_slot, pose.position[1])
+            else
+                print("Change in X", pose.position[1] - previous.pose.position[1])
+            end
+        end,
+        function(reason) print("Observation interrupted", reason) end)
+end
+```
+
+Pass a copied Scene path, an unsigned 32-bit selector and an interval
+from 0.01 through 60 seconds of update time. The watch requires the
+Kyoto lookup, current Scene and Scene load bindings. Save the returned
+token and call `fdk.cancel_timer(token)` when finished. The watch copies the
+path at registration. Each callback gets independent tables with the
+lookup fields, `scene_kind` and `scene_value`. Only `unique` has a pose.
+
+- The first sample has `initial = true` and `previous = nil`. The same
+  applies after an interruption or an observed change of Scene, load
+  sequence, Scene index, direct slot count, match state, slot or first name.
+- Within one comparison, a changed position, rotation or match count
+  delivers both samples. Unchanged polls stay quiet. Two ambiguous
+  samples can have different counts. Neither supplies a pose.
+- A missing selector in a resolved Scene delivers `missing`. An unavailable
+  Scene or path interrupts with `scene_unavailable`. A failed read reports
+  `read_failed`. A Scene or load change during a read reports
+  `scene_changed`. The optional handler runs once per gap.
+
+ObjectProbe's `watch_scene_character(path, actor_selector, seconds)`
+returns the token and a polling function. Call the function for the
+latest result, interruption reason and delivery count. A gap clears
+the latest result. Samples are non-atomic. Selectors can repeat, and
+replacement between polls can go undetected.
+
 ### Watch a Kyoto character by selector
 
 Use this when a cutscene can replace a character in the same Scene slot.

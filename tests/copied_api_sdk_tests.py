@@ -50,9 +50,14 @@ class CatalogTests(unittest.TestCase):
             if lookups:
                 op, = lookups
                 self.assertEqual(op['binding'], 'engine.scene_actor_by_selector')
-                self.assertEqual(op['lua_functions'], ['fdk.find_scene_actor_by_selector'])
-                self.assertNotIn('observer_bindings', op)
-                self.assertIn(b'---@field pose? FDKSceneActorSelectorPose', assets[op['annotation']])
+                self.assertEqual(op['lua_functions'], ['fdk.find_scene_actor_by_selector',
+                                                       'fdk.observe_scene_actor_by_selector'])
+                self.assertEqual(op['observer_bindings'], [op['binding'], 'engine.current_scene', 'engine.scene_load'])
+                annotation = assets[op['annotation']]
+                self.assertIn(b'---@field pose? FDKSceneActorSelectorPose', annotation)
+                self.assertIn(b'---@class FDKSceneActorSelectorObservation: FDKSceneActorSelectorResult', annotation)
+                self.assertIn(b'previous:FDKSceneActorSelectorObservation?,initial:boolean', annotation)
+                self.assertIn(b'path,actor_selector,seconds,callback,on_interruption) end', annotation)
             boss = [operation for operation in report['copied_operations'] if operation['capability']=='nordics_boss_actor']
             self.assertEqual([operation['binding'] for operation in boss],
                              ['engine.nordics_boss_actor'] if game in ('ysx','ysxpn') else [])

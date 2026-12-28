@@ -423,6 +423,12 @@ selectors `50100` and `50101` moved from slots 470 and 471 to 468 and
 469. Queries for the earlier occupants returned no pose. A selector
 can repeat, so lifetime remains open.
 
+The development [Kyoto selector watch](milestones/M04-ownership.md#observe-a-kyoto-selector-as-slots-move)
+matched 26 field observations across Lua reload. On a separate crossing,
+the watch found two selectors in new slots and reported two as missing.
+All eight builds passed the existing pose checks. The new operation is
+pending package verification.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

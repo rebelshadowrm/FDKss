@@ -52,7 +52,8 @@ SPECS=(
     ('scene_actor_slot_keys','scene_actor_slot_keys.lua',('kyoto',),('scene_actor_keys_at_path',)),
     ('scene_actor_selector_page','scene_actor_selector_page.lua',('kyoto',),
         ('copy_scene_actor_pose_with_selector','observe_scene_actor_pose_with_selector')),
-    ('scene_actor_by_selector','scene_actor_by_selector.lua',('kyoto',),('find_scene_actor_by_selector',)),
+    ('scene_actor_by_selector','scene_actor_by_selector.lua',('kyoto',),
+        ('find_scene_actor_by_selector','observe_scene_actor_by_selector')),
     ('controlled_character','controlled_character.lua',('ysx','ysxpn','daybreak1','daybreak2','horizon'),
         ('controlled_character_snapshot','controlled_character_scene_snapshot','controlled_character_slot','nearby_player_actors',
          'player_waypoint','observe_controlled_character','player_location_snapshot','observe_player_region')),
@@ -172,7 +173,7 @@ def catalog(profile,annotation_root):
         if capability=='scene_actor_details' and game in (*INTEGER_HEALTH, 'kyoto'):
             operations[-1]['selected_actor_health_properties']={
                 'binding':'engine.scene_actor_selected_health_page','names':['hp','max_hp'],'type':'integer'}
-        if capability=='scene_actor_selector_page':
+        if capability in ('scene_actor_selector_page','scene_actor_by_selector'):
             operations[-1]['observer_bindings']=[binding,'engine.current_scene','engine.scene_load']
         if capability=='scene_actor_details' and game in INTEGER_HEALTH:
             operations[-1]['selected_actor_resource_properties']={
