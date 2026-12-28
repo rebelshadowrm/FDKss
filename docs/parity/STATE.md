@@ -12,7 +12,7 @@ December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc16) is `v0.8.0-rc.16`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc17) is `v0.8.0-rc.17`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -423,11 +423,16 @@ selectors `50100` and `50101` moved from slots 470 and 471 to 468 and
 469. Queries for the earlier occupants returned no pose. A selector
 can repeat, so lifetime remains open.
 
-The development [Kyoto selector watch](milestones/M04-ownership.md#observe-a-kyoto-selector-as-slots-move)
-matched 26 field observations across Lua reload. On a separate crossing,
-the watch found two selectors in new slots and reported two as missing.
-All eight builds passed the existing pose checks. The new operation is
-pending package verification.
+[PR #65](https://github.com/rebelshadowrm/FDKss/pull/65) integrated the
+[Kyoto selector watch](milestones/M04-ownership.md#observe-a-kyoto-selector-as-slots-move)
+at `8c5dfa4a3597bce5fe73ae66acfb11e61c5542e9`.
+The [RC17 package](milestones/M04-ownership.md#rc17-package-checks)
+matched 26 unique observations before and after Lua reload. The seven
+other builds refused the watch. All eight passed the existing pose checks.
+
+In a separate [development crossing](milestones/M04-ownership.md#development-watch-at-the-barrier),
+the watch followed two selectors into new slots and reported two missing.
+A replacement between polls can go undetected. Actor lifetime remains open.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
