@@ -24,3 +24,21 @@ Every manifest-pinned private fixture must exist and match SHA-256 in that mode.
 Missing/changed evidence fails, rather than becoming an accepted synthetic
 substitute. Keep reconstructed files in ignored paths. A new evidence revision
 requires explicit provenance and a reviewed manifest update.
+
+## Bounded emulation
+
+The original-code checks that use [`bounded_run`](../checked_emulation.py)
+need the [model verification dependencies](../../tools/model-verification-requirements.txt).
+The helper starts Unicorn once and checks its timeout flag and x86-64
+instruction pointer before the test reads the result.
+
+- `emulator timeout` means Unicorn reported that the time limit expired,
+  even if the instruction pointer reached the expected address.
+- `unexpected stop without timeout` means the instruction pointer missed
+  the requested address. Check the instruction budget and the executed path.
+- After a successful stop, the test still checks the values, memory writes
+  and callbacks relevant to that case.
+
+Keep the start and stop addresses, limits and reported flag with a failure.
+The [synthetic checks](../checked_emulation_tests.py) exercise these
+diagnostics without installing Unicorn or using private fixtures.

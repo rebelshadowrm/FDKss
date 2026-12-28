@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
+from checked_emulation import bounded_run
 from pn_meshbatch_release_originals_tests import MESH, RENDERER, ROOT_SLOT, STACK, emulator, original, store, value
 from publication_fixtures import private_evidence
 from sky_window_size_originals_tests import decode
@@ -137,14 +138,14 @@ class ProudNordicsMeshBatchWorkerOriginals(unittest.TestCase):
         site = base + 0x7d13bb
         uc.hook_add(UC_HOOK_CODE, inert_start, begin=site, end=site)
         stop = base + 0x7d13e6
-        uc.emu_start(base + 0x7d136a, stop, timeout=100000, count=100)
+        bounded_run(uc, base + 0x7d136a, stop, timeout=100000, count=100)
         self.assertEqual(uc.reg_read(UC_X86_REG_RIP), stop)
         self.assertEqual((value(uc, publication), value(uc, publication + 8, 4)), (THREAD_HANDLE, THREAD_ID))
         self.assertEqual([value(uc, HEAP + i) for i in (0, 8, 0x10, 0x38)],
                          [base + 0xb72070, base + WORKER, RENDERER, HEAP])
         uc.reg_write(UC_X86_REG_RCX, HEAP)
         uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
-        uc.emu_start(base + 0x7d14b0, base + WORKER, timeout=100000, count=40)
+        bounded_run(uc, base + 0x7d14b0, base + WORKER, timeout=100000, count=40)
         self.assertEqual(uc.reg_read(UC_X86_REG_RIP), base + WORKER)
         self.assertEqual(uc.reg_read(UC_X86_REG_RCX), RENDERER)
 
@@ -184,7 +185,7 @@ class ProudNordicsMeshBatchWorkerOriginals(unittest.TestCase):
                 uc.reg_write(UC_X86_REG_RDX, sync)
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
                 stop = base + 0x7ebdff
-                uc.emu_start(base + FRAME, stop, timeout=100000, count=35)
+                bounded_run(uc, base + FRAME, stop, timeout=100000, count=35)
                 self.assertEqual(uc.reg_read(UC_X86_REG_RIP), stop)
                 self.assertEqual(observed, [('present', MESH, sync, 0x200 if allowed and sync == 0 else 0),
                                             ('wake', WAKE_HANDLE, 1, (generation + 1) & 0xffffffff)])
@@ -261,7 +262,7 @@ class ProudNordicsMeshBatchWorkerOriginals(unittest.TestCase):
                 uc.reg_write(UC_X86_REG_RCX, RENDERER)
                 uc.reg_write(UC_X86_REG_RDX, request)
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
-                uc.emu_start(base + STOP, base + end, timeout=100000, count=140)
+                bounded_run(uc, base + STOP, base + end, timeout=100000, count=140)
                 self.assertEqual(uc.reg_read(UC_X86_REG_RIP), base + end)
                 self.assertEqual(tuple(observed), expected)
                 joined = 'join' in expected and join_result == 0
@@ -309,7 +310,7 @@ class ProudNordicsMeshBatchWorkerOriginals(unittest.TestCase):
                     uc.hook_add(UC_HOOK_CODE, inert_call, begin=base + site, end=base + site)
                 uc.reg_write(UC_X86_REG_RCX, RENDERER + 0x40)
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
-                uc.emu_start(base + 0x79fff0, base + end, timeout=100000, count=100)
+                bounded_run(uc, base + 0x79fff0, base + end, timeout=100000, count=100)
                 self.assertEqual(uc.reg_read(UC_X86_REG_RIP), base + end)
                 expected = [('close', ACK_HANDLE), ('close', WAKE_HANDLE)]
                 if thread:

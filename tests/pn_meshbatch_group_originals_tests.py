@@ -5,7 +5,8 @@ from pathlib import Path
 import struct
 import unittest
 
-from pn_framework_shutdown_originals_tests import bounded_run, set_stack
+from checked_emulation import bounded_run
+from pn_framework_shutdown_originals_tests import set_stack
 from pn_meshbatch_release_originals_tests import MESH, RETURN, STACK, emulator, store, value
 from publication_fixtures import private_evidence
 from scene_actor_spatial_originals_tests import machine
@@ -79,7 +80,7 @@ class ProudNordicsMeshBatchGroupOriginals(unittest.TestCase):
                 uc.reg_write(UC_X86_REG_R9, count)
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
                 stop = base + (0x7a50a0 if count else 0x7a5340)
-                uc.emu_start(base + SUBMIT, stop, timeout=100000, count=100)
+                bounded_run(uc, base + SUBMIT, stop, timeout=100000, count=100)
                 self.assertEqual(uc.reg_read(UC_X86_REG_RIP), stop)
                 self.assertEqual((value(uc, MANAGER + 0x58), value(uc, MANAGER + 0x60)), (0x77777777, 7))
                 if count:
@@ -158,7 +159,7 @@ class ProudNordicsMeshBatchGroupOriginals(unittest.TestCase):
                     uc.hook_add(UC_HOOK_CODE, inert_call, begin=base + site, end=base + site)
                 uc.reg_write(UC_X86_REG_XMM0, int.from_bytes(struct.pack('<f', 2.0), 'little'))
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x800)
-                uc.emu_start(base + 0x767333, base + stop_rva, timeout=100000, count=200)
+                bounded_run(uc, base + 0x767333, base + stop_rva, timeout=100000, count=200)
                 self.assertEqual(uc.reg_read(UC_X86_REG_RIP), base + stop_rva)
                 self.assertEqual(tuple(seen), expected)
                 if replace:
@@ -247,7 +248,7 @@ class ProudNordicsMeshBatchGroupOriginals(unittest.TestCase):
                                   (UC_X86_REG_R15, next_link), (UC_X86_REG_RSI, item),
                                   (UC_X86_REG_RDI, 0), (UC_X86_REG_RSP, STACK + 0x800)):
                     uc.reg_write(reg, word)
-                uc.emu_start(base + 0x7a4d59, base + stop, timeout=100000, count=200)
+                bounded_run(uc, base + 0x7a4d59, base + stop, timeout=100000, count=200)
                 self.assertEqual((uc.reg_read(UC_X86_REG_RIP), tuple(seen)), (base + stop, expected))
                 completed = stop == 0x7a4f09
                 remaining = tuple(row for row in groups if row != group) if completed and count == 1 else groups
@@ -330,7 +331,7 @@ class ProudNordicsMeshBatchGroupOriginals(unittest.TestCase):
                                   (UC_X86_REG_R8, prototype if new else 0)):
                     uc.reg_write(reg, word)
                 stop = base + 0x7a5284
-                uc.emu_start(base + 0x7a5211, stop, timeout=100000, count=160)
+                bounded_run(uc, base + 0x7a5211, stop, timeout=100000, count=160)
                 self.assertEqual((uc.reg_read(UC_X86_REG_RIP), tuple(seen)), (stop, expected))
                 self.assertEqual(value(uc, MANAGER + 0x48), 0)
                 self.assertEqual(value(uc, item + 0x38), new)
@@ -410,7 +411,7 @@ class ProudNordicsMeshBatchGroupOriginals(unittest.TestCase):
                     uc.hook_add(UC_HOOK_CODE, effect, begin=base + site, end=base + site)
                 uc.reg_write(UC_X86_REG_RCX, MANAGER)
                 uc.reg_write(UC_X86_REG_RSP, STACK + 0x808)
-                uc.emu_start(base + STOP_MANAGER, base + end, timeout=100000, count=250)
+                bounded_run(uc, base + STOP_MANAGER, base + end, timeout=100000, count=250)
                 self.assertEqual((uc.reg_read(UC_X86_REG_RIP), tuple(seen)), (base + end, expected))
                 retired = expected == complete
                 self.assertEqual(value(uc, MANAGER + 8, 1), 1)

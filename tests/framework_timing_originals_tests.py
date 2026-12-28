@@ -13,6 +13,8 @@ from pathlib import Path
 import struct
 import sys
 import unittest
+
+from checked_emulation import bounded_run
 from publication_fixtures import private_evidence
 
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT/'tools'))
@@ -134,7 +136,8 @@ class FrameworkTimingOriginals(unittest.TestCase):
         value = fixture(); uc = machine(value, 0x57b1d0); target = 0x200000000
         uc.mem_map(target, 0x1000); original = bytes([0xa5])*0x1000; uc.mem_write(target, original)
         uc.reg_write(UC_X86_REG_RBX, target); uc.reg_write(UC_X86_REG_RSI, 0)
-        uc.emu_start(value['preferred_image_base']+0x57bc3f, value['preferred_image_base']+0x57bc79, timeout=100000, count=100)
+        base = value['preferred_image_base']
+        bounded_run(uc, base + 0x57bc3f, base + 0x57bc79, timeout=100000, count=100)
         actual = bytes(uc.mem_read(target, 0x1000)); expected_bytes = bytearray(original)
         struct.pack_into('<Q', expected_bytes, 0, value['preferred_image_base']+0x93e978)
         expected_bytes[8:0xd] = bytes(5); expected_bytes[0x18:0x28] = bytes(16)
@@ -163,7 +166,8 @@ class FrameworkTimingOriginals(unittest.TestCase):
                 uc.hook_add(UC_HOOK_MEM_WRITE,write_hook)
                 uc.reg_write(UC_X86_REG_R15,target); uc.reg_write(UC_X86_REG_RDI,timer_at)
                 uc.reg_write(UC_X86_REG_XMM6,0x3f800000); uc.reg_write(UC_X86_REG_MXCSR,0x1f80)
-                uc.emu_start(value['preferred_image_base']+0x66d98b,value['preferred_image_base']+0x66da4b,timeout=100000,count=1000)
+                base = value['preferred_image_base']
+                bounded_run(uc, base + 0x66d98b, base + 0x66da4b, timeout=100000, count=1000)
                 output = bytes(uc.mem_read(target,0x1000)); expected_value = expected(timer,a,b,f32(scale),history,index,count)
                 expected_bytes = bytearray(original)
                 for at,key in [(0x34,'raw'),(0x38,'scaled'),(0x3c,'smoothed'),(0x84,'average')]:
