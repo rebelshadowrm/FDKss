@@ -1389,3 +1389,33 @@ selector change with an unchanged slot count, changes during a read,
 failed loader completions and restored counts after refusal. The live
 tests cannot rule out reuse between calls or establish release order.
 The next lifetime check remains the later `EV_01_18_04` event.
+
+#### RC18 package checks
+
+We ran the downloaded [RC18 package](../RELEASES.md#published-v080-rc18)
+in a fresh isolated process for each of the eight pinned builds.
+Before and after Lua reload, we checked 13 Scene paths across the games,
+including five nested paths, plus 13 Kyoto character slots. The 52
+readers returned 156 poses. All 1,092 transform components matched the
+independent readings. Editing a copy left the next read intact. All 52
+incorrect counts, 26 wrong names and 26 calls with arguments were refused.
+
+The ordinary slot checks matched 182 components across 26 samples.
+The 130 pose watches included 52 that withheld poses for stale counts.
+Kyoto also passed 54 selector and control watches. We verified 26 unique
+lookups, missing selectors, unavailable paths and 16 malformed requests.
+The other seven builds refused Kyoto-only lookups in all 14 checks.
+After cancellation, the watches stayed quiet for at least 6 more
+updates. Both NativeClock generations passed on each build.
+
+The first Daybreak II run timed out on a read-only status query before
+reload. We verified shutdown, hook restoration and the original profile,
+excluded this attempt and reran the full test in a fresh process.
+The two Daybreak games and Horizon wrote to their isolated save copies.
+All eight accepted processes exited normally. The runner verified that
+every original profile was restored.
+
+The separate [barrier crossing](#held-readers-at-the-kyoto-barrier)
+tested permanent refusal after a slot count change. Neither test rules
+out reuse between samples. The next step is to compare character release
+in `EV_01_18_04` with the deferred list and the Scene slot.
