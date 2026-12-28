@@ -78,31 +78,30 @@ The [publication audit](docs/reference/source-preview-audit.md) records checks a
 - SDK prefixes, Lua annotations, class/vtable metadata and scene/script/battle exports.
 - File overlays, FPAC extraction, JSON bytecode assembly and supported MDL v4 model/isolated-animation conversion.
 
-Engine object APIs are bounded to independently pinned Sky 1st and Sky 2nd Chapter
-builds. Pinned original Ys X and Proud Nordics builds additionally support the core
-Framework mod platform and a [copied application-state ID](docs/reference/application-state.md).
-Pinned Daybreak I/II, Kyoto and Horizon builds support that core platform and
-separately verified copied tracked-state IDs in startup/reload tests. Actor handle/property/VM/content/render
-APIs remain unavailable on these six non-Sky games. Both Nordics builds provide
-separate [owned stored Actor name/flag copies](docs/reference/scene-actors.md)
-with no retained receiver or instance identity. All eight have autonomous
-core lifecycle scenarios; Sky1/Sky2 have pinned field-fixture comparisons across
-reload. Both Nordics builds, Kyoto, Horizon and Daybreak I/II also provide bounded [stored scene identifiers](docs/reference/current-scene.md)
-through Lua and inspection tools, with explicit non-atomic copy limits.
-See the
-[supported executable contracts](docs/reference/installation.md).
-
 ## Supports
 
-- **Sky 1st / Sky 2nd:** pinned runtime and bounded engine/resource APIs.
-- **Ys X / Proud Nordics:** pinned core runtime and copied state IDs; gameplay/menu observations verified on original Nordics.
-- **Daybreak I/II:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
-- **Combat observations:** shared Lua subscriptions provide sampled battle windows
-  on Sky, Daybreak and Horizon, plus selected-character resources on all eight profiles. The
-  [recorder example](docs/reference/combat-observations.md#record-and-export-a-sampled-session)
-  exports observations and shows resource gains and losses. Natural action
-  attribution remains open.
-- **Kyoto and Horizon:** pinned core Framework runtime and copied tracked-state IDs; gameplay labels pending.
+All eight [pinned game builds](docs/reference/installation.md#pinned-game-builds)
+support the mod lifecycle and [Scene slot pose reads](docs/reference/scene-actor-spatial.md#copy-a-scene-slot-pose-across-games).
+A pose contains copied values. A matching slot can have a different occupant
+between reads.
+
+- **Sky 1st and Sky 2nd** also expose guarded Actor references, property
+  inspection and selected edits.
+- **Ys X and Proud Nordics** expose [stored Actor names and flags](docs/reference/scene-actors.md)
+  and [copied application state](docs/reference/application-state.md).
+- **Daybreak I, Daybreak II and Horizon** expose [selected character properties](docs/reference/scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
+  through a direct slot query. Check the slot's schema before requesting fields.
+- **Kyoto Xanadu** can [find a character by selector](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves)
+  when the selector is unique in the Scene.
+
+The six games outside Sky expose [stored Scene identifiers](docs/reference/current-scene.md)
+and [Actor metadata](docs/reference/scene-actor-metadata.md). A copy does
+not keep the Actor alive. The available operations vary by build.
+
+[CombatObservation](docs/reference/combat-observations.md#record-and-export-a-sampled-session)
+records selected-character resources on all eight profiles and sampled
+battle windows on Sky, Daybreak and Horizon. Resource changes alone cannot
+identify which action caused them.
 
 See the [per-game support matrix](docs/reference/supports.md) for offline tooling,
 capability boundaries and promotion criteria. The

@@ -33,11 +33,16 @@ For each advertised game/capability pack, ship and independently validate:
 - Applicable content preparation/loading workflows with operation-specific evidence.
 - Representative usable mods, developer diagnostics, documentation and install tests.
 
-Current bounded Sky packs satisfy selected operations, not this complete gate.
-The six other core adapters do not yet provide Actor/property/VM/content/render
-packs. Offline SDK/asset tools remain useful independently; they do not promote
-native loading. Ownership research should unblock a specific operation and must
-not stall core tools, representative mods or unrelated format work.
+All eight pinned builds support [copied slot poses](scene-actor-spatial.md#copy-a-scene-slot-pose-across-games).
+The two Sky builds also expose guarded Actor references. A passing copy
+test establishes only the sampled fields and conditions. Claims about
+retained references, writes, VM calls, content loading or rendering each
+need their own evidence for that build. See the [support matrix](supports.md)
+for the current limits.
+
+Offline tools can ship independently. Verify native loading separately
+before advertising it. Tie ownership research to a specific operation
+while continuing work on independent tools and example mods.
 
 ## Release checks
 

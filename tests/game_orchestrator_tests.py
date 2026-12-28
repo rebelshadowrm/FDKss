@@ -618,6 +618,19 @@ class SharedTests(unittest.TestCase):
         self.assertEqual(len(registry['profiles']),8)
         self.assertEqual([p['id'] for p in registry['profiles'] if p['autonomous_scenarios']],['sky1','sky2','ysx','ysxpn','daybreak1','daybreak2','kyoto','horizon'])
 
+    def test_installation_guide_matches_executable_pins(self):
+        root = Path(__file__).resolve().parents[1]
+        profiles = json.loads((root / 'tools/game_test_profiles.json').read_bytes())['profiles']
+        guide = (root / 'docs/reference/installation.md').read_text(encoding='utf-8')
+        section = guide.partition('## Pinned game builds\n')[2].partition('\n## ')[0]
+        rows = [line for line in section.splitlines() if line.startswith('|')]
+        documented = [
+            tuple(cell.strip().strip('`') for cell in row.strip('|').split('|'))
+            for row in rows[2:]
+        ]
+        expected = [(p['name'], p['executable'], p['sha256']) for p in profiles]
+        self.assertCountEqual(documented, expected)
+
     def test_unverified_games_and_missing_scenarios_refuse(self):
         for game in ('unknown',):
             with self.subTest(game=game), self.assertRaises(ValueError): shared.select_profile(game,'core-lifecycle')
