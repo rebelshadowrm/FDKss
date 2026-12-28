@@ -475,3 +475,36 @@ Its SHA-256 is `761301d38faa36e198144850e31e8ecac35f57049258bfc9ad1f6b3d140479a0
 The `package.json` SHA-256 is `03edb5827a6060b75fdcc92cb4bdc4509ef3d16c98c29cf2072d6fb2bc51f58e`.
 The protected matrix SHA-256 is `2891611f7b43eecda59ef989b34836ec0dfac92b971ba0175414a7aa15bde252`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.19
+
+GitHub release [501484619](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.19)
+is a Windows x64 prerelease. Its annotated tag points to
+`42d21587725f969b9b277380e1d7a8bee4e98a52`.
+
+The [player location reader](../reference/scene-actor-spatial.md#track-one-player-selection)
+lets a mod measure movement over several updates. A failed check ends
+the measurement. FieldBookmarks can compare the selected player with
+a saved point without moving the player. Kyoto refuses the new call.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52383045181)
+passed all 210 public CTest groups. Local public and private runs on
+the tagged commit passed 210 groups each. The private run used 144
+original-code inputs. The extracted ZIP passed Lua and native authoring,
+40 Actor tests, 15 SDK tests and both guide examples.
+
+The [RC19 package checks](milestones/M04-ownership.md#rc19-package-checks)
+matched all 378 coordinate components in 126 copies on seven builds.
+All 14 region watches stopped delivering after cancellation. On Sky 1,
+an idle reader detected a stale player after a return to title and a
+second load of the same map. Across all eight builds, 52 Scene slot
+readers returned 156 poses with 1,092 matching components.
+The 26 ordinary samples matched all 182 components. The 130 pose watches
+and 54 Kyoto selector and control watches passed. The first Daybreak I
+run had inconsistent observations. A fresh process passed the full test.
+
+`FDKss-windows-x64-42d21587725f969b.zip` contains 966 files in 3,320,341 bytes.
+Its SHA-256 is `3fccad2a0d86100e3ae7256bff59a336d2532c48dab7370d4f2145bb0a7c6d46`.
+The `package.json` SHA-256 is `55abf2c39c62f0e6a039a7b7f1ea9f545d494f2dd2e998132d7378f51504c71d`.
+The protected matrix SHA-256 is `56e1033fa11d3d27dc7756044891639ab86af7d408a49abea0f1cd4a16ce5bf7`.
+Both public downloads matched the tested files byte for byte.

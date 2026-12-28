@@ -1477,3 +1477,46 @@ and return between samples can escape detection. A matching locator and
 slot count on a controller build still leave continuous identity open.
 The next Kyoto test compares the stock `EV_01_18_04` release with the
 deferred list and the Scene slot.
+
+#### RC19 package checks
+
+We ran the downloaded [RC19 package](../RELEASES.md#published-v080-rc19)
+on all eight pinned builds with isolated desktops and copied saves.
+On both Sky games, both Nordics games, both Daybreak games and Horizon,
+we compared three samples before Lua reload and three after it.
+Independent observations bracketed each sample. The bound reader,
+one-time snapshot and FieldBookmarks comparison returned 126 copies
+across 42 samples. All 378 coordinate components matched bit for bit.
+Each of the seven bookmarks survived reload. All 14 region watches
+stayed quiet for at least 7 more timer ticks after cancellation.
+Kyoto refused player location reads in both generations.
+
+We excluded the first Daybreak I attempt because the independent
+observations around the first read differed. We verified hook restoration,
+exit and the original files. A fresh process passed the full test under
+the same limits. Both Daybreak games and Horizon wrote to their isolated
+copies. All eight accepted processes exited normally after hook restoration.
+The runner verified the original profiles on every build.
+
+In a separate Sky 1 run, an active reader returned `scene_unavailable`
+at title. A second reader stayed idle until Continue loaded the same
+map, then returned `reference_changed`. A new reader matched the
+replacement. The Scene address stayed the same and the Actor address
+changed. We observed one destruction without overflow. All 42 components
+from 14 copies matched. We verified all 11 input releases, restored
+code and settings, normal exit and the original save directory.
+
+The existing checks covered 13 Scene paths and 13 Kyoto character slots
+in each Lua generation. The 52 bound readers returned 156 poses with
+1,092 matching components. They refused 52 incorrect counts, 26 wrong
+names and 26 calls with arguments. The 26 ordinary samples matched all
+182 components. All 130 pose watches passed, including 52 that withheld
+a pose on a stale count. We observed at least 3 more updates after
+cancellation without another delivery. Kyoto passed 54 selector and
+control watches, 26 unique lookups, missing and unavailable controls
+and 16 malformed requests. The other builds refused Kyoto lookups
+in all 14 checks.
+
+The Sky 1 test leaves same-address reuse open. The next Kyoto test
+compares character release in `EV_01_18_04` with the deferred list
+and the Scene slot.

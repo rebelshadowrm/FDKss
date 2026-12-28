@@ -754,12 +754,12 @@ calls can go undetected. Synthetic tests cover same-address replacement
 on Sky and a changed Kyoto selector at a fixed slot count.
 
 The [bound player location reader](scene-actor-spatial.md#track-one-player-selection)
-matched independent position samples on both Sky games, both Nordics
-games, both Daybreak games and Horizon in the [installed development tests](../parity/milestones/M04-ownership.md#bound-player-locations).
-Kyoto refused it. Sky 1 also rejected a stale player after a return to
-title and a second load of the same map. The five controller-based readers
-compare a copied locator and slot count. Same-count replacements with
-identical locator fields can go undetected.
+passed the [RC19 package checks](../parity/milestones/M04-ownership.md#rc19-package-checks)
+on both Sky games, both Nordics games, both Daybreak games and Horizon.
+Kyoto refused the call. On Sky 1, a reader detected a stale player
+when the same map loaded again after a return to title. The five
+controller-based builds check a copied locator and slot count. A
+replacement with the same observable values can go undetected.
 
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
