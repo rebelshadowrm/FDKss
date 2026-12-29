@@ -1576,3 +1576,50 @@ count, edited copies, malformed records, absent data and replacement
 at the same address. The reader retains no inventory manager pointer.
 It cannot establish continuous manager identity or attribute a change
 to the selected character. A switch away and back can escape observation.
+
+#### RC20 package checks
+
+We tested the extracted [RC20 package](../RELEASES.md#published-v080-rc20)
+on all eight pinned builds. Each test ran in a fresh process on a separate
+desktop with a copy of the field save.
+
+| Check | Sky 1 | Sky 2 |
+| --- | ---: | ---: |
+| Lua generations | 2 | 2 |
+| Independent comparisons | 6 | 6 |
+| Matching counts | 384 | 384 |
+| Matching acquisition marks | 324 | 324 |
+| New exports | 2 | 2 |
+| Refused overwrites | 2 | 2 |
+
+We selected 64 IDs per build. Each sample had 54 marks. The reader
+reported no mark for ID 0 or IDs 310 through 318. All four exports
+preserved the selection and wrote an empty change list. The other six
+builds refused the inventory call before and after Lua reload.
+Synthetic checks cover positive and negative count changes and a
+changed mark at an unchanged count.
+
+In a separate Sky 1 run, the active reader returned `scene_unavailable`
+at title. The idle reader returned `reference_changed` when Continue
+loaded the same map. A new reader matched the new player. Across six
+observations, nine copies of 16 rows matched the independent reads
+on all 144 rows. Seven refused reads preserved the first failure of
+each reader. All 11 inputs were released. We observed one Actor destruction
+without overflow. The replacement had a different address.
+
+On the seven builds with a player location reader, 126 copies matched
+all 378 components from 42 independent observations. Seven bookmarks
+survived Lua reload. All 14 region watches remained quiet for at least
+7 ticks after cancellation. Kyoto refused both player requests.
+Across all eight builds, 52 bound Scene readers returned 156 poses
+with 1,092 matching components. The 26 ordinary samples matched all
+182 components. The 130 pose watches and 54 Kyoto selector and control
+watches passed. Each pose watch stayed quiet for at least three
+updates after cancellation.
+
+Every accepted run verified restoration of the original profile and
+hooks, normal exit and no remaining owned process. These comparisons
+sample party stock. They cannot establish continuous inventory or
+Actor identity or detect every switch between reads. In Kyoto we still
+need to compare character release in `EV_01_18_04` with the deferred
+list and the Scene slot.

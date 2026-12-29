@@ -508,3 +508,37 @@ Its SHA-256 is `3fccad2a0d86100e3ae7256bff59a336d2532c48dab7370d4f2145bb0a7c6d46
 The `package.json` SHA-256 is `55abf2c39c62f0e6a039a7b7f1ea9f545d494f2dd2e998132d7378f51504c71d`.
 The protected matrix SHA-256 is `56e1033fa11d3d27dc7756044891639ab86af7d408a49abea0f1cd4a16ce5bf7`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.20
+
+GitHub release [501723439](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.20)
+is a Windows x64 prerelease. Its annotated tag points to
+`c3c47a494485bc08c3cc4f580373b2f5faef30b0`.
+
+The [party inventory reader](../reference/engine-api.md#compare-party-stock-for-one-player-selection)
+compares up to 64 item counts and acquisition marks with a starting
+sample on either Sky build. The reader stops when it observes a failed
+map, player or inventory check. InventoryExport can write just the
+changed rows to a new JSON file. The comparison cannot tell which
+character used an item.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52422346026)
+passed all 210 public CTest groups. Local public and private runs on
+the tagged commit passed 210 groups each. The private run used 144
+original-code inputs. The extracted ZIP passed Lua and native authoring,
+40 Actor tests and 16 SDK tests.
+
+The [RC20 package checks](milestones/M04-ownership.md#rc20-package-checks)
+matched 768 counts and 648 available marks across two Lua generations.
+Four exports reported no changes. Four overwrite attempts failed.
+The six other builds refused the inventory call twice each. On Sky 1,
+an active reader stopped at title and an idle reader stopped after
+the same map loaded again. Regression checks matched all 378 location
+components on seven builds and all 1,092 bound pose components across
+eight builds.
+
+`FDKss-windows-x64-c3c47a494485bc08.zip` contains 966 files in 3,330,802 bytes.
+Its SHA-256 is `c0ead6a68861997be4539e1020ba260c2261675371df73ba4e6c9a2831af4c4a`.
+The `package.json` SHA-256 is `0d3f6ebcb4be89f78679d436eaeb51de727ebce1df4a059dbd3a5f6811c654d3`.
+The protected matrix SHA-256 is `75e54bfe8e30ed26631e996e4b50081e7a5b30bb1c9d98892da035e449bf78b1`.
+Both public downloads matched the tested files byte for byte.
