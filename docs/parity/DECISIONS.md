@@ -43,3 +43,14 @@ Preserve every occurrence, join exact declarations and check the installed
 output against independent reads on all eight profiles. Then return to the
 copied-save route after flag 12067. A matching declaration cannot establish
 the order of character release, deferred removal and Scene changes.
+
+## Distinguish event callers before comparing character removal
+
+December 29, 2026. The [Kyoto observation](milestones/M04-ownership.md#kyoto-after-the-second-e0020-load)
+reached a new field, but separate events can use both the same field and
+the same argument to `chr_release`. An ending helper can also contain the
+call. Extend [M12](milestones/M12-offline-assets.md#local-call-candidates)
+with a search of one copied program using the existing FDKss compiler
+format. Retain the source hash, caller, target, offsets and original
+words so another reader can check a match. Leave event execution and
+removal order to M04.

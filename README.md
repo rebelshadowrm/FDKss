@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.21).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.22).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -9,6 +9,8 @@ and [per-game support matrix](docs/reference/supports.md).
 Use the [offline event index](docs/reference/offline-assets.md#find-event-functions-in-copied-scripts)
 to find a scenario declaration in any of the eight games. Search copied
 tables by ID or function name and see which rows still lack a match.
+Then [search a copied program](docs/reference/offline-assets.md#find-local-calls-in-a-copied-program)
+by caller, callee or integer argument to locate candidate calls.
 
 On all eight pinned builds, the [slot inspector](docs/reference/actor-export-query.md#export-and-filter-direct-actor-slots)
 can compare up to 64 current occupants from one export. Repeat `--record`

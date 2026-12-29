@@ -484,10 +484,16 @@ matched the independent reader on all eight games. In Kyoto, event 1283
 points to `EV_01_18_04` in `01_18_04.dat`. The declaration gives a
 place to look for the character release. Execution order remains open.
 
-After the [Kyoto Return prompt](milestones/M04-ownership.md#kyoto-after-the-return-prompt),
-two loads of `E0020` reached flags 12066 and 12067. The next live
-observation must distinguish the second load and follow progress
-beyond 12067.
+[PR #75](https://github.com/rebelshadowrm/FDKss/pull/75) recorded RC21 at
+`5f96c43a4810bbe6b096f59f01446c8446954e56`.
+
+After the [second Kyoto E0020 load](milestones/M04-ownership.md#kyoto-after-the-second-e0020-load),
+the protected route reached `C0301` at sequence 5 with 12068 set.
+The [local call search](milestones/M12-offline-assets.md#local-call-candidates)
+found three different Kyoto event functions with a candidate call to
+`chr_release` taking integer 1. Two share the same field. Continue with
+the first transition after 12068 and check the event identity before
+interpreting the release.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

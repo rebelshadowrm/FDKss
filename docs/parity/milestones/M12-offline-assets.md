@@ -57,3 +57,44 @@ function 6 at byte offset 75114 in `01_18_04.dat`. The declaration
 takes no inputs. This lookup cannot show which call ran, what the
 array value means or when the game released the character. Those
 questions remain with [M04](M04-ownership.md#kyoto-after-the-return-prompt).
+
+## Local call candidates
+
+The [copied program search](../../reference/offline-assets.md#find-local-calls-in-a-copied-program)
+uses the same 1,485 distinct game and program pairs as the event index.
+Each file counts once even when several table rows name it. These are
+byte sequences with immediate arguments, including calls with zero inputs.
+The counts say nothing about how often a game executes a call.
+
+| Profile | Programs | Candidate calls | Argument words |
+|---|---:|---:|---:|
+| `daybreak1` | 84 | 434,637 | 1,179,872 |
+| `daybreak2` | 97 | 284,751 | 791,541 |
+| `horizon` | 133 | 379,515 | 1,090,924 |
+| `kyoto` | 637 | 253,595 | 483,956 |
+| `sky1` | 99 | 178,001 | 457,420 |
+| `sky2` | 142 | 272,028 | 732,920 |
+| `ysx` | 136 | 280,202 | 571,313 |
+| `ysxpn` | 157 | 303,801 | 623,935 |
+| **Total** | **1,485** | **2,386,530** | **5,931,881** |
+
+The tool searches forward from the caller index and return offset.
+A separate reader worked backward from each local call opcode using
+the indexed target's input count. Both agreed on every enclosing
+function, target, packet start, call offset, return offset, argument
+word and signed integer interpretation. The largest single program
+had 42,891 candidates. Filtering it still checks the entire program.
+
+The command-line checks selected a call in the busiest program of each
+profile and five additional [Kyoto examples](M04-ownership.md#kyoto-after-the-second-e0020-load).
+All 13 reports matched the independent reader and refused reuse of the
+output path. A separate check of 20 Kyoto programs containing the
+`chr_release` wrapper found 32 candidate calls. Changing each of 11
+critical bytes in turn removed that match in all 352 checks.
+
+The 15 generated cases in `tests/script_calls_tests.py` cover manual
+packets and compiler output, including default arguments, signed limits,
+empty matches, register operands, corrupt tables and checksums, crossing
+a function boundary, work limits and changes during a read. This remains
+partial P12 coverage. Reachability, computed arguments, external calls
+and editing are outside the search.
