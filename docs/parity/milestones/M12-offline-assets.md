@@ -42,3 +42,18 @@ Generated cases in `tests/event_index_tests.py` cover repeated
 sections, alternate program columns, exact names, damaged pointers and
 checksums, input changes, malformed headers, bounded array reads and
 output preservation. Broader P12 work includes round trips and scene exports.
+
+## RC21 package checks
+
+The [released ZIP](../RELEASES.md#published-v080-rc21), local full
+install and standalone `OfflinePeerTools` install each reproduced the
+[eight-game results](#event-index) above. The installed tool agreed
+with the independent reader on every row and program hash. All three
+installs refused a changed table and preserved an existing output file.
+
+The PowerShell example found events 1282 and 1283 for the raw value
+`12081`. Filtering by ID 1283 and the exact name `EV_01_18_04` found
+function 6 at byte offset 75114 in `01_18_04.dat`. The declaration
+takes no inputs. This lookup cannot show which call ran, what the
+array value means or when the game released the character. Those
+questions remain with [M04](M04-ownership.md#kyoto-after-the-return-prompt).

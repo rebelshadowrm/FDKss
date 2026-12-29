@@ -542,3 +542,31 @@ Its SHA-256 is `c0ead6a68861997be4539e1020ba260c2261675371df73ba4e6c9a2831af4c4a
 The `package.json` SHA-256 is `0d3f6ebcb4be89f78679d436eaeb51de727ebce1df4a059dbd3a5f6811c654d3`.
 The protected matrix SHA-256 is `75e54bfe8e30ed26631e996e4b50081e7a5b30bb1c9d98892da035e449bf78b1`.
 Both public downloads matched the tested files byte for byte.
+
+## Published v0.8.0-rc.21
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.21)
+is GitHub release `501943281`. Its annotated tag points to
+`ada05f9857797746e3d5194e543de03cff1f62b5`.
+
+The [event index](../reference/offline-assets.md#find-event-functions-in-copied-scripts)
+finds the scenario declaration for an event ID or exact function name
+in copied game data. It also accepts raw array values for Kyoto.
+The [package checks](milestones/M12-offline-assets.md#rc21-package-checks)
+covered all eight pinned base-language tables. Repeated rows remain
+separate, and the report distinguishes a missing program from a missing
+function or an empty target.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52459817745)
+passed 211 public CTest groups. Local public and opt-in runs on the
+tagged commit passed 211 groups each. The opt-in run used 144 private
+fixtures. The extracted ZIP passed the installed Lua and native authoring
+checks, 12 event index tests, 40 Actor tests and 16 SDK tests.
+Runtime sources, headers, examples and game profiles were unchanged.
+The [RC20 field results](#published-v080-rc20) apply to that earlier
+release. RC21 adds no live execution or lifetime claim.
+
+`FDKss-windows-x64-ada05f9857797746.zip` contains 968 files in 3,340,880 bytes.
+Its SHA-256 is `e69d2763ac2b072afbca735ed6cb8d4a87669100bed57d47e12a2aa881ffb0fa`.
+The `package.json` SHA-256 is `95d197e3345a8df6f26cf1f7a6d2e1c6f25bf226af236c390aca03c8f1cf6b19`.
+Both public downloads matched the approved files byte for byte.

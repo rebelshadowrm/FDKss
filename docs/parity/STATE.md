@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc20) is `v0.8.0-rc.20`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc21) is `v0.8.0-rc.21`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -476,12 +476,18 @@ stayed stable. Changes to counts and marks have synthetic coverage.
 [PR #73](https://github.com/rebelshadowrm/FDKss/pull/73) recorded RC20 at
 `fb75120bc7f14531b08f491eaf5d8b3395a1f187`.
 
+[PR #74](https://github.com/rebelshadowrm/FDKss/pull/74) added the
+[offline event index](milestones/M12-offline-assets.md#event-index)
+at `ada05f9857797746e3d5194e543de03cff1f62b5`.
+The [RC21 package checks](milestones/M12-offline-assets.md#rc21-package-checks)
+matched the independent reader on all eight games. In Kyoto, event 1283
+points to `EV_01_18_04` in `01_18_04.dat`. The declaration gives a
+place to look for the character release. Execution order remains open.
+
 After the [Kyoto Return prompt](milestones/M04-ownership.md#kyoto-after-the-return-prompt),
-two loads of `E0020` reached flags 12066 and 12067. The
-[offline event index](milestones/M12-offline-assets.md#event-index) for
-RC21 narrows the search to individual script declarations on all eight
-profiles. The next live observation must distinguish the second load
-and follow progress beyond 12067. The release order remains unresolved.
+two loads of `E0020` reached flags 12066 and 12067. The next live
+observation must distinguish the second load and follow progress
+beyond 12067.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
