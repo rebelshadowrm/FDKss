@@ -70,3 +70,19 @@ and list other callers separately. A suffix such as `_END` cannot link
 a helper to an event. Verify the query against independent readers on
 all eight profiles. Return to the M04 lifetime investigation with
 candidate offsets and the observed load sequence.
+
+## Distinguish arguments near a candidate call
+
+December 29, 2026. Three copied Kyoto programs contain the same
+22-byte `chr_release` wrapper. Even within `EV_01_18_04`, integer 1
+and float 1.0 occur at different `wait` sites. The integer view leaves
+the float positions empty.
+
+Add an optional [typed view](milestones/M12-offline-assets.md#typed-call-arguments)
+to the existing searches. Match floats by the exact word the compiler
+stores. Keep the original reports by default and the original words
+in both versions. Check the independent reader, both installations
+and the documented example across the relevant inputs. Return to the
+[Kyoto route](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
+with distinct caller locations. Live evidence still has to identify
+the active event and show how the character leaves the Scene.

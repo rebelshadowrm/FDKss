@@ -1729,7 +1729,41 @@ address observed for selector 43000. The windows overlap, so the
 interrupted comparison stays excluded. These reads cannot establish
 removal order, continuous absence from the queue or character lifetime.
 
-Continue from the classroom tutorial on a fresh copy. Check the actual
-caller against the [event call search](M12-offline-assets.md#event-call-search)
-before interpreting a release in event 1283. The earlier mirror
-observation cannot establish that event.
+## Kyoto planner and release callers
+
+December 29, 2026. A later run refused the planner action before
+submission because its screen check was too old. Another stopped
+after five field inputs when a movement review expired. A third
+reached `E0020` before the desktop monitor reported Windows error 5.
+The isolated job stopped. The original saves, settings and display
+were restored. That interruption cannot establish normal shutdown
+or hook restoration.
+
+The next run on the separate desktop recorded 466 matching pairs
+and excluded two gaps after leaving the training floor. Loads 3 and
+4 both named `E0020`. The route reached `C0301`, then `E0022` and
+the planner at `C0015`. Flag 14524 was set on arrival. Flag 14525
+appeared three samples later. The 75-second review expired before
+any planner input. All 44 field inputs were released. Twelve checks
+after Lua reload agreed on the field, sequence and 36 flags. The game
+exited normally and the original saves were restored.
+
+During the earlier mirror dialogue on that run, 8,515 pairs agreed.
+One additional pair disagreed on the Scene slots and stays excluded.
+The timing permits either removal order and even a short unobserved
+queue entry. Neither the observations nor the timing examples establish
+the order or a character's lifetime.
+
+The three candidate releases with integer argument 1 use identical
+22-byte wrapper bodies in different programs. Their stored return
+offsets are 95393, 124408 and 5406 for events 1280, 1283 and 1405.
+The [typed view](M12-offline-assets.md#typed-call-arguments) shows
+`wait` with a float argument of 0.5 at byte 124279 and 1.5 at byte
+124429 in `EV_01_18_04`. These file positions help distinguish the
+caller. They give no runtime stack layout or proof of execution.
+
+Resume on a fresh copy. Check the planner and each explanatory prompt
+before acting. Stop before selecting cards, redrawing or starting a
+class. Flag 12081 remained clear. A later observation must identify
+the actual event and caller before comparing a character's release
+with the deferred list and direct Scene slot.

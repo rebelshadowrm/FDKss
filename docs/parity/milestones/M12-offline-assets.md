@@ -187,3 +187,48 @@ and 1405 with offsets 95390, 124405 and 5403. Event 1283 names
 `EV_01_18_04`. Identifying the active caller and observing
 the character's release remain part of the
 [protected Kyoto investigation](M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom).
+
+## Typed call arguments
+
+The [typed view](../../reference/offline-assets.md#inspect-typed-arguments)
+shows a tag and the stored value or string offset for each immediate
+word. Both searches preserve version 1 by default. Version 2 keeps
+the raw words and signed integer list. Float selection compares the
+packed word produced by the compiler, including the sign of zero.
+
+An independent reader walked backward from call opcodes and evaluated
+the sign, exponent and 21 stored fraction bits directly. It agreed
+with the typed view on all 5,931,881 words at 2,386,530 candidate
+sites. The last column is a subset of the float column.
+
+| Game | Programs | Integers | Floats | String offsets | Negative zeros |
+|---|---:|---:|---:|---:|---:|
+| `daybreak1` | 84 | 691,863 | 428,745 | 59,264 | 17,366 |
+| `daybreak2` | 97 | 470,384 | 275,459 | 45,698 | 9,506 |
+| `horizon` | 133 | 649,928 | 374,918 | 66,078 | 12,488 |
+| `kyoto` | 637 | 341,030 | 107,601 | 35,325 | 2,832 |
+| `sky1` | 99 | 269,942 | 165,627 | 21,851 | 7,496 |
+| `sky2` | 142 | 432,405 | 265,625 | 34,890 | 12,252 |
+| `ysx` | 136 | 317,071 | 225,257 | 28,985 | 259 |
+| `ysxpn` | 157 | 345,565 | 246,267 | 32,103 | 262 |
+| **Total** | 1,485 | 3,518,188 | 2,089,499 | 324,194 | 62,461 |
+
+Each program also passed separate positive and negative zero searches.
+The corpus contained 315,425 positive zeros. It had no nil, subnormal
+or nonfinite arguments. Synthetic cases cover those words, including
+strict JSON output for nonfinite values. The generated numeric test
+checks both signs, all 256 exponents and six fraction patterns.
+
+The default program reports matched RC23 on every program. The
+default `EVENT_BEGIN` reports matched the previous eight file hashes.
+Across all 14,491 rows the search for `wait` with float 1.0 in Kyoto
+and 0.5 in the other seven games found 14,612 linked sites and 1,520
+other sites. Each profile also passed a combined integer and float
+query through both tools. The 55 successful command runs preserved
+all existing outputs on retry. The tools refused 32 invalid inputs.
+
+The Kyoto example returns 53 candidate `wait` calls. Four have integer
+1 and ten have float 1.0. The four with float 1.5 include the candidate
+at 124429 after the [release site](M04-ownership.md#kyoto-planner-and-release-callers)
+in file order. None of these observations proves execution, object
+identity or lifetime. P12 remains partial.

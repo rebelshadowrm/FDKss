@@ -1,10 +1,13 @@
 """Find candidate local calls with immediate arguments in a copied #scp program."""
 import argparse
+from decimal import Decimal, InvalidOperation
 import json
+import math
 import os
 from pathlib import Path
 import struct
 
+import compile_script
 import event_index
 import script_sdk
 
@@ -60,6 +63,24 @@ def _integer(word):
         return None
     value = word & 0x3fffffff
     return value - 0x40000000 if value >= 0x20000000 else value
+
+
+def _argument(word):
+    """Describe a validated immediate without following a string offset."""
+    tag = word >> 30
+    if tag == 0:
+        return dict(kind='nil')
+    if tag == 1:
+        return dict(kind='integer', value=_integer(word))
+    if tag == 3:
+        return dict(kind='string', offset=word & 0x3fffffff)
+    # The two low bits are lost at assembly. Preserve the original word
+    # alongside this view, including the payload of any nonfinite float.
+    value, = struct.unpack('<f', struct.pack('<I', (word << 2) & 0xffffffff))
+    if math.isfinite(value):
+        return dict(kind='float', value=value)
+    label = 'nan' if math.isnan(value) else '-infinity' if value < 0 else 'infinity'
+    return dict(kind='float', value=None, nonfinite=label)
 
 
 def _packets(data, program):
@@ -131,9 +152,21 @@ def _validate_filters(caller, callee, integer):
         raise ValueError('Expected a signed 30-bit integer')
 
 
-def inventory(data, *, caller=None, callee=None, integer=None):
+def _typed_filters(typed_arguments, float_argument):
+    if type(typed_arguments) is not bool:
+        raise ValueError('Expected a boolean typed_arguments option')
+    if float_argument is None:
+        return dict(float_argument=None, float_word=None) if typed_arguments else {}
+    if type(float_argument) is not float:
+        raise ValueError('Expected a finite float argument')
+    return dict(float_argument=float_argument, float_word=compile_script.scalar(float_argument, None))
+
+
+def inventory(data, *, caller=None, callee=None, integer=None, typed_arguments=False, float_argument=None):
     """Search one bounded program. Filters never relax input or work limits."""
     _validate_filters(caller, callee, integer)
+    typed = _typed_filters(typed_arguments, float_argument)
+    word = typed.get('float_word')
     if not isinstance(data, bytes) or len(data) > event_index.MAX_SCRIPT:
         raise ValueError('Expected at most 16 MiB of copied script bytes')
     # Use the event browser's work limits before expanding any descriptor arrays.
@@ -149,13 +182,38 @@ def inventory(data, *, caller=None, callee=None, integer=None):
             continue
         if integer is not None and integer not in site['integer_arguments']:
             continue
+        if word is not None and word not in site['argument_words']:
+            continue
+        if typed:
+            site['arguments'] = [_argument(raw) for raw in site['argument_words']]
         selected.append(site)
-    return dict(format='fdkss.script-calls', version=1, sha256=program['sha256'],
+    return dict(format='fdkss.script-calls', version=2 if typed else 1, sha256=program['sha256'],
                 size_bytes=len(data), function_count=program['function_count'],
-                filters=dict(caller=caller, callee=callee, integer=integer),
+                filters=dict(caller=caller, callee=callee, integer=integer, **typed),
                 total_sites=total, selected_sites=len(selected), sites=selected,
                 limits='Candidate local call bytes with immediate arguments only. '
                        'No proof of instruction boundaries, reachability or execution.')
+
+
+def _float_filter(text):
+    value = float(text)
+    # Reject nonzero input already rounded to zero by Python before the
+    # assembler can check its range. Preserve the sign of a literal zero.
+    if value == 0:
+        try:
+            if not Decimal(text).is_zero():
+                raise argparse.ArgumentTypeError('Float underflow')
+        except InvalidOperation as error:
+            raise argparse.ArgumentTypeError('Invalid float') from error
+    return value
+
+
+def _argument_options(parser):
+    parser.add_argument('--integer', type=int, help='Match a signed integer at any argument position')
+    parser.add_argument('--float', type=_float_filter, dest='float_argument',
+                        help='Match a packed float at any argument position and include typed arguments')
+    parser.add_argument('--typed-arguments', action='store_true',
+                        help='Show nil, integers, stored floats and string offsets in source order')
 
 
 def main():
@@ -163,14 +221,15 @@ def main():
     parser.add_argument('source', type=Path, help='One copied compiled program')
     parser.add_argument('--caller', help='Exact enclosing function name')
     parser.add_argument('--callee', help='Exact local target name')
-    parser.add_argument('--integer', type=int, help='Match this signed integer at any argument position')
+    _argument_options(parser)
     parser.add_argument('--output', required=True, type=Path, help='New JSON output file')
     args = parser.parse_args()
     try:
         if os.path.lexists(args.output):
             raise ValueError('Expected a new output file')
         data = event_index._read(args.source, event_index.MAX_SCRIPT)
-        report = inventory(data, caller=args.caller, callee=args.callee, integer=args.integer)
+        report = inventory(data, caller=args.caller, callee=args.callee, integer=args.integer,
+                           typed_arguments=args.typed_arguments, float_argument=args.float_argument)
         if event_index._read(args.source, event_index.MAX_SCRIPT) != data:
             raise ValueError('Program changed during inspection')
         args.output.parent.mkdir(parents=True, exist_ok=True)
