@@ -513,9 +513,9 @@
       "states": "Copied scenario programs on the pinned builds. Two readers agreed on 2,386,530 candidates in 1,485 programs.",
       "status": "partial",
       "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.22",
-      "evidence": ["../reference/offline-assets.md#find-local-calls-in-a-copied-program", "milestones/M12-offline-assets.md#local-call-candidates"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.22",
+      "evidence": ["../reference/offline-assets.md#find-local-calls-in-a-copied-program", "milestones/M12-offline-assets.md#local-call-candidates", "milestones/M12-offline-assets.md#rc22-package-checks"],
       "limits": "Immediate arguments only. Candidate bytes do not prove instruction boundaries, reachability, execution, object identity or removal order."
     },
     {

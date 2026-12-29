@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc21) is `v0.8.0-rc.21`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc22) is `v0.8.0-rc.22`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -487,13 +487,18 @@ place to look for the character release. Execution order remains open.
 [PR #75](https://github.com/rebelshadowrm/FDKss/pull/75) recorded RC21 at
 `5f96c43a4810bbe6b096f59f01446c8446954e56`.
 
+[PR #76](https://github.com/rebelshadowrm/FDKss/pull/76) added the
+[local call search](milestones/M12-offline-assets.md#local-call-candidates)
+at `42ba803f82cf67dc815be5b898151b0a18d8e881`.
+The [RC22 package checks](milestones/M12-offline-assets.md#rc22-package-checks)
+matched an independent reader on all eight games. Kyoto events 1280,
+1283 and 1405 all contain a candidate call to `chr_release` with
+argument 1. Events 1283 and 1405 also share the field `d0200`.
+
 After the [second Kyoto E0020 load](milestones/M04-ownership.md#kyoto-after-the-second-e0020-load),
 the protected route reached `C0301` at sequence 5 with 12068 set.
-The [local call search](milestones/M12-offline-assets.md#local-call-candidates)
-found three different Kyoto event functions with a candidate call to
-`chr_release` taking integer 1. Two share the same field. Continue with
-the first transition after 12068 and check the event identity before
-interpreting the release.
+Continue with the first transition after 12068 and check the event
+identity before interpreting the release.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
