@@ -95,8 +95,9 @@ first shipped in [RC23](../parity/RELEASES.md#published-v080-rc23).
 On all eight profiles, it links each candidate to the event rows naming
 its caller. It lists unmatched callers separately and cannot
 follow calls through helpers.
-On all eight profiles both searches support [typed arguments](offline-assets.md#inspect-typed-arguments).
-They distinguish nil, integers, stored floats and string offsets.
+Both searches gained [typed arguments](offline-assets.md#inspect-typed-arguments)
+in [RC24](../parity/RELEASES.md#published-v080-rc24). On all eight
+profiles they distinguish nil, integers, stored floats and string offsets.
 Float filters compare packed words, including the sign of zero.
 Neither tool follows string offsets or evaluates computed arguments.
 The Daybreak I, Daybreak II and Horizon [preset checks](offline-assets.md#xipha-item-line-restrictions)

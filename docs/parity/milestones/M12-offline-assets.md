@@ -232,3 +232,20 @@ The Kyoto example returns 53 candidate `wait` calls. Four have integer
 at 124429 after the [release site](M04-ownership.md#kyoto-planner-and-release-callers)
 in file order. None of these observations proves execution, object
 identity or lifetime. P12 remains partial.
+
+## RC24 package checks
+
+The [released ZIP](../RELEASES.md#published-v080-rc24), full local
+install and standalone `OfflinePeerTools` component each reproduced the
+[typed argument searches](#typed-call-arguments) on all eight profiles.
+Each install passed 55 command-line comparisons, preserved 55 existing
+output files on retry and refused 32 invalid inputs. The standalone
+component includes the compiler that encodes the float filter.
+
+The [PowerShell example](../../reference/offline-assets.md#inspect-typed-arguments)
+found 53 candidate waits in Kyoto's `EV_01_18_04`. Four matched
+integer 1 and ten matched float 1.0. Filtering event 1283 for float
+1.5 returned byte offsets 88155, 94755, 116671 and 124429. Only the
+last follows the candidate `chr_release` at 124405 in file order.
+The [Kyoto investigation](M04-ownership.md#kyoto-planner-and-release-callers)
+still needs to identify the active caller and observe the release.
