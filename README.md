@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.24).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.25).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -113,8 +113,10 @@ between reads.
   when the selector is unique in the Scene.
 
 The six games outside Sky expose [stored Scene identifiers](docs/reference/current-scene.md)
-and [Actor metadata](docs/reference/scene-actor-metadata.md). A copy does
-not keep the Actor alive. The available operations vary by build.
+and [Actor metadata](docs/reference/scene-actor-metadata.md). A Scene observer
+can [resume after a refused read](docs/reference/current-scene.md#resume-after-a-refused-read)
+and signal when to start a new comparison. A copy does not keep the Actor
+alive. The available operations vary by build.
 
 [CombatObservation](docs/reference/combat-observations.md#record-and-export-a-sampled-session)
 records selected-character resources on all eight profiles and sampled

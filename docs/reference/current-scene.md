@@ -80,14 +80,51 @@ main Scene's identifier without claiming a generic current-world receiver.
 Exact executable hashes and profile tables remain mandatory; other games refuse
 this binding. See [supported builds](installation.md).
 
-`observe_current_scene` samples every 0.01..60 seconds and delivers an initial
-copy followed by changes or disappearance. Callback arguments are independent
-owned tables. Polling can miss intermediate values and is not an engine event
-stream. [CurrentSceneObserver](../../examples/Mods/CurrentSceneObserver/Scripts/main.lua)
-is a runnable example with structured status output and normal lifecycle cleanup.
-As with other owned timers, a reader or callback error cancels the sampler and
-is logged. Reestablish a verified attachment/context before creating a new one;
-the last delivered copy does not become fresh merely because it remains readable.
+## Resume after a refused read
+
+`fdk.observe_current_scene(seconds, callback)` samples every 0.01 to 60 seconds.
+It delivers the initial copy, changes and disappearance. Each table belongs
+to the callback. A read error cancels this two-argument timer and is logged.
+Polling can miss intermediate values.
+
+Pass a third function to keep sampling after a refused copy. This form
+requires both `engine.current_scene` and `engine.scene_load` as typed
+bindings. Both are available on the six builds above when the Scene loader
+observer is enabled.
+
+```lua
+local last, ready = nil, false
+local token = fdk.observe_current_scene(0.25, function(current, previous, initial)
+    last, ready = current, true
+    print(initial and "baseline" or "changed", current and current.value or "absent")
+end, function(reason)
+    last, ready = nil, false
+    print("Scene unavailable", reason)
+end)
+```
+
+The third function runs once at the start of a series of failed samples.
+`read_failed` means a stored field or the completion marker could not be
+verified. `scene_changed` means the observed completion sequence changed
+during the read. Neither delivers an absent value to the first callback.
+The next verified sample has `previous=nil` and `initial=true`, even if
+the identifier is unchanged or absent. An observed completion between
+samples also starts a [new baseline](scene-loads.md#scene-observer-baselines),
+including a failed load. That boundary alone does not call the third function.
+
+An error in either callback still cancels the timer. Use
+`fdk.cancel_timer(token)` to stop explicitly. Mod stop or reload also
+ends the subscription. Use the matching runtime and example together.
+Older runtimes ignore the third argument and stop on a failed read.
+
+[CurrentSceneObserver](../../examples/Mods/CurrentSceneObserver/Scripts/main.lua)
+uses this form. In the example's console, run
+`return current_scene_observer_status()`. Each Lua generation starts
+with zero `observations` and `interruptions`. The first counts delivered
+copies, including verified absences. The second counts gaps. Read
+`snapshot` only when `observations` is positive and `interrupted` is
+false. A null snapshot then means verified absence. During an interruption
+the example clears the previous copy and sets `interrupted` to true.
 
 The [status tool](tools.md) includes this section with `--current-scene`;
 the non-Sky external inspector displays supported/available/snapshot values.

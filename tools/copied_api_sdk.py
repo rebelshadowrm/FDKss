@@ -167,6 +167,8 @@ def catalog(profile,annotation_root):
             lua_functions=['fdk.'+function for function in functions],annotation=relative,
             annotation_sha256=hashlib.sha256(data).hexdigest(),values_owned=True,
             atomic=False,retained_references=False,native_receiver_calls=False))
+        if capability=='current_scene':
+            operations[-1]['observer_bindings']=[binding,'engine.scene_load']
         if capability=='scene_inventory' and game in ('ysx','ysxpn'):
             operations[-1]['actor_group_count_binding']='engine.scene_tree_groups'
             operations[-1]['actor_group_member_count_binding']='engine.scene_tree_group_members'

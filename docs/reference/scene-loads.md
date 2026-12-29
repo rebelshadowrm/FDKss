@@ -34,6 +34,7 @@ sequence before and after each sample.
 
 | Observer | If a completion arrives during the read |
 |---|---|
+| [Stored Scene identifier](current-scene.md#resume-after-a-refused-read) with a third callback | Skip the sample and report `scene_changed` to that callback. The two-argument form keeps its original change-only behavior. |
 | [Scene paths and slot poses](scene-actor-spatial.md#discover-the-current-scene-paths) (`observe_scene_paths`, `observe_scene_actor_at_path`, Kyoto's `observe_scene_actor_pose_with_selector` and `observe_scene_actor_by_selector`) | Skip the sample and report `scene_changed` to the optional interruption callback. |
 | [Actor query](scene-actor-spatial.md) (`query:observe_properties`) | Skip the sample and call the optional interruption handler with no arguments. |
 | [Class count](scene-inventory.md), [name count](scene-actor-metadata.md) and [named transform](scene-actor-spatial.md) | Skip the sample and report `scene_changed` to the optional interruption callback. |

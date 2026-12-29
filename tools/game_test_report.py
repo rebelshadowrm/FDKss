@@ -435,11 +435,12 @@ def current_scene_evidence(value,profile):
         raise ValueError('Current-scene packet or assertion is missing')
     if value['cleanup'].get('current_scene_observer_stopped') is not True:
         raise ValueError('Current scene observer cleanup is missing')
-    from current_scene import compare,validate
+    from current_scene import compare,observer_matches,validate
     groups=value['current_scene_samples']
     if not isinstance(groups,list) or [g['label'] for g in groups]!=['startup','before-reload','after-reload']:
         raise ValueError('Current-scene phases are missing or duplicated')
     previous=None;observations=0
+    legacy=None
     expected=None
     if value.get('scene_load_samples'):
         from current_scene import expected_from_path
@@ -451,8 +452,12 @@ def current_scene_evidence(value,profile):
         for row in rows:
             snapshot=compare(row['before'],row['api'],row['after'],profile)
             observer=row['observer']
-            if type(observer['observations']) is not int or observer['observations']<1 or validate(observer['snapshot'],profile)!=snapshot:
+            if legacy is None:
+                legacy=isinstance(observer,dict) and set(observer)=={'observations','snapshot'}
+            if not observer_matches(observer,snapshot,profile,legacy=legacy):
                 raise ValueError('Current scene observer does not match copied API evidence')
+            if not legacy and observer!=rows[0]['observer']:
+                raise ValueError('Current scene pair crosses an observation boundary')
             u=row['updates'];owner=row['independent']['owner_thread']
             if (type(owner) is not int or owner<=0 or u['source']!='fdk.framework.frame' or
                     type(u['thread']) is not int or u['thread']!=owner or type(u['count']) is not int or u['count']<=0):

@@ -275,6 +275,11 @@ bounded diagnostics. Counter wrap and historical reported FPS remain explicit.
 `--with-current-scene` compares all six non-Sky builds' [stored scene identifiers](current-scene.md)
 at startup, before reload and after reload. Each phase needs two advancing
 independently checked observations and matching CurrentSceneObserver output.
+An [interruption](current-scene.md#resume-after-a-refused-read), a new
+delivery or a changed gap count restarts the pair. An empty identifier
+counts only after the observer has delivered a verified absence. The
+report reader accepts earlier packets with just `observations` and
+`snapshot` when all six rows use that format. They carry no gap history.
 Known-save scene cases also require the fixture's stored path/name. The flag is
 core-only and refuses other profiles before launch; matrices use option
 `with-current-scene`. The observer, status CLI and inspector share the public

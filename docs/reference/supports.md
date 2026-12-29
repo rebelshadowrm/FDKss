@@ -109,6 +109,8 @@ compares indexed slots and shared stock against an independent expectation.
 Live slot and application evidence remains unavailable.
 The six non-Sky builds' [stored identifiers](current-scene.md) are non-atomic copies from the
 sampled root, with no successful-load, gameplay or lifetime guarantee.
+On those builds, a mod can [resume observation](current-scene.md#resume-after-a-refused-read)
+after an interrupted read. The Sky map reader has a separate contract.
 Unknown formats/sections retain raw data or are refused. It does not establish
 native loading, every asset or runtime capture. Upstream Ingert compatibility
 does not promote the FDKss Horizon row.

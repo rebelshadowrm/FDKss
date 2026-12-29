@@ -11,7 +11,7 @@ mod-authoring workflow.
 | P01 Mod platform | [Lua lifecycle][lua], [native lifecycle][native] | RuntimeDiagnostics and NativeClock. Prove installed authoring, failure recovery and coexistence. |
 | P02 Discovery | [Live View][live], [UObject API][object] | Copied Scene and Actor queries. Prove practical discovery, disambiguation, pagination and transition across builds. |
 | P03 Ownership | [UObject API][object] validity and lifetime | Scoped Sky references and operation-local copies. Prove invalidation, reuse and ownership across relevant roles and transitions. |
-| P04 Inspection and edits | [Live View][live] watches and property editing | Declared properties, snapshots and selected setters. Prove typed round trips, supported collections and independently checked effects. |
+| P04 Inspection and edits | [Live View][live] watches and property editing | Declared properties, snapshots and selected setters. The [stored Scene watch](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery) can restart after a gap or observed load. Prove typed round trips, supported collections and independently checked effects. |
 | P05 Invocation | [UObject API][object] calls and arguments | Scoped native bindings and script dispatch. Prove typed calls with error, lifetime and argument handling. |
 | P06 Hooks and events | [RegisterHook][hook], [object notifications][objects] | Frame, VM and selected engine observations. Prove positive natural delivery, ordering, supported interception and cleanup. |
 | P07 Scheduling | [Lua mod callback implementation][lua] | Owner-thread callbacks, timers and jobs. Prove completion, refusal and cancellation, including reload and transition. |

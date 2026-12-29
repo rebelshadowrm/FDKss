@@ -31,6 +31,15 @@ class CatalogTests(unittest.TestCase):
             p=profile(game);self.assertEqual(dump_sdk.metadata_profile(p['sha256'])['id'],game)
             report,assets=catalog(p,ROOT/'include/fdkss')
             self.assertEqual(len(report['copied_operations']), count)
+            stored = [op for op in report['copied_operations'] if op['capability']=='current_scene']
+            self.assertEqual(len(stored), int(game not in ('sky1','sky2')))
+            if stored:
+                op, = stored
+                self.assertEqual(op['observer_bindings'], ['engine.current_scene','engine.scene_load'])
+                self.assertEqual(op['lua_functions'], ['fdk.current_scene_snapshot','fdk.observe_current_scene'])
+                declaration = assets[op['annotation']].decode('utf-8')
+                self.assertIn("---@param on_interruption? fun(reason:'read_failed'|'scene_changed')", declaration)
+                self.assertIn('function fdk.observe_current_scene(seconds,callback,on_interruption) end', declaration)
             keys = [operation for operation in report['copied_operations'] if operation['capability']=='scene_actor_slot_keys']
             self.assertEqual([operation['binding'] for operation in keys], ['engine.scene_actor_slot_keys'] if game=='kyoto' else [])
             selectors = [op for op in report['copied_operations'] if op['capability']=='scene_actor_selector_page']

@@ -411,7 +411,7 @@ class SharedTests(unittest.TestCase):
             framework=lambda:dict(owner_thread=10,entry_jump=True,original_tail_matches=True))
         count=iter(range(10,40))
         runner.state=lambda:state(profile,count=next(count))
-        runner.query=lambda source,*args:json.dumps(value if source==CURRENT_SCENE_LUA else dict(observations=1,snapshot=value))
+        runner.query=lambda source,*args:json.dumps(value if source==CURRENT_SCENE_LUA else dict(observations=1,snapshot=value,interruptions=0,interrupted=False))
         runner.observe=lambda *args:None
         attempts=[]
         def poll(action,accept,timeout):
@@ -429,6 +429,36 @@ class SharedTests(unittest.TestCase):
         self.assertEqual([r['label'] for r in runner.result['current_scene_samples']],['startup','before-reload','after-reload'])
         runner.backend.framework=lambda:dict(owner_thread=11,entry_jump=True,original_tail_matches=True)
         with patch('current_scene.capture',return_value=value),self.assertRaises(AssertionError):runner.current_scene_sample('after-reload')
+
+    def test_current_scene_requires_two_samples_after_a_gap_even_when_absent(self):
+        from runtime_status import CURRENT_SCENE_LUA
+        profile = shared.select_profile('horizon','core-lifecycle')
+        runner = shared.Runner.__new__(shared.Runner)
+        runner.profile = profile
+        runner.result = {}
+        runner.generations = ['new']
+        runner.backend = SimpleNamespace(child=SimpleNamespace(pid=123),guard=lambda:None,
+            framework=lambda:dict(owner_thread=10,entry_jump=True,original_tail_matches=True))
+        count = iter(range(10, 20))
+        runner.state = lambda: state(profile, count=next(count))
+        def row(observations, interruptions, interrupted=False):
+            return dict(observations=observations, interruptions=interruptions,
+                        interrupted=interrupted, snapshot=None)
+        # One gap is visible. Another closes between polls without changing the identifier.
+        replies = iter([row(1,0), row(1,1,True), row(2,1), row(3,2), row(3,2)])
+        runner.query = lambda source,*args: json.dumps(None if source==CURRENT_SCENE_LUA else next(replies))
+        runner.observe = lambda *args: None
+        def poll(action,accept,timeout):
+            for _ in range(5):
+                observed = action()
+                if accept(observed): return observed
+            self.fail('A new pair of verified absent copies did not arrive')
+        runner.poll = poll
+        with patch('current_scene.capture',return_value=None):
+            runner.current_scene_sample('startup')
+        samples = runner.result['current_scene_samples'][0]['observations']
+        self.assertEqual([r['updates']['count'] for r in samples], [13,14])
+        self.assertEqual([r['observer'] for r in samples], [row(3,2)]*2)
 
     def test_current_scene_unsupported_refuses_before_mutation(self):
         fixture=fixtures.IntegrationTests();fixture.setUp();self.addCleanup(fixture.doCleanups)

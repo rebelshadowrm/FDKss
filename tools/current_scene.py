@@ -77,6 +77,31 @@ def validate(value,profile):
     return dict(value)
 
 
+def observer_matches(observer, snapshot, profile, *, legacy=False):
+    """Check a delivered copy. Waiting, an interruption and observed absence are distinct."""
+    fields = {'observations', 'snapshot'}
+    if not legacy:
+        fields.update(('interrupted', 'interruptions'))
+    if not isinstance(observer, dict) or set(observer) != fields:
+        raise ValueError('Invalid current-scene observer fields')
+    count = observer['observations']
+    if type(count) is not int or count < 0:
+        raise ValueError('Invalid current-scene observation count')
+    current = validate(observer['snapshot'], profile)
+    interrupted = False
+    if not legacy:
+        interrupted, gaps = observer['interrupted'], observer['interruptions']
+        # Each completed gap delivered a new baseline. One gap can still be open.
+        if (type(interrupted) is not bool or type(gaps) is not int or
+                gaps < int(interrupted) or gaps > count + int(interrupted)):
+            raise ValueError('Invalid current-scene interruption counters')
+    if interrupted or not count:
+        if current is not None:
+            raise ValueError('Undelivered current-scene observer copy')
+        return False
+    return current == snapshot
+
+
 def compare(before,api,after,profile):
     """Compare both validated native copies and one API result.
 

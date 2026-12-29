@@ -4,7 +4,8 @@ if not capabilities:find('"current_scene":true', 1, true) then
     return
 end
 
-local observations = 0
+local observations, interruptions = 0, 0
+local interrupted = false
 local current
 local function quote(value)
     return '"' .. value:gsub('\\', '\\\\'):gsub('"', '\\"') .. '"'
@@ -14,8 +15,13 @@ end
 -- The identifier describes stored bytes, not a successful load or gameplay state.
 fdk.observe_current_scene(0.25, function(value)
     observations = observations + 1
-    current = value
+    current, interrupted = value, false
     print("CurrentSceneObserver: " .. (value and value.value or "absent"))
+end, function(reason)
+    -- A refused read gives us no value, even if the last copy was absent.
+    current, interrupted = nil, true
+    interruptions = interruptions + 1
+    print("CurrentSceneObserver interrupted: " .. reason)
 end)
 
 -- Print the current player's owning Scene, including same-class siblings.
@@ -127,7 +133,8 @@ function nearby_player_report(class_name, limit)
 end
 
 function current_scene_observer_status()
-    return '{"observations":' .. observations .. ',"snapshot":' ..
+    return '{"observations":' .. observations .. ',"interruptions":' .. interruptions ..
+        ',"interrupted":' .. tostring(interrupted) .. ',"snapshot":' ..
         (current and ('{"kind":' .. quote(current.kind) .. ',"value":' ..
          quote(current.value) .. ',"atomic":false}') or 'null') .. '}'
 end
