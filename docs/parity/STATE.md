@@ -495,10 +495,19 @@ matched an independent reader on all eight games. Kyoto events 1280,
 1283 and 1405 all contain a candidate call to `chr_release` with
 argument 1. Events 1283 and 1405 also share the field `d0200`.
 
-After the [second Kyoto E0020 load](milestones/M04-ownership.md#kyoto-after-the-second-e0020-load),
-the protected route reached `C0301` at sequence 5 with 12068 set.
-Continue with the first transition after 12068 and check the event
-identity before interpreting the release.
+[PR #77](https://github.com/rebelshadowrm/FDKss/pull/77) recorded RC22 at
+`87fe17731414e89e2a7ac70412a0277eacd60bc0`.
+
+The [event call search](milestones/M12-offline-assets.md#event-call-search)
+joins candidate sites to exact declarations on all eight profiles.
+The Kyoto query found 20 linked `chr_release` sites and 11 in other
+callers. The `EV_01_15_00_END` example belongs to the latter group.
+
+The [protected Kyoto route](milestones/M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom)
+reached the classroom tutorial at `C0015` after `E0022`. Flag 12081
+remained clear. The earlier mirror observation still leaves the order
+of removal unresolved. Resume on a fresh copy and verify each tutorial
+prompt before choosing an action.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

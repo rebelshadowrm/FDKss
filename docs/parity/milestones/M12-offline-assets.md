@@ -114,3 +114,56 @@ at byte 124405 names local function 94, `chr_release`, with integer
 argument 1 and a return offset of 124408. Confirming the event in a
 running game and comparing the character's release with its Scene slot
 remain part of [M04](M04-ownership.md#kyoto-after-the-second-e0020-load).
+
+## Event call search
+
+The [event call search](../../reference/offline-assets.md#find-events-that-call-a-local-function)
+combines the two readers above. It asks which selected rows name a
+function containing a candidate call. It also lists calls in other
+functions of those same programs. Each program and caller index gets
+one group. Shared declarations retain every matching row.
+
+The first three counts below refer to event rows. The last two count
+call sites for `EVENT_BEGIN`. A row without a call may lack a declaration
+or name a function without this call. An unlinked site belongs to a
+caller with no matching row.
+
+| Game | Selected rows | Linked rows | Rows without calls | Linked sites | Unlinked sites |
+|---|---:|---:|---:|---:|---:|
+| `daybreak1` | 6,836 | 6,772 | 64 | 1,619 | 34 |
+| `daybreak2` | 1,076 | 932 | 144 | 910 | 23 |
+| `horizon` | 1,542 | 1,343 | 199 | 1,292 | 54 |
+| `kyoto` | 805 | 783 | 22 | 759 | 221 |
+| `sky1` | 981 | 562 | 419 | 552 | 18 |
+| `sky2` | 1,249 | 829 | 420 | 811 | 10 |
+| `ysx` | 969 | 912 | 57 | 911 | 290 |
+| `ysxpn` | 1,033 | 975 | 58 | 974 | 348 |
+| **Total** | 14,491 | 13,108 | 1,383 | 7,828 | 998 |
+
+The independent check read the table fields and compiled names
+separately, then worked backward from the call opcode. It matched
+each selected row, caller, target, argument word, signed interpretation
+and all three offsets in the report. The 7,828 linked sites belong to
+7,827 distinct callers. Of those sites, 1,711 belong to functions named
+by more than one row. Counting a call once per row would inflate the
+result.
+
+In Kyoto, `chr_release` produced 20 linked sites in eight functions
+and 11 other sites in the same set of scenario programs. The earlier
+32-site search also included an object program outside this directory.
+Of the 31 sites here, only three have integer argument 1. The
+[Kyoto route](M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom)
+still needs live evidence to distinguish them.
+
+Each profile also passed an exact ID, function and integer search,
+an empty selection and a missing-program check. The tool refused
+a changed table and malformed selected program on all eight profiles.
+All 37 successful command-line checks preserved the existing output
+on a second attempt. The 13 generated tests in `tests/event_calls_tests.py`
+cover repeated rows, overlapping numeric IDs, helpers, signed arguments,
+aggregate limits and input changes.
+
+This is a partial P12 operation. The search cannot follow indirect calls,
+prove instruction boundaries, show which event executed or identify a
+live object. The existing event index and single-program search keep
+their original interfaces and report formats.

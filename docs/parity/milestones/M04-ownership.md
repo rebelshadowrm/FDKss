@@ -1680,7 +1680,7 @@ distinguishes these candidates in the pinned programs. The argument is
 a signed value decoded from the copied word. It cannot identify a live
 character by itself.
 
-| Event | Enclosing function | Local target | Call offset | Argument |
+| Event naming the program | Enclosing function | Local target | Call offset | Argument |
 |---|---|---|---:|---:|
 | 1270 | `EV_01_11_00_END` | `EVENT_END_PHASECHANGE` | 50029 | -1 |
 | 1276 | `EV_01_15_00_END` | `chr_release` | 36819 | 201 |
@@ -1690,5 +1690,46 @@ character by itself.
 
 Events 1283 and 1405 even share `d0200`. Check the actual event and
 caller before comparing a release with deferred membership and the
-direct Scene slot. The next observation should follow the end of
-`C0301` and the first load after 12068.
+direct Scene slot. The two `_END` functions are other callers in those
+programs. Neither is the declaration named by the corresponding row.
+
+## Kyoto between the training floor and the classroom
+
+December 29, 2026. Two fresh runs on the separate desktop each
+confirmed Return once, released all 44 field inputs and then waited.
+Both reached `C0301` at load 5, `E0022` at load 6 with flag 12069 set
+and the planner in `C0015` at load 7. The second run recorded 91
+consecutive matching pairs in the classroom over 227 seconds. Twelve
+more checks after Lua reload agreed on the field, sequence and all
+36 flags. Neither 12070 nor 12081 was set.
+
+The next run refused a planner request before sending a classroom key.
+An offline replay showed that the controller had cleared the text behind
+its previous action label. The replacement remembers the action by
+value and consumes that marker once. Another run stopped when a floor
+review expired. A missing import also prevented the controller from
+writing the final observations. Both processes exited with restoration
+verified. Neither run passed the full lifecycle.
+
+A fresh run recorded 496 matching pairs after the floor confirmation
+and excluded one transition. Flag 14524 was set in the first observation
+of `C0015`. Flag 14525 appeared four samples later. One reviewed Return
+at the planner opened the action card tutorial. No card was selected.
+Nine pairs over 8.8 seconds and 12 checks after Lua reload agreed on
+the field, sequence and all 36 flags. All 45 field inputs were released.
+The game exited normally with hooks, save data and display preferences
+restored.
+
+The same run preserved one interrupted comparison alongside 19,749
+accepted pairs during the earlier mirror dialogue. Both reads of the
+deferred list in that comparison were empty. The direct Scene list
+shrank from 480 to 479 entries within 81.4 microseconds. The managed
+list shrank from 14 to 13 within 91.1 microseconds. Both lost the
+address observed for selector 43000. The windows overlap, so the
+interrupted comparison stays excluded. These reads cannot establish
+removal order, continuous absence from the queue or character lifetime.
+
+Continue from the classroom tutorial on a fresh copy. Check the actual
+caller against the [event call search](M12-offline-assets.md#event-call-search)
+before interpreting a release in event 1283. The earlier mirror
+observation cannot establish that event.

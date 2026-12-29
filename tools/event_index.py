@@ -147,9 +147,7 @@ def _metadata_cost(content, remaining):
     return count, size
 
 
-def _programs(directory, wanted):
-    if directory is None:
-        return {}, {}
+def _program_paths(directory, wanted):
     directory = Path(directory)
     info = directory.lstat()
     if not stat.S_ISDIR(info.st_mode) or _reparse(info):
@@ -164,6 +162,13 @@ def _programs(directory, wanted):
             if item.name.endswith('.dat') and item.name[:-4] in wanted:
                 selected[item.name[:-4]] = Path(item.path)
 
+    return selected
+
+
+def _programs(directory, wanted):
+    if directory is None:
+        return {}, {}
+    selected = _program_paths(directory, wanted)
     programs, hashes = {}, {}
     remaining, metadata, symbols = MAX_TOTAL, MAX_TOTAL, MAX_SYMBOLS
     for name, source in sorted(selected.items()):
@@ -228,22 +233,24 @@ def inventory(data, *, game, scripts=None, event_id=None, function=None, value=N
                        'Matches do not prove script selection, execution, order or flag semantics.')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def _arguments(parser, *, scripts_required=False):
     parser.add_argument('table', type=Path, help='Copied t_event.tbl or t_evtable.tbl')
     parser.add_argument('--game', choices=sorted(TABLES), required=True)
-    parser.add_argument('--scripts', type=Path, help='Copied scena directory containing .dat files')
+    parser.add_argument('--scripts', type=Path, required=scripts_required,
+                        help='Copied scena directory containing .dat files')
     parser.add_argument('--event-id', type=int, help='Select every row with this numeric ID')
     parser.add_argument('--function', help='Select an exact function name')
     parser.add_argument('--value', type=int, help='Kyoto only. Match either raw 16-bit array')
     parser.add_argument('--output', required=True, type=Path, help='New JSON output file')
-    args = parser.parse_args()
+
+
+def _export(parser, args, inspect, **filters):
     try:
         if os.path.lexists(args.output):
             raise ValueError('Expected a new output file')
         data = _read(args.table, MAX_TABLE)
-        report = inventory(data, game=args.game, scripts=args.scripts, event_id=args.event_id,
-                           function=args.function, value=args.value)
+        report = inspect(data, game=args.game, scripts=args.scripts, event_id=args.event_id,
+                         function=args.function, value=args.value, **filters)
         if _read(args.table, MAX_TABLE) != data:
             raise ValueError('Event table changed during inspection')
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -252,6 +259,14 @@ def main():
             stream.write('\n')
     except (ValueError, OSError) as error:
         parser.exit(1, str(error) + '\n')
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    _arguments(parser)
+    args = parser.parse_args()
+    report = _export(parser, args, inventory)
     print(f"Selected {report['selected_rows']} of {report['total_rows']} event rows in {args.output}")
 
 
