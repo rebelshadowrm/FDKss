@@ -623,3 +623,31 @@ apply to that earlier release.
 Its SHA-256 is `9b574bb79e4a80cbbc7556e117499b36a5a5ac455520c46b402942ecba6a0000`.
 The `package.json` SHA-256 is `2a4a46d4e860c0371bc90a7ffb758b685246c7c7811120eddbe6c1119bbb5748`.
 Both public downloads matched the approved files byte for byte.
+
+## Published v0.8.0-rc.24
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.24)
+is GitHub release `502868476`. Its annotated tag points to
+`e7627be4a137e2b1df04dbc80619425791a2cb3e`.
+
+The [typed argument search](../reference/offline-assets.md#inspect-typed-arguments)
+distinguishes integers, stored floats, nil values and string offsets
+in copied scenario calls. Both tools keep their version 1 reports by
+default. The [package checks](milestones/M12-offline-assets.md#rc24-package-checks)
+covered 14,491 event rows and 1,485 programs across all eight profiles.
+A match identifies a candidate call. It cannot establish execution
+or character lifetime.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52584982260)
+passed 213 public CTest groups. Local public and opt-in runs on the
+tagged commit passed 213 groups each. The opt-in run used 144 private
+fixtures. The downloaded ZIP passed 16 event call tests, 22 single-program
+call tests, 12 event index tests, 40 Actor tests, 16 SDK tests and the
+Lua and native authoring checks. Runtime sources, SDK headers, examples
+and profiles are unchanged. The [RC20 field results](#published-v080-rc20)
+apply to that earlier release.
+
+`FDKss-windows-x64-e7627be4a137e2b1.zip` contains 970 files in 3,359,231 bytes.
+Its SHA-256 is `2df278a6b46d7df368c0e15eda440bc28e14c1672e19d4ae1b5db975fca66ba7`.
+The `package.json` SHA-256 is `6ff3b1dcdbe518be51ef0472aa90d46319dc08fd4bca6e1d0676f642613b4de2`.
+Both public downloads matched the approved files byte for byte.

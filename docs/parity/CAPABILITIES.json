@@ -537,9 +537,9 @@
       "states": "Pinned base event tables and copied scenario programs. Two readers agreed on 5,931,881 arguments in 1,485 programs.",
       "status": "partial",
       "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.24",
-      "evidence": ["../reference/offline-assets.md#inspect-typed-arguments", "milestones/M12-offline-assets.md#typed-call-arguments"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.24",
+      "evidence": ["../reference/offline-assets.md#inspect-typed-arguments", "milestones/M12-offline-assets.md#typed-call-arguments", "milestones/M12-offline-assets.md#rc24-package-checks"],
       "limits": "Only immediate words in candidate local calls. String offsets are not dereferenced. No computed values, execution or lifetime proof."
     },
     {

@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc23) is `v0.8.0-rc.23`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc24) is `v0.8.0-rc.24`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -509,10 +509,13 @@ one in `EV_01_15_00_END`, had no matching event row.
 [PR #79](https://github.com/rebelshadowrm/FDKss/pull/79) recorded RC23 at
 `e26ebe345b5eb94014c948e7577f5895ad84dba8`.
 
-The [typed argument search](milestones/M12-offline-assets.md#typed-call-arguments)
-distinguishes integers and stored floats in both copied call reports.
-Four `wait` sites in Kyoto's `EV_01_18_04` have a float argument of
-1.5. Only the one at 124429 follows the release candidate in file order.
+[PR #80](https://github.com/rebelshadowrm/FDKss/pull/80) added the
+[typed argument search](milestones/M12-offline-assets.md#typed-call-arguments)
+at `e7627be4a137e2b1df04dbc80619425791a2cb3e`.
+The [RC24 package checks](milestones/M12-offline-assets.md#rc24-package-checks)
+reproduced the eight-profile results. In Kyoto's `EV_01_18_04`, four
+`wait` sites have a float argument of 1.5. Only the site at 124429
+follows the `chr_release` candidate at 124405 in file order.
 
 The latest [protected Kyoto run](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
 reached the planner in `C0015` at load 7. The review expired before
