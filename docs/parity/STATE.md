@@ -12,7 +12,7 @@ December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc19) is `v0.8.0-rc.19`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc20) is `v0.8.0-rc.20`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -464,12 +464,14 @@ remain open.
 [PR #71](https://github.com/rebelshadowrm/FDKss/pull/71) recorded RC19 at
 `20c17fffe34c40889559b6d16080518cb4b8dd78`.
 
-The [bound party inventory reader](milestones/M04-ownership.md#bound-party-inventory)
-passed installed development checks on Sky 1 and Sky 2. The other six
-profiles refused the call. Sky 1 stopped both a reader called at title and
-one left idle until the same map loaded again. Live inventory remained
-stable. Changes to counts and marks have synthetic coverage. RC20 package
-verification and publication remain open.
+[PR #72](https://github.com/rebelshadowrm/FDKss/pull/72) added the
+[party inventory reader](../reference/engine-api.md#compare-party-stock-for-one-player-selection)
+at `c3c47a494485bc08c3cc4f580373b2f5faef30b0`.
+In the [RC20 package checks](milestones/M04-ownership.md#rc20-package-checks),
+both Sky builds matched independent copies before and after Lua reload.
+The other six builds refused the call. On Sky 1, one reader stopped at
+title and a second stopped after the same map loaded again. Live stock
+stayed stable. Changes to counts and marks have synthetic coverage.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
