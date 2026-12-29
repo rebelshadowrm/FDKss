@@ -1623,3 +1623,32 @@ sample party stock. They cannot establish continuous inventory or
 Actor identity or detect every switch between reads. In Kyoto we still
 need to compare character release in `EV_01_18_04` with the deferred
 list and the Scene slot.
+
+## Kyoto after the Return prompt
+
+December 29, 2026. A private RC10 run on the separate desktop loaded a
+copied training-dungeon save. Four exports agreed on 42 Scene nodes and
+4,290 direct references. The fixed player reader stopped at a change.
+An earlier attempt lacked evidence of submission at the Return prompt.
+It closed without a retry. The fresh run confirmed once and released
+all 44 field inputs. No further input advanced dialogue.
+
+Independent observations found `C0020` at load sequence 2, then `E0020`
+at sequence 3 with flag 12066 set and again at sequence 4 with 12067 set.
+The longer passive interval gave 290 paired observations and one transition
+gap. After Lua reload, 12 more checks agreed on the field, sequence and
+34 flags. Flags 12068 and 12081 remained clear. A path alone cannot
+distinguish these two loads.
+
+The test controller rejected the 4,400,317-byte combined record after
+normal exit because its limit was 4 MiB. A separate check of the same
+sealed record raised only the size limit and rejected 36 altered cases.
+It confirmed hook and profile restoration, unchanged saves and no
+remaining owned process.
+
+In an earlier part of this run, the managed entry and direct Scene slot
+for selector 43000 both disappeared across a 41.3 ms sampling gap. None
+of 12,022 paired observations found that address in the deferred list.
+The gap leaves the order unresolved. This is a separate selector from
+the target release. Continue from the second `E0020` load and use the
+[event index](M12-offline-assets.md#event-index) to distinguish candidates.

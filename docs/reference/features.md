@@ -452,3 +452,5 @@ QuartzNotebook can inspect spare counts and the stored acquisition mark together
 CurrentSceneObserver can find Actor locators within a radius of supplied coordinates and rank them by stored distance. [Actor radius query](scene-actor-spatial.md#find-actors-in-a-stored-coordinate-radius)
 
 The Sky2 offline toolkit can join monster settings to named Scene placements, retaining unresolved or ambiguous links and the original table fields. [Encounter placements](offline-assets.md#inspect-sky2-encounter-placements)
+
+The [event index](offline-assets.md#find-event-functions-in-copied-scripts) finds scenario functions by ID or name in copied assets from all eight games. In Kyoto it can also find rows that share a raw array value.

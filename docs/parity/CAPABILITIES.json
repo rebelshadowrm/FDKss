@@ -495,6 +495,18 @@
       "limits": "Non-atomic party stock. Live counts and marks stayed stable. Changes and same-address replacement have synthetic coverage. No continuous inventory manager identity or attribution to a player action."
     },
     {
+      "id": "P12.event-index",
+      "operation": "Find scenario declarations for copied event rows by ID, exact name or a raw Kyoto array value.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Pinned base-language event tables and optional copied scenario directories. Independent readers agreed on 14,491 rows and 1,485 programs.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.21",
+      "evidence": ["../reference/offline-assets.md#find-event-functions-in-copied-scripts", "milestones/M12-offline-assets.md#event-index"],
+      "limits": "Read-only exact names. Repeated and unresolved rows remain visible. Script hashes identify the supplied copies. No runtime selection, execution, flag interpretation or editing."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

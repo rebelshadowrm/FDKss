@@ -81,6 +81,9 @@ math tests can be used without starting the game.
 | Trails beyond the Horizon | Pinned core Framework runtime, copied tracked state ID, [copied Framework timing](framework-timing.md), Scene class inventory, copied Actor string metadata, stored scene name and scoped scene-load completions | [Read-only catalogs of 116 Shard Skills and 126 Quartz items](offline-assets.md#horizon-shard-skill-catalog). The preset check uses 106 rows with the English table or 109 with both pinned language tables. Slot eligibility remains unavailable. | Protected idle turn-battle flag and selected HP/EP/CP. Positive turn-battle transitions and action attribution remain open. |
 
 Offline support means the bounded copied workflows in [offline assets](offline-assets.md).
+On all eight profiles the [event index](offline-assets.md#find-event-functions-in-copied-scripts)
+matches pinned base-table rows to copied scenario declarations. Unresolved
+names stay visible. Runtime selection and event execution remain unverified.
 The Daybreak I, Daybreak II and Horizon [preset checks](offline-assets.md#xipha-item-line-restrictions)
 enforce 42 documented item line restrictions per title. Character slot
 checks can verify affinity, openness and adjusted totals against a
