@@ -570,3 +570,29 @@ release. RC21 adds no live execution or lifetime claim.
 Its SHA-256 is `e69d2763ac2b072afbca735ed6cb8d4a87669100bed57d47e12a2aa881ffb0fa`.
 The `package.json` SHA-256 is `95d197e3345a8df6f26cf1f7a6d2e1c6f25bf226af236c390aca03c8f1cf6b19`.
 Both public downloads matched the approved files byte for byte.
+
+## Published v0.8.0-rc.22
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.22)
+is GitHub release `502089476`. Its annotated tag points to
+`42ba803f82cf67dc815be5b898151b0a18d8e881`.
+
+The [local call search](../reference/offline-assets.md#find-local-calls-in-a-copied-program)
+finds candidate calls in a copied program by caller, callee and signed
+integer argument. The [package checks](milestones/M12-offline-assets.md#rc22-package-checks)
+covered 1,485 programs across all eight pinned profiles. A matching
+sequence can appear in data or in code that never executes.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52481092834)
+passed 212 public CTest groups. Local public and opt-in runs on the
+tagged commit passed 212 groups each. The opt-in run used 144 private
+fixtures. The extracted ZIP passed 15 script call tests, 12 event index
+tests, 40 Actor tests, 16 SDK tests and the Lua and native authoring
+checks. Runtime sources, SDK headers, examples and game profiles stayed
+unchanged. The [RC20 field results](#published-v080-rc20) apply to
+that earlier release.
+
+`FDKss-windows-x64-42ba803f82cf67dc.zip` contains 969 files in 3,348,219 bytes.
+Its SHA-256 is `a30bd49f7a0b92fef6b7d08d1147afde4ec47179cf5f8c31f3fb06c93e3dc569`.
+The `package.json` SHA-256 is `c5238df9960a764c7d4b15c92cf1dc14c5426570802c063ddb78f9e6a8899c6e`.
+Both public downloads matched the approved files byte for byte.

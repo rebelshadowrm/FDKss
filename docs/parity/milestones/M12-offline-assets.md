@@ -98,3 +98,19 @@ empty matches, register operands, corrupt tables and checksums, crossing
 a function boundary, work limits and changes during a read. This remains
 partial P12 coverage. Reachability, computed arguments, external calls
 and editing are outside the search.
+
+## RC22 package checks
+
+The [released ZIP](../RELEASES.md#published-v080-rc22), full local install
+and standalone `OfflinePeerTools` component each matched the independent
+reader on all 2,386,530 candidate calls and 5,931,881 argument words in
+1,485 programs. Each install passed 13 command-line comparisons,
+preserved all 13 existing output files and rejected the targeted matches
+in all 352 altered Kyoto samples.
+
+For event 1283, the PowerShell example selected one sequence in
+`EV_01_18_04` in `01_18_04.dat`. It begins at byte 124387. The call
+at byte 124405 names local function 94, `chr_release`, with integer
+argument 1 and a return offset of 124408. Confirming the event in a
+running game and comparing the character's release with its Scene slot
+remain part of [M04](M04-ownership.md#kyoto-after-the-second-e0020-load).

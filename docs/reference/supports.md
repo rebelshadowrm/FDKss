@@ -86,8 +86,10 @@ first shipped in [RC21](../parity/RELEASES.md#published-v080-rc21).
 On all eight profiles it matches pinned base-language event rows to
 copied scenario declarations. Unresolved names stay visible.
 The [local call search](offline-assets.md#find-local-calls-in-a-copied-program)
-reports candidate sites with immediate arguments on the same eight profiles.
-Runtime selection and event execution remain unverified.
+first shipped in [RC22](../parity/RELEASES.md#published-v080-rc22).
+It finds candidate calls with immediate arguments in copied programs
+on all eight profiles. A match cannot establish runtime selection or
+event execution.
 The Daybreak I, Daybreak II and Horizon [preset checks](offline-assets.md#xipha-item-line-restrictions)
 enforce 42 documented item line restrictions per title. Character slot
 checks can verify affinity, openness and adjusted totals against a
