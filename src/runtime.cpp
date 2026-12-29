@@ -4435,9 +4435,6 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 return row
             end, {'state','scope','hp','max_hp','ep','max_ep','cp','max_cp'}, seconds,callback)
         end
-        function fdk.observe_current_scene(seconds,callback)
-            return observe_copy(fdk.current_scene_snapshot,{'kind','value','atomic'},seconds,callback)
-        end
         function fdk.observe_scene_loads(seconds,callback,...)
             assert(select('#',...)==0 and type(callback)=='function','expected a Scene load history callback')
             assert(type(seconds)=='number' and seconds>=0.01 and seconds<=60,
@@ -4773,12 +4770,23 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 callback(unpack_sample(now),unpack_sample(previous),initial)
             end,on_interruption,true,scope_keys)
         end
-        local function observe_actor_copy(read,keys,seconds,callback,on_interruption)
+        local function observe_scene_copy(read,keys,seconds,callback,on_interruption)
             assert(on_interruption==nil or type(on_interruption)=='function','expected optional interruption callback')
             local reason
             local record=on_interruption and function(why) reason=why end
             local notify=on_interruption and function() on_interruption(reason) end
             return observe_copy(load_scoped(read,record),keys,seconds,callback,notify,true)
+        end
+        function fdk.observe_current_scene(seconds,callback,on_interruption,...)
+            assert(select('#',...)==0,'unexpected current Scene observer arguments')
+            local keys={'kind','value','atomic'}
+            if on_interruption==nil then
+                -- Preserve change-only delivery and cancellation on a failed copy.
+                return observe_copy(fdk.current_scene_snapshot,keys,seconds,callback)
+            end
+            assert(fdk.binding_kind('engine.current_scene')=='typed' and fdk.binding_kind('engine.scene_load')=='typed',
+                   'current Scene recovery requires stored fields and load history')
+            return observe_scene_copy(fdk.current_scene_snapshot,keys,seconds,callback,on_interruption)
         end
         function fdk.observe_scene_actor_class(class_name, seconds, callback, include_derived, on_interruption, ...)
             assert(select('#',...)==0 and valid_actor_class(class_name) and
@@ -4803,7 +4811,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 return {class_name=class_name,count=count,scene_count=inventory.scene_count,atomic=false,
                         scene_kind=after and after.kind,scene_value=after and after.value}
             end
-            return observe_actor_copy(read_class,{'class_name','count','scene_count','scene_kind','scene_value','atomic'},
+            return observe_scene_copy(read_class,{'class_name','count','scene_count','scene_kind','scene_value','atomic'},
                 seconds,callback,on_interruption)
         end
         function fdk.observe_scene_actor_name_count(slot,name,seconds,callback,class_name,on_interruption,...)
@@ -4820,7 +4828,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 if result and after then result.scene_kind,result.scene_value=after.kind,after.value end
                 return result
             end
-            return observe_actor_copy(read_count,{'slot','stored_name','class_name','count','scene_count',
+            return observe_scene_copy(read_count,{'slot','stored_name','class_name','count','scene_count',
                 'scene_kind','scene_value','atomic'},seconds,callback,on_interruption)
         end
     )lua" R"lua(
@@ -4839,7 +4847,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 if result and after then result.scene_kind,result.scene_value=after.kind,after.value end
                 return result
             end
-            return observe_actor_copy(read_transform,{'slot','stored_name','class_name','state','count','actor_class','pose',
+            return observe_scene_copy(read_transform,{'slot','stored_name','class_name','state','count','actor_class','pose',
                 'scene_count','scene_kind','scene_value','atomic'},seconds,function(current,previous,initial)
                 callback(unpack_transform(current),unpack_transform(previous),initial)
             end,on_interruption)

@@ -213,3 +213,44 @@ checks.
 Consecutive completions at the same path, a failed completion and forced
 sequence drift during a read have synthetic coverage. A sampled Actor can
 be replaced between reads without an observed load.
+
+## Stored Scene recovery
+
+The two-argument `fdk.observe_current_scene` stops if a read fails.
+With an [interruption handler](../../reference/current-scene.md#resume-after-a-refused-read),
+the observer discards its previous value and waits for a verified copy.
+The example clears its status snapshot during the gap. A valid empty
+field still counts as an observation.
+
+The installed development build passed eight separate protected field
+runs. The two Nordics games, both Daybreak games, Horizon and Kyoto
+each supplied two comparisons at startup, before Lua reload and after
+reload. All 36 matched the independent stored field reads on both sides
+of the Lua copy and the example's status. On those builds we cancelled
+a separate observer in each Lua generation and saw at least nine more
+owner updates without delivery. Both Sky games refused the subscription
+before and after reload and kept their map readers available.
+
+Five further starts subscribed before the first observed load. Each
+began with a verified empty field. The loader history recorded seven
+completions.
+
+| Build | Stored value before completion | Fresh value after completion |
+| --- | --- | --- |
+| Nordics and Proud Nordics, first load | Empty | `scene/logo.json` |
+| Nordics and Proud Nordics, second load | `scene/logo.json` | `scene/mp_s0001.json` |
+| Daybreak I and II | `c0000` | `c0000` |
+| Horizon | `d6010` | `d6010` |
+
+All seven boundaries delivered `initial=true` with no previous value.
+Each subscription stopped on cancellation while updates continued.
+All 13 processes exited normally with hooks and original storage restored.
+A stored name can appear before load completion. It cannot prove field
+readiness or that the same object is still alive.
+
+No refused copy occurred in these 13 runs. Synthetic host tests cover
+repeated refusals, recovery to an identical or absent value, a completion
+during a read, a failed load, callback errors and reload during a gap.
+They exercise the example's distinction between absence and
+interruption. The [report checks](../../reference/game-tests.md) reject
+interrupted samples and inconsistent counters.

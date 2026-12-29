@@ -300,6 +300,7 @@ if(BUILD_TESTING)
     add_executable(fdkss_tests tests/runtime_tests.cpp)
     target_compile_definitions(fdkss_tests PRIVATE
         FDKSS_PLAYER_JOURNAL="${CMAKE_SOURCE_DIR}/examples/Mods/PlayerResourceJournal/Scripts/main.lua"
+        FDKSS_CURRENT_SCENE_OBSERVER="${CMAKE_SOURCE_DIR}/examples/Mods/CurrentSceneObserver/Scripts/main.lua"
         FDKSS_COMBAT_OBSERVATION="${CMAKE_SOURCE_DIR}/examples/Mods/CombatObservation/Scripts/main.lua")
     target_compile_definitions(fdkss_tests PRIVATE FDKSS_FIELD_BOOKMARKS="${CMAKE_SOURCE_DIR}/examples/Mods/FieldBookmarks")
     target_compile_definitions(fdkss_tests PRIVATE FDKSS_INVENTORY_EXPORT="${CMAKE_SOURCE_DIR}/examples/Mods/InventoryExport")

@@ -86,3 +86,20 @@ and the documented example across the relevant inputs. Return to the
 [Kyoto route](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
 with distinct caller locations. Live evidence still has to identify
 the active event and show how the character leaves the Scene.
+
+## Keep a failed read distinct from an empty Scene
+
+December 29, 2026. In nine of seventeen consecutive copied Kyoto runs,
+the RC10 example stopped after its timer failed to copy the stored
+Scene. Its last value remained available through the status function.
+A later read could match that stale value, including an empty field.
+
+Keep cancellation for callers that use two arguments. Authors can
+supply an interruption handler to [start over after a gap](../reference/current-scene.md#resume-after-a-refused-read).
+Use the existing loader sequence check so a new visit to the same
+path also starts a new comparison. Preserve the strict reader and
+check the actual example against independent copies across Lua reload.
+
+The [two classroom timeouts](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
+involved separate console reads. Verify that transport independently
+before resuming the character release investigation.

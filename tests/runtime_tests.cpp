@@ -7136,6 +7136,8 @@ void test_current_scene_copy() {
     char result[2048]{};
     auto run=[&](const char *lua){require(fdkss_execute(f.runtime,"Scene",lua,result,sizeof(result))==FDKSS_OK,"scene copy Lua");return std::string(result);};
     require(run("held=fdk.current_scene_snapshot();return held.kind,held.value,held.atomic")=="path\tscene/quoted\"path\\x.json\tfalse","scene owned string shape");
+    require(run("return pcall(fdk.observe_current_scene,.01,function()end,function()end)").starts_with("false\t"),
+            "stored Scene recovery accepted a missing load marker");
     require(run("return pcall(fdk.observe_scene_actor_class,'fixture',.01,function()end)").starts_with("false\t"),
             "Actor class timer accepted a missing typed inventory binding");
     require(run("local scene=fdk.scene_identity();return scene.kind,scene.value,scene.atomic")==
@@ -7165,6 +7167,124 @@ void test_current_scene_copy() {
     require(fdkss_reload(f.runtime,"Scene")==FDKSS_OK,"scene reload");
     require(run("return held,events")=="nil\tnil","scene globals survived reload");
 }
+void test_current_scene_recovery() {
+    Fixture f;
+    f.script("Scene", "");
+    f.create();
+    SceneLoadFixture load;
+    struct State {
+        std::string name = "first";
+        bool absent = false, fail = false;
+        unsigned reads = 0;
+    } scene;
+    auto snapshot = +[](void *user, const fdkss_value *, size_t count, fdkss_result_fn emit,
+                        void *sink, char *, size_t) -> int {
+        auto &s = *static_cast<State *>(user);
+        ++s.reads;
+        if (count || s.fail) return 1;
+        fdkss_value v{};
+        if (s.absent) return emit(sink, &v);
+        v.type = FDKSS_STRING;
+        v.string = "name"; v.string_size = 4;
+        if (emit(sink, &v)) return 1;
+        v.string = s.name.data(); v.string_size = s.name.size();
+        return emit(sink, &v);
+    };
+    auto capabilities = +[](void *, const char *, char *out, size_t capacity) -> int {
+        const int n = std::snprintf(out, capacity, R"({"current_scene":true})");
+        return n < 0 || static_cast<size_t>(n) >= capacity;
+    };
+    require(fdkss_register_typed_native(f.runtime, "engine.current_scene", snapshot, &scene) == FDKSS_OK &&
+            fdkss_register_typed_native(f.runtime, "engine.scene_load", SceneLoadFixture::read, &load) == FDKSS_OK &&
+            fdkss_register_native(f.runtime, "game.capabilities", capabilities, nullptr) == FDKSS_OK &&
+            fdkss_start(f.runtime) == FDKSS_OK, "stored Scene recovery setup");
+    char result[2048]{};
+    auto run = [&](const char *lua) {
+        require(fdkss_execute(f.runtime, "Scene", lua, result, sizeof(result)) == FDKSS_OK, "stored Scene recovery Lua");
+        return std::string(result);
+    };
+    auto tick = [&] { require(fdkss_tick(f.runtime, .25) == FDKSS_OK, "stored Scene recovery tick"); };
+    run(R"lua(
+        local watch=fdk.observe_current_scene
+        local function noop() end
+        assert(not pcall(watch,.25,noop,false))
+        assert(not pcall(watch,.25,noop,noop,nil))
+        assert(not pcall(watch,.25,nil,noop))
+        assert(not pcall(watch,0/0,noop,noop))
+        events={}
+        function note(event) events[#events+1]=event end
+        token=watch(.25,function(value,old,initial)
+            note(table.concat({value and value.value or '-',old and old.value or '-',tostring(initial)},'/'))
+            if value then value.value='edited' end
+            if old then old.value='edited-old' end
+        end,note)
+        legacy=watch(.25,function() legacy_calls=(legacy_calls or 0)+1 end)
+    )lua");
+    require(!scene.reads, "stored Scene observer read during registration");
+    scene.fail = true; tick(); tick();
+    require(run("return table.concat(events),legacy_calls,fdk.cancel_timer(legacy)") == "read_failed\tnil\tfalse",
+            "first refusal must interrupt once and cancel the legacy timer");
+    scene.fail = false; tick(); tick();
+    scene.name = "second"; tick();
+    scene.absent = true; tick(); tick();
+    require(run("return table.concat(events,',')") == "read_failed,first/-/true,second/first/false,-/second/false",
+            "stored Scene fresh copy, change, or absence");
+    load.sequence = 1; load.succeeded = false; tick();
+    scene.absent = false; tick();
+    ++load.sequence; tick(); tick();
+    require(run("return table.concat(events,',',5)") == "-/-/true,second/-/false,second/-/true",
+            "failed load, repeated absence or same name did not restart the comparison");
+    load.drifting = true; tick(); tick();
+    load.drifting = false; tick();
+    load.fail_on_read = 1; tick();
+    load.fail_on_read = 2; tick();
+    tick();
+    scene.name.clear(); tick();
+    scene.absent = true; tick();
+    require(run("return table.concat(events,',',8)") ==
+            "scene_changed,second/-/true,read_failed,second/-/true,read_failed,-/-/true",
+            "drift, marker errors, malformed identifier or verified empty recovery");
+    require(run("return fdk.cancel_timer(token), fdk.cancel_timer(token)") == "true\tfalse", "recovery cancel");
+    auto reads = scene.reads;
+    tick();
+    require(scene.reads == reads, "cancelled observer read again");
+    run("bad=fdk.observe_current_scene(.25,function() error('bad value') end,note)");
+    tick();
+    require(run("return fdk.cancel_timer(bad),#events") == "false\t13", "value callback failure was swallowed");
+    run("bad=fdk.observe_current_scene(.25,note,function() error('bad gap') end)");
+    scene.fail = true; tick();
+    require(run("return fdk.cancel_timer(bad)") == "false", "gap callback failure was swallowed");
+    run("pending=fdk.observe_current_scene(.25,note,note)");
+    tick();
+    reads = scene.reads;
+    require(fdkss_reload(f.runtime, "Scene") == FDKSS_OK, "reload during a stored Scene interruption");
+    tick();
+    require(scene.reads == reads, "interrupted timer survived reload");
+
+    // Run the shipped example against the same typed readers.
+    std::ifstream example(FDKSS_CURRENT_SCENE_OBSERVER, std::ios::binary);
+    require(example.good(), "open CurrentSceneObserver");
+    const std::string source{std::istreambuf_iterator<char>(example), std::istreambuf_iterator<char>()};
+    f.script("Scene", source.c_str());
+    require(fdkss_reload(f.runtime, "Scene") == FDKSS_OK, "reload CurrentSceneObserver");
+    auto status = [&] {
+        return run("local s=fdk.decode_json(current_scene_observer_status());"
+                   "return s.observations,s.interruptions,s.interrupted,"
+                   "s.snapshot==fdk.json_null and '-' or s.snapshot.value");
+    };
+    require(status() == "0\t0\tfalse\t-", "example invented a startup observation");
+    scene.fail = false; scene.absent = false; scene.name = "field"; tick();
+    require(status() == "1\t0\tfalse\tfield", "example failed to publish the first copy");
+    scene.fail = true; tick(); tick();
+    require(status() == "1\t1\ttrue\t-", "example returned a stale copy or counted consecutive failures");
+    scene.fail = false; tick();
+    require(status() == "2\t1\tfalse\tfield", "example failed to resume on the same identifier");
+    scene.absent = true; tick();
+    require(status() == "3\t1\tfalse\t-", "example confused absence with an interrupted copy");
+    require(fdkss_reload(f.runtime, "Scene") == FDKSS_OK && status() == "0\t0\tfalse\t-" &&
+            f.matches("Scene:CurrentSceneObserver stopped") == 1, "example failed to stop or reset on reload");
+}
+
 void test_sky_scene_identity() {
     struct State { std::string id = "mp0000"; bool absent = false, invalid_count = false; unsigned reads = 0; } state;
     Fixture f;
@@ -7190,6 +7310,8 @@ void test_sky_scene_identity() {
         require(fdkss_execute(f.runtime,"Sky",code,result,sizeof(result)) == FDKSS_OK, "Sky scene identity Lua failed");
         return std::string(result);
     };
+    require(run("return pcall(fdk.observe_current_scene,.01,function()end,function()end)").starts_with("false\t") &&
+            state.reads == 0, "stored Scene recovery accepted the Sky map reader");
     require(run("held=fdk.scene_identity();return held.kind,held.value,held.atomic")=="map_id\tmp0000\tfalse", "Sky map identity");
     run("calls={};token=fdk.observe_scene_identity(.01,function(a,b,initial) "
         "calls[#calls+1]=table.concat({a and a.value or 'absent',b and b.value or 'absent',tostring(initial)},'/');"
@@ -7380,7 +7502,7 @@ int main() {
         test_kyoto_combat_hp();
         test_enemy_slot_health();
         test_selector_pose();
-        test_lifecycle_and_reload(); test_error_isolation(); test_invalid_inputs(); test_typed_natives(); test_console(); test_typed_events_and_removal(); test_hook_replacements(); test_content_only_mod(); test_script_references(); test_mod_unload(); test_timers(); test_key_bindings(); test_named_object_search(); test_property_schema(); test_inventory_counts(); test_player_journal_history(); test_quartz_bindings(); test_property_snapshot(); test_conditional_time_scale(); test_actor_notifications(); test_class_metadata(); test_command_group_discovery(); test_player_condition_copies(); test_combat_resource_changes(); test_battle_copies(); test_character_model_copy(); test_scene_inventory_copy(); test_scene_actors_copy(); test_scene_load_history_copy(); test_scene_actor_metadata_copy(); test_prepared_slot_resource_edit(); test_integer_character_health(); test_vector_rotation_values(); test_scene_actor_spatial_copy(); test_application_timing_copy(); test_framework_timing_copy(); test_current_scene_copy(); test_sky_scene_identity(); test_script_job_observation(); test_native_caller_identity();
+        test_lifecycle_and_reload(); test_error_isolation(); test_invalid_inputs(); test_typed_natives(); test_console(); test_typed_events_and_removal(); test_hook_replacements(); test_content_only_mod(); test_script_references(); test_mod_unload(); test_timers(); test_key_bindings(); test_named_object_search(); test_property_schema(); test_inventory_counts(); test_player_journal_history(); test_quartz_bindings(); test_property_snapshot(); test_conditional_time_scale(); test_actor_notifications(); test_class_metadata(); test_command_group_discovery(); test_player_condition_copies(); test_combat_resource_changes(); test_battle_copies(); test_character_model_copy(); test_scene_inventory_copy(); test_scene_actors_copy(); test_scene_load_history_copy(); test_scene_actor_metadata_copy(); test_prepared_slot_resource_edit(); test_integer_character_health(); test_vector_rotation_values(); test_scene_actor_spatial_copy(); test_application_timing_copy(); test_framework_timing_copy(); test_current_scene_copy(); test_current_scene_recovery(); test_sky_scene_identity(); test_script_job_observation(); test_native_caller_identity();
 #if defined(FDKSS_NATIVE_V1)
         test_native_plugins();
 #endif

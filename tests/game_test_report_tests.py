@@ -415,6 +415,30 @@ class ReportTests(unittest.TestCase):
             changed=copy.deepcopy(value);mutate(changed)
             with self.assertRaises((ValueError,AssertionError)):current_scene_evidence(changed,profile)
 
+    def test_current_scene_report_distinguishes_absence_from_an_interrupted_example(self):
+        from game_test_report import current_scene_evidence
+        profile = select_profile('kyoto', 'core-lifecycle')
+        count = iter(range(1,7))
+        def sample():
+            return dict(before=None, api=None, after=None, independent=dict(owner_thread=10),
+                        updates=dict(source='fdk.framework.frame', thread=10, count=next(count)),
+                        observer=dict(observations=1, interruptions=1, interrupted=False, snapshot=None))
+        groups = [dict(label=label, observations=[sample(),sample()])
+                  for label in ('startup','before-reload','after-reload')]
+        value = dict(scenario='core-lifecycle', assertions=['independent-stored-scene-field-across-reload'],
+                     cleanup=dict(current_scene_observer_stopped=True), current_scene_samples=groups)
+        self.assertEqual(current_scene_evidence(value,profile), dict(observations=6,last=None))
+        for change in (dict(interrupted=True), dict(interruptions=0), dict(observations=2),
+                       dict(interrupted=None), dict(observations=0, interruptions=0)):
+            changed = copy.deepcopy(value)
+            changed['current_scene_samples'][1]['observations'][1]['observer'].update(change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                current_scene_evidence(changed,profile)
+        for row in groups[0]['observations']:
+            row['observer'] = dict(observations=1, snapshot=None)
+        with self.assertRaises(ValueError):
+            current_scene_evidence(value,profile)
+
     def test_scene_trace_condition_copies_gaps_and_runner_declaration(self):
         from game_test_report import scene_trace_evidence
         profile=select_profile('daybreak1','core-lifecycle')

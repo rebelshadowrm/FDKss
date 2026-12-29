@@ -735,7 +735,7 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
         self.result.setdefault(kind+'_samples',[]).append(dict(label=label,observations=accepted))
 
     def current_scene_sample(self,label):
-        from current_scene import capture,compare,validate
+        from current_scene import capture,compare,observer_matches
         from runtime_status import CURRENT_SCENE_LUA
         from application_state import ObservationTransition
         accepted=[]
@@ -749,11 +749,11 @@ fdk.on("stop",function() print("INTEGRATION|stop|%s") end)
                 compare(before,api,after,self.profile)
                 validate_core(state,owner,self.profile,self.generations[-1])
                 observer=json.loads(self.query('return current_scene_observer_status()','CurrentSceneObserver'))
-                if type(observer['observations']) is not int or observer['observations']<0:
-                    raise AssertionError('Malformed current-scene observer count')
-                observer_snapshot=validate(observer['snapshot'],self.profile)
-                if observer['observations']<1 or observer_snapshot!=api:
+                if not observer_matches(observer,api,self.profile):
                     accepted.clear();return None
+                if accepted and observer!=accepted[-1]['observer']:
+                    # A gap may have closed between polls, even on the same path.
+                    accepted.clear()
                 expected=None
                 if label!='startup' and getattr(self.args,'with_scene_loads',False):
                     from current_scene import expected_from_path

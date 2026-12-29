@@ -517,13 +517,25 @@ reproduced the eight-profile results. In Kyoto's `EV_01_18_04`, four
 `wait` sites have a float argument of 1.5. Only the site at 124429
 follows the `chr_release` candidate at 124405 in file order.
 
-The latest [protected Kyoto run](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
-reached the planner in `C0015` at load 7. The review expired before
-any classroom input. Flag 12081 remained clear. The earlier mirror
-observation still leaves removal order unresolved. Resume on a fresh
-copy and review the planner and each explanation separately. Stop
-before choosing a card, redrawing or starting a class.
+[PR #81](https://github.com/rebelshadowrm/FDKss/pull/81) recorded RC24 at
+`b9d8d97e68f4d6ea8ff838474cba2129be4b1e20`.
 
+In the latest [Kyoto route checks](milestones/M04-ownership.md#kyoto-planner-and-release-callers),
+one run reached the illustrated redraw explanation. The controller
+stopped before sending input there. Two read-only console timeouts
+left the lifecycle checks incomplete. Both runs closed normally and
+restored original data. The order of removal remains unresolved.
+
+The [stored Scene observer](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery)
+can now resume after a refused read. Thirteen protected runs of the
+installed development build verified all eight profiles, including
+the two Sky refusals. Seven observed completions restarted comparisons.
+Recovery from a failed copy has synthetic coverage. The change is
+planned for `v0.8.0-rc.25`.
+
+Diagnose the console timeouts before resuming on a fresh copy.
+Review each explanation separately. Stop before choosing a card,
+redrawing or starting a class.
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

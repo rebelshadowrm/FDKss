@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from application_state import ObservationTransition
-from current_scene import capture,capture_from,compare,validate
+from current_scene import capture,capture_from,compare,observer_matches,validate
 
 PROFILES={
     'daybreak1':dict(id='daybreak1',executable='kuro.exe',
@@ -248,6 +248,30 @@ class CurrentSceneTests(unittest.TestCase):
                 with self.assertRaises(OSError):capture_from(p,profile)
                 p=Memory(game);p.fault='raw',getattr(p,target);p.changes['pointer',p.root]=0
                 with self.assertRaises(ObservationTransition):capture_from(p,profile)
+
+    def test_observer_distinguishes_waiting_gaps_and_verified_absence(self):
+        profile = PROFILES['kyoto']
+        path = dict(kind='path', value='scene/d0052.json', atomic=False)
+        waiting = dict(observations=0, interruptions=0, interrupted=False, snapshot=None)
+        gap = dict(waiting, interrupted=True, interruptions=1)
+        absent = dict(gap, observations=1, interrupted=False)
+        present = dict(absent, snapshot=path, observations=2)
+        for row in (waiting, gap, dict(gap, observations=2)):
+            self.assertFalse(observer_matches(row, None, profile))
+        self.assertTrue(observer_matches(absent, None, profile))
+        self.assertFalse(observer_matches(absent, path, profile))
+        self.assertTrue(observer_matches(present, path, profile))
+        legacy = dict(observations=1, snapshot=None)
+        self.assertTrue(observer_matches(legacy, None, profile, legacy=True))
+        for row in (legacy, None, dict(gap, snapshot=path), dict(waiting, snapshot=path),
+                    dict(waiting, interruptions=1), dict(gap, interruptions=0),
+                    dict(absent, interruptions=-1), dict(absent, observations=True),
+                    dict(present, interruptions=False), dict(present, interrupted=0),
+                    dict(present, observations=1.0), dict(gap, interruptions=2),
+                    dict(legacy, interrupted=False), dict(legacy, interruptions=0),
+                    dict(absent, extra=False), dict(present, snapshot=dict(path, kind='name'))):
+            with self.subTest(row=row), self.assertRaises(ValueError):
+                observer_matches(row, None, profile)
 
     def test_compare_validates_both_copies_and_api_schema(self):
         for game,profile in PROFILES.items():

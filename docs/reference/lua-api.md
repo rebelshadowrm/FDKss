@@ -447,8 +447,11 @@ jobs and the original source-language compiler are not implemented.
 Pinned original Nordics additionally provides [copied scene-load completions](scene-loads.md).
 
 Both Nordics builds, Kyoto, Horizon and Daybreak I/II expose `fdk.current_scene_snapshot()` and
-`fdk.observe_current_scene(seconds, callback)` for separately verified
-[stored scene identifiers](current-scene.md). The owned path/name tables include
+`fdk.observe_current_scene(seconds, callback, on_interruption)` for separately verified
+[stored scene identifiers](current-scene.md). Pass the optional third function to
+[resume after a refused read](current-scene.md#resume-after-a-refused-read)
+and start a fresh comparison after an observed load. With two arguments,
+a read error cancels the timer. The owned path/name tables include
 `atomic=false` and establish no load-success or retained-object guarantee.
 These owned path/result observations retain no Scene/Actor reference and do not
 approve arbitrary native loading or generic gameplay readiness.

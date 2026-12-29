@@ -1762,8 +1762,25 @@ The [typed view](M12-offline-assets.md#typed-call-arguments) shows
 124429 in `EV_01_18_04`. These file positions help distinguish the
 caller. They give no runtime stack layout or proof of execution.
 
-Resume on a fresh copy. Check the planner and each explanatory prompt
-before acting. Stop before selecting cards, redrawing or starting a
-class. Flag 12081 remained clear. A later observation must identify
+Two more copied runs reached the training floor. In the first, the
+planner and two explanations accepted one input each. The next
+explanation showed how to redraw. A second image check disagreed, so
+the controller stopped before sending input. Both journals recorded
+seven loads. The state trace survived Lua reload. The next console
+read timed out. The second run stopped during passive observation
+after load 2, `C0020`, when another read timed out. Neither run passed
+the lifecycle check. Both released every input, restored the original
+hooks and profile, and exited normally. Flag 12081 remained clear.
+
+At the mirror, 11,981 and 11,614 comparisons agreed respectively. Each
+run excluded one observation in which the managed list and direct slots
+changed. The possible removal times overlapped by 23.9 and 24.4
+microseconds. Both orders still fit the measurements. Even though both
+queue samples were empty, the gaps between samples leave room for a
+short-lived entry.
+
+Diagnose the console stall before resuming on a fresh copy. Verify
+the planner and each explanation separately. Stop before selecting
+a card, redrawing or starting class. A later observation must identify
 the actual event and caller before comparing a character's release
 with the deferred list and direct Scene slot.

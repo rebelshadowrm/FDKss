@@ -245,6 +245,18 @@
       "limits": "Both Daybreak games, Horizon and Kyoto retained a field identifier across the first completion. Consecutive loads of one path, a failed completion and forced sequence drift during a read have synthetic coverage. Equal samples cannot establish Actor lifetime."
     },
     {
+      "id": "P04.stored-scene-recovery",
+      "operation": "Opt into continued observation of the stored Scene identifier after a refused copy. Restart the comparison at an observed load or after a gap.",
+      "profiles": ["ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Protected field and Lua reload on all six builds. Five early subscriptions observed seven load completions, three with an unchanged name.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.25",
+      "evidence": ["../reference/current-scene.md#resume-after-a-refused-read", "milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery"],
+      "limits": "Recovery from a refused read and a change of sequence during a copy have synthetic coverage. The stored identifier cannot establish readiness or object lifetime. Both Sky builds refused the subscription."
+    },
+    {
       "id": "P04.kyoto-hp-scene-watch",
       "operation": "Observe the selected integer HP pair and stored Scene, display the pair, and replay the stopped journal",
       "profiles": ["kyoto"],
