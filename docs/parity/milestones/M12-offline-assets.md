@@ -167,3 +167,23 @@ This is a partial P12 operation. The search cannot follow indirect calls,
 prove instruction boundaries, show which event executed or identify a
 live object. The existing event index and single-program search keep
 their original interfaces and report formats.
+
+## RC23 package checks
+
+The [released ZIP](../RELEASES.md#published-v080-rc23), full local
+install and standalone `OfflinePeerTools` component each reproduced
+the [event call search](#event-call-search) results. The independent
+readers matched the event rows, program names, offsets and argument
+words in all eight profiles. Counting each site once gave 7,828
+`EVENT_BEGIN` matches in 7,827 callers. Of those matches, 1,711
+belonged to callers named by multiple rows. The search linked 13,108
+rows. It also reported 1,383 rows without matching calls and 998 sites
+whose callers had no matching event row.
+
+Each install passed 37 command-line comparisons, preserved all 37
+existing output files on retry and refused 16 changed or malformed
+inputs. The PowerShell example returned Kyoto events 1280, 1283
+and 1405 with offsets 95390, 124405 and 5403. Event 1283 names
+`EV_01_18_04`. Identifying the active caller and observing
+the character's release remain part of the
+[protected Kyoto investigation](M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom).

@@ -525,9 +525,9 @@
       "states": "Pinned base event tables and copied scenario programs. The EVENT_BEGIN check covered 14,491 rows and 1,485 programs.",
       "status": "partial",
       "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.23",
-      "evidence": ["../reference/offline-assets.md#find-events-that-call-a-local-function", "milestones/M12-offline-assets.md#event-call-search"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.23",
+      "evidence": ["../reference/offline-assets.md#find-events-that-call-a-local-function", "milestones/M12-offline-assets.md#event-call-search", "milestones/M12-offline-assets.md#rc23-package-checks"],
       "limits": "Immediate local calls only. Links require exact declarations. No indirect calls, reachability, execution or object lifetime proof."
     },
     {

@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc22) is `v0.8.0-rc.22`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc23) is `v0.8.0-rc.23`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -498,10 +498,13 @@ argument 1. Events 1283 and 1405 also share the field `d0200`.
 [PR #77](https://github.com/rebelshadowrm/FDKss/pull/77) recorded RC22 at
 `87fe17731414e89e2a7ac70412a0277eacd60bc0`.
 
-The [event call search](milestones/M12-offline-assets.md#event-call-search)
-joins candidate sites to exact declarations on all eight profiles.
-The Kyoto query found 20 linked `chr_release` sites and 11 in other
-callers. The `EV_01_15_00_END` example belongs to the latter group.
+[PR #78](https://github.com/rebelshadowrm/FDKss/pull/78) added the
+[event call search](milestones/M12-offline-assets.md#event-call-search)
+at `75bbc004a55d87334ff60ff0ea2fd908fb882294`.
+The [RC23 package checks](milestones/M12-offline-assets.md#rc23-package-checks)
+matched the independent readers on all eight profiles. In Kyoto,
+20 `chr_release` sites linked to event rows. Eleven others, including
+one in `EV_01_15_00_END`, had no matching event row.
 
 The [protected Kyoto route](milestones/M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom)
 reached the classroom tutorial at `C0015` after `E0022`. Flag 12081
