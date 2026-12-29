@@ -3749,9 +3749,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
             assert(select('#',...)==0,'expected one array of item IDs')
             return read_inventory(inventory_selection(ids))
         end
-        function fdk.inventory_records(ids,...)
-            assert(select('#',...)==0,'expected one array of item IDs')
-            local selected=inventory_selection(ids)
+        local function read_inventory_records(selected)
             local result=table.pack(fdk.invoke('engine.inventory_records',table.unpack(selected)))
             if result.n==1 and result[1]==nil then return nil end
             local bytes=result[1]
@@ -3768,6 +3766,10 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                 items[id]=item
             end
             return {items=items,atomic=false}
+        end
+        function fdk.inventory_records(ids,...)
+            assert(select('#',...)==0,'expected one array of item IDs')
+            return read_inventory_records(inventory_selection(ids))
         end
     )lua" R"lua(
         local function quartz_targets(desired)
@@ -4862,49 +4864,81 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
                     fdk.binding_kind('engine.property_schema')=='typed'),'player location unavailable')
             return selected
         end
+        -- Hold the guarded Sky reference, never a raw receiver. Check both
+        -- its generation and its selection on either side of each copy.
+        local function bind_guarded_player(copy,error_message)
+            assert(fdk.binding_kind('engine.list')=='typed' and fdk.binding_kind('engine.actor_reference_status')=='typed',
+                   'guarded player binding unavailable')
+            local player
+            local function problem()
+                if player:reference_status()~='current' then return 'reference_changed' end
+                if not player:is_current_player() then return 'selection_changed' end
+            end
+            return bind_scene_copy(true,function(scene)
+                if not player then
+                    player=fdk.current_player_actor()
+                    if not player then return nil,'player_unavailable' end
+                end
+                local failure=problem()
+                if failure then return nil,failure end
+                local value,reason=copy(player,scene)
+                failure=problem()
+                if failure then return nil,failure end
+                return value,reason
+            end,error_message)
+        end
+        function fdk.bind_player_inventory(ids,...)
+            assert(select('#',...)==0,'bind_player_inventory expects one array of item IDs')
+            assert(fdk.binding_kind('engine.inventory_records')=='typed' and fdk.binding_kind('engine.get')=='typed'
+                   and fdk.binding_kind('engine.property_schema')=='typed' and fdk.binding_kind('engine.current_scene')~='typed',
+                   'player inventory binding unavailable')
+            local selected=inventory_selection(ids)
+            local baseline
+            return bind_guarded_player(function(_,scene)
+                local current=read_inventory_records(selected)
+                if not current then return nil,'inventory_unavailable' end
+                -- Keep the first decoded rows private, including on the first call.
+                if not baseline then baseline=current.items end
+                local items={}
+                for _,id in ipairs(selected) do
+                    local first,now=baseline[id],current.items[id]
+                    items[id]={initial_count=first.count,count=now.count,count_delta=now.count-first.count,
+                               initial_acquisition_mark=first.acquisition_mark,acquisition_mark=now.acquisition_mark}
+                end
+                return {map_id=scene.value,items=items,atomic=false}
+            end,'a bound inventory reader takes no arguments')
+        end
+    )lua" R"lua(
         function fdk.bind_player_location(...)
             assert(select('#',...)==0,'bind_player_location takes no arguments')
-            local selected=player_location_adapter()
-            if selected then
-                assert(fdk.binding_kind('engine.controlled_character_location')=='typed' and
-                       fdk.binding_kind('engine.scene_load')=='typed','controlled player location binding unavailable')
-            else
-                assert(fdk.binding_kind('engine.list')=='typed' and fdk.binding_kind('engine.actor_reference_status')=='typed',
-                       'guarded player location binding unavailable')
-            end
-            local player,locator,count
-            local function copy(scene)
-                local position
-                if selected then
-                    local current,slots,xyz=read_controlled_slot(true)
-                    if not current then return nil,'player_unavailable' end
-                    if locator then
-                        if current.direct_slot~=locator.direct_slot or current.class_name~=locator.class_name or
-                           current.first_name~=locator.first_name or encode_scene_path(current.path)~=encode_scene_path(locator.path) then
-                            return nil,'selection_changed'
-                        end
-                        if slots~=count then return nil,'slot_count_changed' end
-                    else
-                        locator,count=current,slots
-                    end
-                    position=xyz
-                else
-                    if not player then
-                        player=fdk.current_player_actor()
-                        if not player then return nil,'player_unavailable' end
-                    end
-                    if player:reference_status()~='current' then return nil,'reference_changed' end
-                    if not player:is_current_player() then return nil,'selection_changed' end
-                    local values=player:copy_properties({'position'}).values
-                    if player:reference_status()~='current' then return nil,'reference_changed' end
-                    if not player:is_current_player() then return nil,'selection_changed' end
-                    position=values.position
-                end
+            local message='a bound player location reader takes no arguments'
+            local function location(scene,position)
                 assert(type(position)=='table' and #position==3 and finite_coordinate(position[1]) and
                        finite_coordinate(position[2]) and finite_coordinate(position[3]),'invalid player location')
                 return {scene_kind=scene.kind,scene_value=scene.value,position=position,atomic=false}
             end
-            return bind_scene_copy(not selected,copy,'a bound player location reader takes no arguments')
+            if not player_location_adapter() then
+                return bind_guarded_player(function(player,scene)
+                    return location(scene,player:copy_properties({'position'}).values.position)
+                end,message)
+            end
+            assert(fdk.binding_kind('engine.controlled_character_location')=='typed' and
+                   fdk.binding_kind('engine.scene_load')=='typed','controlled player location binding unavailable')
+            local locator,count
+            return bind_scene_copy(false,function(scene)
+                local current,slots,xyz=read_controlled_slot(true)
+                if not current then return nil,'player_unavailable' end
+                if locator then
+                    if current.direct_slot~=locator.direct_slot or current.class_name~=locator.class_name or
+                       current.first_name~=locator.first_name or encode_scene_path(current.path)~=encode_scene_path(locator.path) then
+                        return nil,'selection_changed'
+                    end
+                    if slots~=count then return nil,'slot_count_changed' end
+                else
+                    locator,count=current,slots
+                end
+                return location(scene,xyz)
+            end,message)
         end
     )lua" R"lua(
         local function read_player_location(selected,tracked)

@@ -483,6 +483,18 @@
       "limits": "Non-atomic. A matching locator and direct slot count cannot prove continuous identity. Sky uses guarded Actor references without a loader sequence. Natural same-address Actor reuse remains open."
     },
     {
+      "id": "P03.sky-player-inventory-binding",
+      "operation": "Compare selected party inventory rows with an initial copy while the same Sky field player remains selected.",
+      "profiles": ["sky1", "sky2"],
+      "states": "Both installed development builds matched 64 counts and 54 available marks per observation across Lua reload. The other six builds refused the operation. Sky 1 stopped active and idle readers after returning to title and loading the same map.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.20",
+      "evidence": ["../reference/engine-api.md#compare-party-stock-for-one-player-selection", "milestones/M04-ownership.md#bound-party-inventory"],
+      "limits": "Non-atomic party stock. Live counts and marks stayed stable. Changes and same-address replacement have synthetic coverage. No continuous inventory manager identity or attribution to a player action."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

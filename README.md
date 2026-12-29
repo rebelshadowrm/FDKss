@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.19).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.20).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -28,6 +28,10 @@ To stop a measurement on a detected player change, [bind the selected
 player's location](docs/reference/scene-actor-spatial.md#track-one-player-selection).
 This works on both Sky games, both Nordics games, both Daybreak games and
 Horizon. FieldBookmarks can use the same reader to track distance to a saved point.
+
+On both Sky games, [compare party stock with a starting sample](docs/reference/engine-api.md#compare-party-stock-for-one-player-selection).
+InventoryExport can save just the changed counts and acquisition marks.
+The comparison ends if the reader detects a different map or player.
 
 On Kyoto, [find a character after its slot moves](docs/reference/scene-actor-spatial.md#find-a-kyoto-character-after-its-slot-moves).
 A unique selector returns the current slot and pose. Missing and

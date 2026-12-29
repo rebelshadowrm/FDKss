@@ -461,6 +461,16 @@ on Sky 1, an idle reader detected a stale player. The replacement had a
 different address. Continuous identity and natural same-address reuse
 remain open.
 
+[PR #71](https://github.com/rebelshadowrm/FDKss/pull/71) recorded RC19 at
+`20c17fffe34c40889559b6d16080518cb4b8dd78`.
+
+The [bound party inventory reader](milestones/M04-ownership.md#bound-party-inventory)
+passed installed development checks on Sky 1 and Sky 2. The other six
+profiles refused the call. Sky 1 stopped both a reader called at title and
+one left idle until the same map loaded again. Live inventory remained
+stable. Changes to counts and marks have synthetic coverage. RC20 package
+verification and publication remain open.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.

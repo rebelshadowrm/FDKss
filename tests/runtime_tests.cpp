@@ -349,6 +349,186 @@ void test_inventory_export() {
         assert(fdk.read_data('full.json') == saved)
     )lua");
 }
+void test_bound_player_inventory() {
+    Fixture f;
+    fs::create_directories(f.root);
+    fs::copy(FDKSS_INVENTORY_EXPORT,f.root/"InventoryExport",fs::copy_options::recursive);
+    std::ofstream(f.root/"InventoryExport"/"enabled.txt")<<"1";
+    f.create();
+    require(fdkss_start(f.runtime)==FDKSS_OK,"bound inventory fixture startup");
+    char output[512]{};
+    auto run=[&](const char *source) {
+        if(fdkss_execute(f.runtime,"InventoryExport",source,output,sizeof(output))!=FDKSS_OK)
+            throw std::runtime_error(fdkss_last_error(f.runtime));
+        return std::string(output);
+    };
+    require(run(R"lua(
+        local bind=fdk.bind_player_inventory
+        assert(not pcall(bind,{319}))
+        local fields={get=true,list=true,property_schema=true,actor_reference_status=true,inventory_records=true}
+        fdk.binding_kind=function(op) if fields[op:sub(8)] then return 'typed' end end
+        local map,selected,generation='mp0000',true,1
+        local calls,bindings,copies=0,0,0
+        local during,broken
+        fdk.current_player_actor=function()
+            bindings=bindings+1
+            if not selected then return nil end
+            local issued=generation
+            return {
+                reference_status=function()
+                    return issued==generation and 'current' or 'expired'
+                end,
+                is_current_player=function() return selected end
+            }
+        end
+        local stock={[0]={1,0},[310]={0x1fffffff,0},[317]={0,0},[318]={2,0},
+                     [319]={0,1},[3700]={1,2},[4999]={0xffff,1}}
+        fdk.invoke=function(op,...)
+            calls=calls+1
+            if op=='engine.get' then
+                local root,name=...
+                assert(root=='scene' and name=='map_id')
+                return map
+            end
+            assert(op=='engine.inventory_records')
+            copies=copies+1
+            if during then during() end
+            if broken then return broken() end
+            local rows={}
+            for i,id in ipairs({...}) do
+                local row=stock[id] or {0,1}
+                rows[i]=string.pack('<I4I4',row[1],row[2])
+            end
+            return table.concat(rows)
+        end
+        local ids={3700,319,310,317,318,0,4999}
+        for _,name in ipairs({'get','list','property_schema','actor_reference_status','inventory_records'}) do
+            fields[name]=false
+            assert(not pcall(bind,ids))
+            fields[name]=true
+        end
+        fields.current_scene=true
+        assert(not pcall(bind,ids))
+        fields.current_scene=nil
+        local all={}
+        for i=1,65 do all[i]=i-1 end
+        for _,bad in ipairs({false,{},all,{2,2},{[2]=1},{[1]=1,extra=3},{310.0},{-1},{5000},{'0'}}) do
+            assert(not pcall(bind,bad))
+        end
+        assert(not pcall(bind,ids,nil) and calls==0 and bindings==0)
+        all[65]=nil
+        local many,full=bind(all)
+        assert(many and full.items[63].count==0 and full.items[0].count==1)
+        local read,first=bind(ids)
+        assert(read and first.map_id==map and first.atomic==false)
+        assert(first.items[319].initial_acquisition_mark==false and first.items[319].count_delta==0)
+        assert(first.items[3700].acquisition_mark==true and first.items[3700].initial_count==1)
+        for _,id in ipairs({0,310,317,318}) do
+            assert(first.items[id].acquisition_mark==nil and first.items[id].initial_acquisition_mark==nil)
+        end
+        ids[1]=17
+        first.items[319].acquisition_mark=true
+        first.items[3700].count=27
+        first.items[310]=nil
+        first.map_id='edited'
+        stock[319]={0,2}
+        stock[3700]={7,1}
+        stock[310]={0,0}
+        stock[317]={0x1fffffff,0}
+        stock[4999]={0,1}
+        assert(not pcall(read,nil) and copies==2)
+        local next_sample=read()
+        local items=next_sample.items
+        assert(not items[17] and next_sample.map_id=='mp0000' and next_sample.atomic==false)
+        assert(items[319].count_delta==0 and items[319].acquisition_mark and items[319].initial_acquisition_mark==false)
+        assert(items[3700].count_delta==6 and items[3700].initial_count==1 and items[3700].count==7)
+        assert(items[3700].acquisition_mark==false and items[3700].initial_acquisition_mark)
+        assert(items[310].count_delta==-0x1fffffff and items[317].count_delta==0x1fffffff and items[4999].count_delta==-65535)
+        items[3700].initial_count=0
+        stock[3700]={6,1}
+        assert(read().items[3700].count_delta==5 and bindings==2 and many().items[0].count==1)
+        local function stopped(action,expected,at_copy)
+            local reader=assert(bind({319}))
+            local before=copies
+            if at_copy then during=action else action() end
+            local value,reason=reader()
+            assert(value==nil and reason==expected and copies==before+(at_copy and 1 or 0))
+            map,selected,broken,during='mp0000',true,nil,nil
+            local n,b=calls,bindings
+            local again,terminal=reader()
+            assert(again==nil and terminal==reason and calls==n and bindings==b)
+        end
+        for _,at_copy in ipairs({false,true}) do
+            stopped(function() generation=generation+1 end,'reference_changed',at_copy)
+            stopped(function() selected=false end,'selection_changed',at_copy)
+            stopped(function() map='mp0001' end,'scene_changed',at_copy)
+        end
+        stopped(function() map=nil end,'scene_unavailable',false)
+        stopped(function() broken=function() return nil end end,'inventory_unavailable',true)
+        for _,bad in ipairs({
+            function() error('unstable storage') end,
+            function() return nil,'extra' end,
+            function() return 'short' end,
+            function() return string.pack('<I4I4',0x10000,1) end,
+            function() return string.pack('<I4I4',1,0) end
+        }) do
+            stopped(function() broken=bad end,'read_failed',true)
+        end
+        local function no_binding(expected)
+            local reader,reason=bind({319})
+            assert(reader==nil and reason==expected)
+        end
+        selected=false
+        no_binding('player_unavailable')
+        selected=true
+        broken=function() return nil end
+        no_binding('inventory_unavailable')
+        local missing,why=bind_inventory_export({319})
+        assert(missing==nil and why=='inventory_unavailable')
+        broken=nil
+        during=function() generation=generation+1 end
+        no_binding('reference_changed')
+        during=nil
+        -- An idle reader must reject the old generation before asking for stock.
+        local old=assert(bind({319}))
+        generation=generation+1
+        local before=copies
+        local value,reason=old()
+        assert(not value and reason=='reference_changed' and copies==before)
+        local fresh=assert(bind({319}))
+        assert(fresh().items[319].count_delta==0)
+
+        local build=string.rep('c',64)
+        fdk.call=function(op) assert(op=='game.build_sha256');return build end
+        local chosen={3700,319,310,0}
+        local export,initial=bind_inventory_export(chosen)
+        chosen[2]=42
+        initial.items[310]=nil
+        assert(export('unchanged.json'))
+        assert(fdk.read_data('unchanged.json'):find('"items":[]',1,true))
+        stock[310]={70000,0}
+        stock[319]={0,1}
+        stock[3700]={0,1}
+        assert(export('changed.json'))
+        local bytes=fdk.read_data('changed.json')
+        local doc=fdk.decode_json(bytes)
+        assert(doc.format=='fdkss.sky-inventory-changes' and doc.version==1 and doc.kind=='changes')
+        assert(doc.atomic==false and doc.map_id==map and doc.build_sha256==build)
+        assert(table.concat(doc.selected,',')=='0,310,319,3700' and #doc.items==3)
+        local a,b,c=table.unpack(doc.items)
+        assert(#a==3 and a[1]==310 and a[2]==0 and a[3]==70000)
+        assert(#b==5 and b[1]==319 and b[2]==0 and b[3]==0 and b[4]==true and b[5]==false)
+        assert(#c==5 and c[1]==3700 and c[2]==6 and c[3]==0 and c[4]==false and c[5]==false)
+        stock[310]={0,0}
+        assert(export('changed.json')==false and fdk.read_data('changed.json')==bytes)
+        selected=false
+        local ok,problem=export('stopped.json')
+        assert(ok==nil and problem=='selection_changed')
+        selected=true
+        assert(export('stopped.json')==nil and fdk.read_data('stopped.json')==nil)
+        return 'checked'
+    )lua")=="checked","bound Sky inventory baselines, refusals and change exports");
+}
 void test_field_bookmarks() {
     Fixture f;
     fs::create_directories(f.root);
@@ -7191,6 +7371,7 @@ int main() {
         test_compiled_declarations();
         test_selected_command_observation();
         test_inventory_export();
+        test_bound_player_inventory();
         test_field_bookmarks();
         test_bound_player_location();
         test_player_resource_observation();

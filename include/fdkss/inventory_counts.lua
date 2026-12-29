@@ -80,6 +80,26 @@ function fdk.inventory_counts(ids) end
 ---@return {items:table<integer,FDKInventoryRecord>,atomic:false}? snapshot Nil for a stable absent manager.
 function fdk.inventory_records(ids) end
 
+---@class FDKBoundInventoryItem
+---@field initial_count integer
+---@field count integer
+---@field count_delta integer Current count minus the count at binding.
+---@field initial_acquisition_mark? boolean
+---@field acquisition_mark? boolean
+---@class FDKPlayerInventory
+---@field map_id string
+---@field items table<integer,FDKBoundInventoryItem>
+---@field atomic false
+---@alias FDKPlayerInventoryFailure "scene_changed"|"scene_unavailable"|"selection_changed"|"reference_changed"|"player_unavailable"|"inventory_unavailable"|"read_failed"
+---@alias FDKPlayerInventoryReader fun():(FDKPlayerInventory?,FDKPlayerInventoryFailure?)
+
+---Compare party stock on Sky 1 or Sky 2. The first failed map, player or
+---inventory check ends the comparison. Marks are absent for ID 0 and IDs 310 through 318.
+---@param ids integer[] Select 1..64 distinct item IDs from 0 through 4999.
+---@return FDKPlayerInventoryReader? read
+---@return FDKPlayerInventory|FDKPlayerInventoryFailure initial_or_reason
+function fdk.bind_player_inventory(ids) end
+
 ---Observe the selected item counts by ID. A missing manager yields nil.
 ---The initial callback and each later change receive independent copies.
 ---A failed read cancels observation and invokes the optional failure handler.
