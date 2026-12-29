@@ -573,6 +573,52 @@ count for the same sampled inventory. This API also checks availability of
 the exact original reader. In QuartzNotebook, `inspect_quartz(character, true)`
 includes the mark beside each equipped item's observed count.
 
+### Compare party stock for one player selection
+
+On either pinned Sky build, call `fdk.bind_player_inventory(ids)` in the
+field. Pass a dense array of 1 to 64 distinct integer IDs from 0 to 4999.
+The call returns a reader and a starting sample. Call the reader without
+arguments to compare with that same starting point.
+
+```lua
+local read, first = fdk.bind_player_inventory({310, 319, 3700})
+if not read then return nil, first end
+print(first.map_id, first.items[319].count)
+
+fdk.delay(5, function()
+    local now, reason = read()
+    if not now then print(reason) return end
+    local item = now.items[319]
+    print(item.initial_count, item.count, item.count_delta)
+    print(item.initial_acquisition_mark, item.acquisition_mark)
+end)
+```
+
+Each sample has `map_id`, `atomic = false` and a fresh `items` table keyed by
+ID. `count_delta` is the current count minus the starting count. It can be
+negative. On the first sample it is zero. Both mark fields are absent for
+ID 0 and IDs 310 through 318. A stored `false` means the bit is clear.
+Editing the ID array or a returned row leaves the reader's baseline intact.
+
+The runtime checks the map, the guarded player Actor and the selection
+around every copy. The initial call or any later read can return
+`nil, reason`. After the first failure the reader keeps returning that
+reason. Bind again to start a new comparison.
+
+| Reason | What the reader observed |
+|---|---|
+| `scene_unavailable`, `scene_changed` | The field map was unavailable or failed the map comparison. |
+| `player_unavailable` | No current player was available at binding. |
+| `reference_changed`, `selection_changed` | The held Actor failed its reference check or was no longer the selected player. |
+| `inventory_unavailable` | The inventory manager was unavailable. |
+| `read_failed` | An underlying read raised an error or returned invalid data. |
+
+Unsupported builds and invalid arguments raise Lua errors. The reader
+copies party stock and retains no inventory manager pointer. Changes can
+occur between checks, including switches away and back. A difference
+cannot identify who received or used an item. To follow changes across
+maps with a fresh baseline, [watch field inventory](#follow-field-inventory-changes).
+
 ## Watch selected inventory counts
 
 Use `fdk.inventory_items()` to discover held items on either pinned Sky build.
@@ -619,6 +665,28 @@ Selected record rows preserve the requested order and append a Boolean
 acquisition mark when the game stores one. For example, `[319, 0, false]`
 has a clear mark and `[310, 12]` has an unavailable mark. The export
 contains copied values and can be read after the live session exits.
+
+To export only differences, start a comparison in the InventoryExport
+console. Keep the returned function in that mod for subsequent commands.
+
+```lua
+save_changes, first = bind_inventory_export({3700, 319, 310})
+if not save_changes then return nil, first end
+return first.map_id
+```
+
+Later, run `return save_changes('after-shop.json')`. A new file returns
+`true`. An existing name returns `false`. A stopped reader returns
+`nil, reason` without writing. Each export uses the original baseline.
+
+The `fdkss.sky-inventory-changes` version 1 document includes
+`build_sha256`, `kind: "changes"`, `map_id`, `atomic: false`, all
+`selected` IDs in ascending order and only the changed rows in `items`,
+also in ascending order. An unchanged selection gives `items: []`.
+Each row begins with `[id, initial_count, count]`. Where marks exist,
+the row ends with the initial and current Boolean marks. For example,
+`[319, 2, 2, false, true]` records a mark change alone. A row such as
+`[310, 12, 9]` records three fewer units of an item without a mark.
 
 ### Follow field inventory changes
 

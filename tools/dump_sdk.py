@@ -375,6 +375,14 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
             '---@field position number[]', '---@field atomic false',
             '---@alias FDKPlayerLocationFailure "scene_changed"|"scene_unavailable"|"selection_changed"|"reference_changed"|"player_unavailable"|"read_failed"',
             '---@alias FDKPlayerLocationReader fun():(FDKPlayerLocation?,FDKPlayerLocationFailure?)']
+    lua += ['---@class FDKBoundInventoryItem',
+            '---@field initial_count integer', '---@field count integer',
+            '---@field count_delta integer Current count minus the count at binding.',
+            '---@field initial_acquisition_mark? boolean', '---@field acquisition_mark? boolean',
+            '---@class FDKPlayerInventory',
+            '---@field map_id string', '---@field items table<integer,FDKBoundInventoryItem>', '---@field atomic false',
+            '---@alias FDKPlayerInventoryFailure "scene_changed"|"scene_unavailable"|"selection_changed"|"reference_changed"|"player_unavailable"|"inventory_unavailable"|"read_failed"',
+            '---@alias FDKPlayerInventoryReader fun():(FDKPlayerInventory?,FDKPlayerInventoryFailure?)']
     lua += ['---@class FDKGuardedSceneSlotSample',
             '---@field state "unique"|"missing"|"absent"','---@field count integer',
             '---@field values? table<string,string|integer|number|boolean|number[]>',
@@ -555,6 +563,7 @@ def write_sdk(directory, properties, methods, game='sky1', runtime_lua=None):
         '---@field inventory_counts fun(ids:integer[]):{counts:table<integer,integer>,atomic:false}|nil',
         '---@field inventory_items fun():{items:{item_id:integer,count:integer}[],atomic:false}|nil Nonzero stock in ascending item ID order.',
         '---@field inventory_records fun(ids:integer[]):{items:table<integer,{count:integer,acquisition_mark:boolean?}>,atomic:false}|nil Copied counts and available ordinary acquisition marks.',
+        '---@field bind_player_inventory fun(ids:integer[]):(FDKPlayerInventoryReader?,FDKPlayerInventory|FDKPlayerInventoryFailure) Compare party stock until the first failed player, map or inventory check.',
         '---@field observe_inventory_changes fun(seconds:number,callback:fun(sample:FDKInventoryChanges),on_interruption?:fun()):integer',
         '---@field observe_inventory_counts fun(ids:integer[],seconds:number,callback:fun(current:table<integer,integer>?,previous:table<integer,integer>?,initial:boolean),on_failure?:fun(reason:string)):integer',
         '---@field property_schema fun(root:string,structured?:boolean):FDKPropertyDeclaration[]',

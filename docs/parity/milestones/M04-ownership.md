@@ -1520,3 +1520,59 @@ in all 14 checks.
 The Sky 1 test leaves same-address reuse open. The next Kyoto test
 compares character release in `EV_01_18_04` with the deferred list
 and the Scene slot.
+
+### Bound party inventory
+
+On Sky 1 and Sky 2, [bind a party stock comparison](../../reference/engine-api.md#compare-party-stock-for-one-player-selection)
+to the current field player. The reader keeps the starting counts and
+available acquisition marks private. Each call checks the map and the
+guarded player's reference and selection around a new copy. A failed
+check ends the comparison. A mod must explicitly start another one.
+
+#### Development inventory checks
+
+We ran the installed development runtime on copied saves for all eight
+builds. The two Sky fields contained 202 and 906 distinct held IDs.
+In each field we compared 64 selected counts and 54 available marks
+three times before Lua reload and three times after it. Independent
+reads on both sides of each observation agreed. The reader and the
+InventoryExport example agreed on the initial rows. All four exports
+contained empty change lists and refused to replace an existing file.
+The six other builds refused the reader in both Lua generations.
+
+During the location regression checks we excluded three Daybreak I
+attempts because the independently sampled poses differed. In the third
+attempt only the vertical coordinate changed, by two single-precision
+steps. We allowed the field to settle and moved the identity checks
+outside the pair of readings to shorten the sampling interval. In a
+fresh process all six comparisons passed. Two identical independent
+readings preceded each call and the following reading matched exactly.
+Across the seven location profiles, all 126 position copies matched the
+42 independent observations. Kyoto refused the location reader.
+The runner verified hook restoration, process exit and the original
+profiles for all eight builds and the three excluded attempts.
+
+#### Sky 1 inventory across a return to title
+
+In a separate copied field, two inventory readers started with the
+same 16 IDs. One continued through the camp menu, system menu and
+confirmation. At title it returned `scene_unavailable` twice. The
+second reader stayed idle until Continue loaded the same map again.
+It returned `reference_changed` and kept refusing. A new reader
+matched the replacement player's field. Nine successful copies matched
+144 independently checked rows. All seven refusals preserved the first
+failure of the corresponding reader.
+
+We observed one Actor destruction without overflow. The Scene address
+stayed the same and the Actor address changed. All 11 inputs were
+released. An earlier run stopped before the first comparison because
+the test script referenced an out-of-scope variable. Both inputs on
+that run were released. We verified restored code, settings, original
+save directories and normal exit on both runs.
+
+These live checks cover stable party stock. Synthetic tests cover
+positive and negative count changes, a changed mark at an unchanged
+count, edited copies, malformed records, absent data and replacement
+at the same address. The reader retains no inventory manager pointer.
+It cannot establish continuous manager identity or attribute a change
+to the selected character. A switch away and back can escape observation.

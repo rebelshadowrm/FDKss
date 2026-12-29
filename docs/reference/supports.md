@@ -761,6 +761,15 @@ when the same map loaded again after a return to title. The five
 controller-based builds check a copied locator and slot count. A
 replacement with the same observable values can go undetected.
 
+On both Sky builds, the [bound inventory reader](engine-api.md#compare-party-stock-for-one-player-selection)
+matched 64 selected counts and 54 available acquisition marks before and
+after Lua reload. The other six builds refused the call. In a separate
+[Sky 1 development test](../parity/milestones/M04-ownership.md#bound-party-inventory),
+two readers stopped across a return to title and a second load of the same
+map. Sky 2 has stable field coverage. Counts and marks changed only in
+synthetic tests. The player check limits the measurement to a selection.
+Stock belongs to the party.
+
 The typed Scene-slot query also uses the verified property schema of a guarded Sky Actor. Sky2 ObjectProbe matched stored names, entity IDs, paths and transforms for two slots in two protected samples. Horizon regressed the copied query's update flags, Scene indices and transforms for two slots. Both runs checked locators and cancelled their subscriptions. Sky1 has generated SDK and fixture coverage for the guarded query. [Inspect a Scene slot](scene-actor-spatial.md#inspect-an-actor-by-its-direct-scene-slot)
 
 The portable locator page is declared for eight pinned builds. Protected Sky2 matched three pages with 36 locators in each of two samples. Horizon matched two pages with 20 locators. ObjectProbe reopened selected rows through the property query. Empty and unverified slots, continuation and truncation have fixture coverage. [List Scene slots](scene-actor-spatial.md#list-the-direct-slots-in-a-scene)

@@ -157,6 +157,11 @@ the same build and label. To stop a comparison after a detected change of
 player or Scene, [bind the player selection](scene-actor-spatial.md#track-one-player-selection)
 when you start measuring. [Player bookmarks](scene-actor-spatial.md#save-a-player-position-bookmark)
 
+In either Sky game, [track selected inventory rows](engine-api.md#compare-party-stock-for-one-player-selection)
+while the same field player stays selected. InventoryExport compares up to
+64 items with the original sample. It includes changes to acquisition marks
+even when counts return to their starting values.
+
 FieldBookmarks can return the current Sky or Horizon player to a saved position in the same Scene after checking the selected slot and current coordinates. [Player bookmarks](scene-actor-spatial.md#save-a-player-position-bookmark)
 
 PlayerNudge can turn the selected Horizon field Actor through a conditional

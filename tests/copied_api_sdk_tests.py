@@ -226,6 +226,41 @@ class CatalogTests(unittest.TestCase):
                     self.assertIn(name, failure)
                 self.assertNotIn(other, failure)
 
+    def test_inventory_binding_is_only_declared_on_sky(self):
+        header = (ROOT / 'include/fdkss/inventory_counts.lua').read_text(encoding='utf8')
+        self.assertEqual(header.count('function fdk.bind_player_inventory(ids) end'), 1)
+        self.assertIn('---@param ids integer[]', header.split('---@alias FDKPlayerInventoryReader ', 1)[1]
+                      .split('function fdk.bind_player_inventory(', 1)[0])
+        self.assertIn('---@return FDKPlayerInventoryReader? read\n'
+                      '---@return FDKPlayerInventory|FDKPlayerInventoryFailure initial_or_reason\n'
+                      'function fdk.bind_player_inventory(ids) end', header)
+        types = header[header.index('---@class FDKBoundInventoryItem'):].split('\n\n', 1)[0]
+        for game in BUILDS:
+            with self.subTest(game=game):
+                if game not in ('sky1', 'sky2'):
+                    report, assets = catalog(profile(game), ROOT / 'include/fdkss')
+                    self.assertFalse(any('fdk.bind_player_inventory' in op['lua_functions']
+                                         for op in report['copied_operations']))
+                    self.assertTrue(all(b'bind_player_inventory' not in data for data in assets.values()))
+                    continue
+                with tempfile.TemporaryDirectory() as temp:
+                    dump_sdk.write_sdk(Path(temp), [], [], game)
+                    text = (Path(temp) / 'fdk.lua').read_text(encoding='utf8')
+                self.assertEqual(text.count('---@field bind_player_inventory '), 1)
+                self.assertIn(types, text)
+                self.assertIn('fun(ids:integer[]):(FDKPlayerInventoryReader?,FDKPlayerInventory|FDKPlayerInventoryFailure)', text)
+                self.assertIn('---@alias FDKPlayerInventoryReader fun():(FDKPlayerInventory?,FDKPlayerInventoryFailure?)', text)
+                self.assertIn('---@field items table<integer,FDKBoundInventoryItem>', text)
+                item = text.split('---@class FDKBoundInventoryItem\n', 1)[1].split('---@class ', 1)[0]
+                for name in ('initial_count', 'count', 'count_delta'):
+                    self.assertIn('---@field ' + name + ' integer', item)
+                for name in ('initial_acquisition_mark', 'acquisition_mark'):
+                    self.assertIn('---@field ' + name + '? boolean', item)
+                failure, = [line for line in text.splitlines() if line.startswith('---@alias FDKPlayerInventoryFailure ')]
+                for name in ('scene_changed', 'scene_unavailable', 'player_unavailable', 'selection_changed',
+                             'reference_changed', 'inventory_unavailable', 'read_failed'):
+                    self.assertIn('"' + name + '"', failure)
+
     def test_slot_pose_observer_declares_count_guard_in_both_sdks(self):
         details = (ROOT / 'include/fdkss/scene_actor_details.lua').read_text(encoding='utf8')
         observer = details.split('function fdk.copy_scene_actor_at_path(', 1)[1].split(
