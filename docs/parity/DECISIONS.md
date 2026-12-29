@@ -54,3 +54,19 @@ with a search of one copied program using the existing FDKss compiler
 format. Retain the source hash, caller, target, offsets and original
 words so another reader can check a match. Leave event execution and
 removal order to M04.
+
+## Find event rows by local call
+
+December 29, 2026. The [Kyoto classroom](milestones/M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom)
+came after two loads with the same field name. Three different event
+functions contain a candidate call to `chr_release` with argument 1.
+Neither a field name nor an argument identifies the event.
+
+Combine the [event index](milestones/M12-offline-assets.md#event-index)
+and [local call search](milestones/M12-offline-assets.md#local-call-candidates)
+for a single [M12 query](milestones/M12-offline-assets.md#event-call-search).
+Keep every row naming the same declaration, count a site once per program
+and list other callers separately. A suffix such as `_END` cannot link
+a helper to an event. Verify the query against independent readers on
+all eight profiles. Return to the M04 lifetime investigation with
+candidate offsets and the observed load sequence.

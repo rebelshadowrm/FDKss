@@ -90,6 +90,10 @@ first shipped in [RC22](../parity/RELEASES.md#published-v080-rc22).
 It finds candidate calls with immediate arguments in copied programs
 on all eight profiles. A match cannot establish runtime selection or
 event execution.
+The [event call search](offline-assets.md#find-events-that-call-a-local-function)
+in the current source combines those readers for all eight pinned games.
+It reports every row naming a matching caller and keeps unrelated
+callers separate. It cannot follow calls through helpers.
 The Daybreak I, Daybreak II and Horizon [preset checks](offline-assets.md#xipha-item-line-restrictions)
 enforce 42 documented item line restrictions per title. Character slot
 checks can verify affinity, openness and adjusted totals against a

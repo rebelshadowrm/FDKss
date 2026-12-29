@@ -196,6 +196,69 @@ symbol names cannot split a body. The tool stops on overlapping candidates
 or more than 1,048,576 matching prefixes, 262,144 argument words examined
 or 65,536 candidate sites. Filtering does not lower the work counted.
 
+### Find events that call a local function
+
+Use `event_calls.py` when you know the local function but need to
+find candidate calls in the scenario programs named by an event table.
+Supply the [base table and copied scenario directory](#find-event-functions-in-copied-scripts)
+for the selected game.
+The search works on all eight profiles and creates a new JSON file.
+
+For example, search the Kyoto scenario programs for calls to `chr_release`
+with integer argument `1`. From the installation directory, run
+
+```powershell
+python tools/event_calls.py COPY/table/t_event.tbl --game kyoto --scripts COPY/script/scena --callee chr_release --integer 1 --output releases.json
+$report = Get-Content -Raw -Encoding UTF8 releases.json | ConvertFrom-Json
+$report.matches | ForEach-Object {
+    [pscustomobject]@{
+        Events = $_.rows.id -join ', '
+        Script = $_.script
+        Caller = $_.caller
+        Offsets = $_.sites.call_offset -join ', '
+    }
+}
+```
+
+The pinned copies return three candidates. Offsets count bytes from the
+beginning of each program. Use `script_sha256` to compare your copies.
+
+| Event | Script | Caller | Call offset |
+|---|---|---|---:|
+| 1280 | `01_18_01` | `EV_01_18_01` | 95390 |
+| 1283 | `01_18_04` | `EV_01_18_04` | 124405 |
+| 1405 | `01_SUB_42` | `EV_01_SUB_42` | 5403 |
+
+The optional `--event-id`, `--function` and Kyoto `--value` filters select
+table rows first. The tool scans only the programs those rows name.
+`--callee` is required and case-sensitive. `--integer` matches any signed
+integer argument. Omitting it includes all immediate argument types and
+calls with no arguments.
+
+- `matches` groups sites by program and caller index. Each group includes
+  every selected row naming that declaration. Use `directory_index` and
+  `index` together to distinguish repeated records.
+- `other_callers` contains sites in those programs whose enclosing function
+  has no selected row. For example, searching for `chr_release` without
+  `--integer` also finds `EV_01_15_00_END` here. A name ending in `_END`
+  cannot establish a connection to an event.
+- `rows_without_calls` distinguishes a matched declaration with no matching
+  call from a missing script, missing symbol or empty target.
+
+`total_sites` counts candidates before the call filters. `selected_sites`
+counts matching sites in both groups and `linked_sites` counts only those
+with a selected row. When several rows name one declaration, its sites count once.
+`linked_rows` counts the rows attached to those sites.
+
+The [local call search](#find-local-calls-in-a-copied-program) defines the
+byte pattern, argument tags and per-program limits. The same table and
+directory budgets apply. Across the selected programs the output is
+limited to 65,536 matching sites and 262,144 argument words, including
+other callers. Narrow the filters if the search exceeds either limit.
+The tool compares selected filenames and program hashes between the two
+reads. Work on a stable copy. A byte match cannot establish execution,
+call order or the meaning of an argument in a running game.
+
 ### Kyoto serialized item-effect slots
 
 ```powershell

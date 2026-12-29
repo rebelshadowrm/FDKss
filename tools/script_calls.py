@@ -122,14 +122,18 @@ def _packets(data, program):
                        integer_arguments=[_integer(word) for word in arguments])
 
 
-def inventory(data, *, caller=None, callee=None, integer=None):
-    """Search one bounded program. Filters never relax input or work limits."""
+def _validate_filters(caller, callee, integer):
     for name in (caller, callee):
         if name is not None and (not isinstance(name, str) or '\0' in name
                                  or not 1 <= len(name.encode('utf-8')) <= 255):
             raise ValueError('Expected an exact function name of 1 to 255 UTF-8 bytes')
     if integer is not None and (type(integer) is not int or not -(1 << 29) <= integer < (1 << 29)):
         raise ValueError('Expected a signed 30-bit integer')
+
+
+def inventory(data, *, caller=None, callee=None, integer=None):
+    """Search one bounded program. Filters never relax input or work limits."""
+    _validate_filters(caller, callee, integer)
     if not isinstance(data, bytes) or len(data) > event_index.MAX_SCRIPT:
         raise ValueError('Expected at most 16 MiB of copied script bytes')
     # Use the event browser's work limits before expanding any descriptor arrays.

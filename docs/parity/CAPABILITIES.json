@@ -519,6 +519,18 @@
       "limits": "Immediate arguments only. Candidate bytes do not prove instruction boundaries, reachability, execution, object identity or removal order."
     },
     {
+      "id": "P12.event-calls",
+      "operation": "Find event rows that name a function containing a candidate local call, with optional event and integer filters.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Pinned base event tables and copied scenario programs. The EVENT_BEGIN check covered 14,491 rows and 1,485 programs.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.23",
+      "evidence": ["../reference/offline-assets.md#find-events-that-call-a-local-function", "milestones/M12-offline-assets.md#event-call-search"],
+      "limits": "Immediate local calls only. Links require exact declarations. No indirect calls, reachability, execution or object lifetime proof."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],
