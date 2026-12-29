@@ -501,9 +501,9 @@
       "states": "Pinned base-language event tables and optional copied scenario directories. Independent readers agreed on 14,491 rows and 1,485 programs.",
       "status": "partial",
       "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.21",
-      "evidence": ["../reference/offline-assets.md#find-event-functions-in-copied-scripts", "milestones/M12-offline-assets.md#event-index"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.21",
+      "evidence": ["../reference/offline-assets.md#find-event-functions-in-copied-scripts", "milestones/M12-offline-assets.md#event-index", "milestones/M12-offline-assets.md#rc21-package-checks"],
       "limits": "Read-only exact names. Repeated and unresolved rows remain visible. Script hashes identify the supplied copies. No runtime selection, execution, flag interpretation or editing."
     },
     {
