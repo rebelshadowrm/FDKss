@@ -531,6 +531,18 @@
       "limits": "Immediate local calls only. Links require exact declarations. No indirect calls, reachability, execution or object lifetime proof."
     },
     {
+      "id": "P12.typed-call-arguments",
+      "operation": "Inspect immediate argument types and match stored floats in copied program and event call searches.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Pinned base event tables and copied scenario programs. Two readers agreed on 5,931,881 arguments in 1,485 programs.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.24",
+      "evidence": ["../reference/offline-assets.md#inspect-typed-arguments", "milestones/M12-offline-assets.md#typed-call-arguments"],
+      "limits": "Only immediate words in candidate local calls. String offsets are not dereferenced. No computed values, execution or lifetime proof."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

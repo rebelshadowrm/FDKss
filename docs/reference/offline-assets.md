@@ -175,7 +175,7 @@ copies. For example, a different Kyoto program, `01_15_00.dat`, has a
 candidate in `EV_01_15_00_END` with argument `201`. Searching only the
 entry function would miss it.
 
-All three filters are optional and must match together. Names are exact
+The filters are optional and must match together. Names are exact
 and case-sensitive, with 1 to 255 UTF-8 bytes. `--integer` matches any
 argument from -536870912 through 536870911. Each site preserves
 `argument_words` as unsigned 32-bit numbers in source order. The parallel
@@ -231,9 +231,9 @@ beginning of each program. Use `script_sha256` to compare your copies.
 
 The optional `--event-id`, `--function` and Kyoto `--value` filters select
 table rows first. The tool scans only the programs those rows name.
-`--callee` is required and case-sensitive. `--integer` matches any signed
-integer argument. Omitting it includes all immediate argument types and
-calls with no arguments.
+`--callee` is required and case-sensitive. Use `--integer` or
+[`--float`](#inspect-typed-arguments) to match an immediate argument.
+Omit both to include calls with no arguments.
 
 - `matches` groups sites by program and caller index. Each group includes
   every selected row naming that declaration. Use `directory_index` and
@@ -258,6 +258,65 @@ other callers. Narrow the filters if the search exceeds either limit.
 The tool compares selected filenames and program hashes between the two
 reads. Work on a stable copy. A byte match cannot establish execution,
 call order or the meaning of an argument in a running game.
+
+### Inspect typed arguments
+
+Both searches accept `--typed-arguments`. Use it to tell an integer
+from a float with the same numeric value, or to inspect a site where
+`integer_arguments` shows `null`. Use `--float` to search for a
+particular stored float. It turns on the typed view automatically.
+
+For example, list the candidate `wait` calls in Kyoto's `EV_01_18_04`.
+Then find just the calls with a float argument of `1.5` in the event
+table search. Run both commands from the install directory with new
+output filenames.
+
+```powershell
+python tools/script_calls.py COPY/script/scena/01_18_04.dat --caller EV_01_18_04 --callee wait --typed-arguments --output waits.json
+$program = Get-Content -Raw -Encoding UTF8 waits.json | ConvertFrom-Json
+$program.sites | ForEach-Object {
+    [pscustomobject]@{
+        Offset = $_.call_offset
+        Kind = $_.arguments[0].kind
+        Value = $_.arguments[0].value
+    }
+}
+python tools/event_calls.py COPY/table/t_event.tbl --game kyoto --scripts COPY/script/scena --event-id 1283 --function EV_01_18_04 --callee wait --float 1.5 --output event-waits.json
+$events = Get-Content -Raw -Encoding UTF8 event-waits.json | ConvertFrom-Json
+$events.matches.sites.call_offset
+```
+
+On the pinned copy, the first report shows a float at byte 81583 and
+an integer at byte 96666. Both have numeric value 1. The second report
+returns offsets 88155, 94755, 116671 and 124429. Only the last follows
+the `chr_release` candidate at 124405 in file order. These offsets do
+not establish which instructions ran.
+
+Without either new option the report stays at version 1. Version 2
+keeps the raw words and integer list. Each site adds `arguments` in
+the same order, with one object per word.
+
+| `kind` | Additional fields |
+|---|---|
+| `nil` | None |
+| `integer` | `value` is a signed 30-bit integer. |
+| `float` | `value` is the stored number with the two missing low bits set to zero. Nonfinite words have `value: null` and `nonfinite` set to `nan`, `infinity` or `-infinity`. |
+| `string` | `offset` is a byte offset inside the copy. The search never reads or validates text there. |
+
+The float filter uses the assembly compiler's scalar encoding. It rounds
+to binary32 and discards the two low bits, so different inputs can match
+the same word. For example, `--float 0.3` can return a stored value of
+`0.2999999523162842`. Positive and negative zero match different words.
+Version 2 records the requested number in `filters.float_argument` and
+the encoded word in `filters.float_word`. Both are `null` when you request
+only the typed view. Check the word if a JSON viewer hides the sign of zero.
+
+Use finite floats that encode as normal numbers, or either sign of zero.
+Overflow, underflow, subnormal results and nonfinite filters are refused.
+For a negative exponent-form argument, use `--float=-1e-3`. Combine
+`--integer` and `--float` to require both tags in the same call.
+Each may occur at any argument position. The same per-program and
+aggregate limits apply.
 
 ### Kyoto serialized item-effect slots
 

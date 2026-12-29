@@ -455,6 +455,8 @@ The Sky2 offline toolkit can join monster settings to named Scene placements, re
 
 The [event index](offline-assets.md#find-event-functions-in-copied-scripts) finds scenario functions by ID or name in copied assets from all eight games. In Kyoto it can also find rows that share a raw array value.
 
-The [local call search](offline-assets.md#find-local-calls-in-a-copied-program) finds candidate call offsets and immediate arguments inside a compiled program. Search by caller, callee or signed integer and compare results using the program hash.
+The [local call search](offline-assets.md#find-local-calls-in-a-copied-program) finds candidate call offsets and immediate arguments inside a compiled program. Search by caller, callee or argument and compare results using the program hash.
 
 The [event call search](offline-assets.md#find-events-that-call-a-local-function) finds every selected event row whose function contains a candidate call to the requested target. It lists other callers separately, including helpers in the same program.
+
+Both searches can [show typed arguments](offline-assets.md#inspect-typed-arguments) in source order and match a signed integer, a packed float or both in the same call. The default JSON stays at version 1.

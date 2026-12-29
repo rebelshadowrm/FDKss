@@ -606,7 +606,8 @@ install(FILES tools/discover_actor_cleanup_callers.py tools/caller-discovery-req
 install(FILES tools/discover_battle_roots.py tools/pe_unwind.py DESTINATION tools)
 install(FILES tools/export_battle.py DESTINATION tools)
 install(FILES tools/p3a_access.py tools/quartz_catalog.py tools/table_inspect.py tools/table_coverage.py tools/table_effect_slots.py tools/table_edit.py tools/compare_mdl.py tools/collision_inspect.py tools/pac.py tools/mdl.py tools/mdl_animation.py tools/asset_decode.py tools/archive_workflow.py tools/peer_model_workflow.py tools/shader_compare.py tools/sky2_encounter_assets.py tools/sky2_encounter_evidence.py tools/fdk_json.py tools/peer-tool-requirements.txt tools/external-model-requirements.txt tools/peer_resources.json DESTINATION tools COMPONENT OfflinePeerTools)
-install(FILES tools/event_index.py tools/script_sdk.py tools/script_calls.py tools/event_calls.py DESTINATION tools COMPONENT OfflinePeerTools)
+install(FILES tools/event_index.py tools/script_sdk.py tools/compile_script.py tools/script_calls.py tools/event_calls.py
+    DESTINATION tools COMPONENT OfflinePeerTools)
 install(DIRECTORY tools/schemas tools/licenses DESTINATION tools COMPONENT OfflinePeerTools)
 install(FILES docs/reference/offline-assets.md docs/reference/asset-tools.md docs/reference/sky2-encounter-evidence.md DESTINATION docs/reference COMPONENT OfflinePeerTools)
 install(FILES tools/structured_gameplay_acceptance.py tools/combat_observation_log.py

@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import math
 from pathlib import Path
 import struct
 import sys
@@ -102,6 +103,88 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(calls.inventory(data, integer=0)['selected_sites'], 0)
         self.assertEqual(calls.inventory(data, integer=1)['selected_sites'], 0)
 
+    def test_typed_view_preserves_raw_words_order_and_defaults(self):
+        data = assembled([None, -(1 << 29), 'text', 1.5], [0, -0.5])
+        legacy = calls.inventory(data)
+        result = calls.inventory(data, typed_arguments=True)
+        self.assertEqual(result['version'], 2)
+        self.assertEqual(result['filters'], dict(legacy['filters'], float_argument=None, float_word=None))
+        for site, original in zip(result['sites'], legacy['sites'], strict=True):
+            arguments = site.pop('arguments')
+            self.assertEqual(site, original)
+            self.assertEqual(arguments, [
+                dict(kind='nil'), dict(kind='integer', value=-536870912),
+                dict(kind='string', offset=data.index(b'text\0')), dict(kind='float', value=1.5),
+                dict(kind='integer', value=0), dict(kind='float', value=-0.5),
+            ])
+        self.assertEqual(calls.inventory(assembled([]), typed_arguments=True)['sites'][0]['arguments'], [])
+
+    def test_string_tag_reports_only_the_checked_offset(self):
+        # The final byte is in range but cannot start a terminated string.
+        raw = sample() + b'\xff'
+        for offset in (0, len(raw) - 1, len(raw)):
+            data = replace(raw, START + 20, 'I', 0xc0000000 | offset)
+            sites = calls.inventory(data, typed_arguments=True)['sites']
+            if offset == len(raw):
+                self.assertEqual(sites, [])
+            else:
+                self.assertEqual(sites[0]['arguments'][0], dict(kind='string', offset=offset))
+
+    def test_packed_equality_and_integer_intersection(self):
+        # Three low-bit increments round to the same stored immediate.
+        data = assembled([1.0, -2])
+        for delta in range(5):
+            value = 1.0 + delta * 2**-23
+            report = calls.inventory(data, float_argument=value, integer=-2, caller='Play')
+            self.assertEqual(report['version'], 2)
+            self.assertEqual(report['filters']['float_argument'], value)
+            self.assertEqual(report['filters']['float_word'], 0x8fe00000 + delta // 4)
+            self.assertEqual(report['selected_sites'], 2 if delta < 4 else 0)
+            for site in report['sites']:
+                self.assertEqual(site['arguments'][0], dict(kind='float', value=1.0))
+        for options in (dict(float_argument=-2.0), dict(float_argument=1.0, integer=1),
+                        dict(float_argument=1.0, callee='leave')):
+            self.assertEqual(calls.inventory(data, **options)['selected_sites'], 0)
+
+    def test_float_words_across_signs_exponents_and_payloads(self):
+        # Independently evaluate the 21 stored fractional bits for every exponent.
+        for sign in (0, 1):
+            for exponent in range(256):
+                for fraction in (0, 1, 255, 1 << 19, 1 << 20, (1 << 21) - 1):
+                    raw = 0x80000000 | sign << 29 | exponent << 21 | fraction
+                    actual = calls._argument(raw)
+                    if exponent == 255:
+                        label = 'nan' if fraction else ('-infinity' if sign else 'infinity')
+                        self.assertEqual(actual, dict(kind='float', value=None, nonfinite=label))
+                    else:
+                        mantissa = fraction + (1 << 21 if exponent else 0)
+                        value = math.ldexp(mantissa, max(1, exponent) - 148)
+                        self.assertEqual(actual, dict(kind='float', value=-value if sign else value))
+                        self.assertEqual(math.copysign(1, actual['value']), -1 if sign else 1)
+
+    def test_subnormal_and_nonfinite_words_are_strict_json(self):
+        for word, argument in ((0x80000001, dict(kind='float', value=2**-147)),
+                               (0x9fe00000, dict(kind='float', value=None, nonfinite='infinity')),
+                               (0xbfe00000, dict(kind='float', value=None, nonfinite='-infinity')),
+                               (0xbfffffff, dict(kind='float', value=None, nonfinite='nan'))):
+            data = replace(sample(), START + 20, 'I', word)
+            report = calls.inventory(data, typed_arguments=True)
+            site, = json.loads(json.dumps(report, allow_nan=False))['sites']
+            self.assertEqual(site['arguments'][0], argument)
+            self.assertEqual(site['argument_words'][0], word)
+            self.assertIsNone(site['integer_arguments'][0])
+            self.assertEqual(calls.inventory(data, float_argument=0.0)['sites'], [])
+
+    def test_invalid_typed_filters_and_unchanged_work_limits(self):
+        for value in (True, 1, '1', math.inf, -math.inf, math.nan, 1e40, 2**-127, -1e-300):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                calls.inventory(sample(), float_argument=value)
+        for value in (None, 1, 'yes'):
+            with self.assertRaises(ValueError):
+                calls.inventory(sample(), typed_arguments=value, float_argument=1.0)
+        with patch.object(calls, 'MAX_WORDS', 1), self.assertRaisesRegex(ValueError, 'budget'):
+            calls.inventory(sample(), float_argument=1.0)
+
     def test_empty_program_and_no_arguments(self):
         empty = struct.pack('<4s5I', b'#scp', 24, 0, 24, 0, 0)
         self.assertEqual(calls.inventory(empty)['sites'], [])
@@ -194,6 +277,21 @@ class CommandTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.invoke()
         self.assertEqual(self.source.read_bytes(), sample())
+
+    def test_signed_zero_cli_and_text_underflow(self):
+        self.source.write_bytes(assembled([-0.0, 0, None]))
+        for text in ('nan', '-inf', '1e40', '1e-44', '-1e-999', 'not-a-float'):
+            with self.subTest(text=text), self.assertRaises(SystemExit):
+                self.invoke('--float=' + text)
+            self.assertFalse(self.output.parent.exists())
+        self.invoke('--float', '-0.0', '--integer', '0')
+        report = json.loads(self.output.read_bytes())
+        self.assertEqual(report['filters']['float_word'], 0xa0000000)
+        self.assertEqual(report['selected_sites'], 3)
+        self.assertEqual(math.copysign(1, report['sites'][0]['arguments'][0]['value']), -1)
+        self.output = self.root / 'positive.json'
+        self.invoke('--typed-arguments', '--float=0')
+        self.assertEqual(json.loads(self.output.read_bytes())['selected_sites'], 0)
 
     def test_invalid_or_changed_inputs_leave_no_report(self):
         with patch.object(calls.event_index, '_read', side_effect=[sample(), sample() + b'\0']), \

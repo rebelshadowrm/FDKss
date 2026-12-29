@@ -506,11 +506,20 @@ matched the independent readers on all eight profiles. In Kyoto,
 20 `chr_release` sites linked to event rows. Eleven others, including
 one in `EV_01_15_00_END`, had no matching event row.
 
-The [protected Kyoto route](milestones/M04-ownership.md#kyoto-between-the-training-floor-and-the-classroom)
-reached the classroom tutorial at `C0015` after `E0022`. Flag 12081
-remained clear. The earlier mirror observation still leaves the order
-of removal unresolved. Resume on a fresh copy and verify each tutorial
-prompt before choosing an action.
+[PR #79](https://github.com/rebelshadowrm/FDKss/pull/79) recorded RC23 at
+`e26ebe345b5eb94014c948e7577f5895ad84dba8`.
+
+The [typed argument search](milestones/M12-offline-assets.md#typed-call-arguments)
+distinguishes integers and stored floats in both copied call reports.
+Four `wait` sites in Kyoto's `EV_01_18_04` have a float argument of
+1.5. Only the one at 124429 follows the release candidate in file order.
+
+The latest [protected Kyoto run](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
+reached the planner in `C0015` at load 7. The review expired before
+any classroom input. Flag 12081 remained clear. The earlier mirror
+observation still leaves removal order unresolved. Resume on a fresh
+copy and review the planner and each explanation separately. Stop
+before choosing a card, redrawing or starting a class.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

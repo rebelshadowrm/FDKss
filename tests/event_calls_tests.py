@@ -120,6 +120,37 @@ class EventCallTests(unittest.TestCase):
         self.assertEqual(result['selected_sites'], 0)
         self.assertEqual(result['rows_without_calls'][0]['symbol']['index'], 0)
 
+    def test_typed_arguments_in_linked_and_unlinked_sites_across_profiles(self):
+        data = assembled([None, 1.5, -2, 'text'])
+        self.file.write_bytes(data)
+        expected = script_calls.inventory(data, float_argument=1.5, integer=-2)
+        for game in event_index.TABLES:
+            with self.subTest(game=game):
+                report = self.search(game=game, float_argument=1.5, integer=-2)
+                self.assertEqual(report['version'], 2)
+                self.assertEqual(report['filters']['float_word'], 0x8ff00000)
+                linked, = report['matches']
+                other, = report['other_callers']
+                self.assertEqual(linked['sites'] + other['sites'], expected['sites'])
+                self.assertEqual((report['linked_sites'], report['linked_rows']), (2, 1))
+                missing = self.search(game=game, float_argument=1.5, integer=1)
+                self.assertEqual(missing['selected_sites'], 0)
+                self.assertEqual(len(missing['rows_without_calls']), len(self.rows))
+                self.assertEqual(self.search(game=game, float_argument=-2.0)['linked_rows'], 0)
+        with patch.object(event_calls, 'MAX_WORDS', 11), self.assertRaisesRegex(ValueError, 'budget'):
+            self.search(float_argument=1.5)
+
+    def test_typed_empty_search_and_invalid_filters(self):
+        for options in (dict(float_argument=0.0), dict(typed_arguments=True)):
+            report = self.search(event_id=43, **options)
+            self.assertEqual(report['version'], 2)
+            self.assertEqual(report['filters']['float_word'], 0x80000000 if 'float_argument' in options else None)
+            self.assertEqual(report['total_sites'], 0)
+            self.assertEqual(report['rows_without_calls'][0]['status'], 'missing_script')
+        for options in (dict(float_argument=False), dict(float_argument=float('nan')), dict(typed_arguments=1)):
+            with self.assertRaises(ValueError):
+                self.search(event_id=43, **options)
+
     def test_invalid_filters_even_when_no_files_match(self):
         for options in (dict(callee=None), dict(callee=''), dict(callee='a\0b'), dict(callee='木' * 86),
                         dict(integer=True), dict(integer=1 << 29), dict(integer=-(1 << 29) - 1),
@@ -168,6 +199,20 @@ class EventCallTests(unittest.TestCase):
 
         with patch.object(event_index, 'inventory', side_effect=change), self.assertRaisesRegex(ValueError, 'selection'):
             self.search()
+
+    def test_typed_command_with_event_and_argument_filters(self):
+        data = table('kyoto', [self.rows])
+        source = self.root / 'copy.tbl'
+        source.write_bytes(data)
+        self.file.write_bytes(assembled([1.5, -2]))
+        for extra, options in ((['--typed-arguments'], dict(typed_arguments=True)),
+                               (['--float', '1.5'], dict(float_argument=1.5))):
+            out = self.root / (extra[0] + '.json')
+            args = ['event_calls.py', str(source), '--game', 'kyoto', '--scripts', str(self.scripts),
+                    '--event-id', '42', '--callee', 'Leave', '--integer', '-2', *extra, '--output', str(out)]
+            with pin('kyoto', data), patch.object(sys, 'argv', args), contextlib.redirect_stdout(io.StringIO()):
+                event_calls.main()
+            self.assertEqual(json.loads(out.read_bytes()), self.search(event_id=42, integer=-2, **options))
 
     def test_command_checks_changed_inputs_and_preserves_existing_output(self):
         data = table('kyoto', [self.rows])
