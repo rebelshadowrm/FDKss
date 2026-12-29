@@ -507,6 +507,18 @@
       "limits": "Read-only exact names. Repeated and unresolved rows remain visible. Script hashes identify the supplied copies. No runtime selection, execution, flag interpretation or editing."
     },
     {
+      "id": "P12.script-calls",
+      "operation": "Find candidate local calls in one copied compiled program by caller, callee and signed integer argument.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Copied scenario programs on the pinned builds. Two readers agreed on 2,386,530 candidates in 1,485 programs.",
+      "status": "partial",
+      "validation": ["synthetic-verified", "original-code-verified", "installed-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.22",
+      "evidence": ["../reference/offline-assets.md#find-local-calls-in-a-copied-program", "milestones/M12-offline-assets.md#local-call-candidates"],
+      "limits": "Immediate arguments only. Candidate bytes do not prove instruction boundaries, reachability, execution, object identity or removal order."
+    },
+    {
       "id": "P02.sky-inventory-export",
       "operation": "Export copied spare stock and selected inventory acquisition records as create-only JSON",
       "profiles": ["sky1", "sky2"],

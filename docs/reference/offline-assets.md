@@ -151,6 +151,51 @@ up to 8,192 functions and 8,192 input and output variables combined. Descriptor
 and array reads count against 2 MiB per program and 128 MiB per run, including
 repeated reads of the same span.
 
+### Find local calls in a copied program
+
+Use `script_calls.py` to look inside one copied `#scp` file. It works with
+scenario programs from all eight profiles and with output from the FDKss
+assembly compiler. Start with a declaration from the [event index](#find-event-functions-in-copied-scripts)
+or search the whole file if the call might be in a helper.
+
+From the install directory, look for calls to `chr_release` with integer
+argument `1` in the Kyoto event above. Choose a new output file each time.
+
+```powershell
+python tools/script_calls.py COPY/script/scena/01_18_04.dat --caller EV_01_18_04 --callee chr_release --integer 1 --output calls.json
+$report = Get-Content -Raw -Encoding UTF8 calls.json | ConvertFrom-Json
+$report.sites | Select-Object caller, callee, packet_offset, call_offset, return_offset, integer_arguments
+```
+
+On the pinned copy, the one matching sequence starts at byte 124387.
+The candidate call in function 6 names local function 94 at byte 124405.
+The stored return offset is 124408. Offsets are zero-based from the start
+of the file. Check the report's `sha256` before comparing offsets between
+copies. For example, a different Kyoto program, `01_15_00.dat`, has a
+candidate in `EV_01_15_00_END` with argument `201`. Searching only the
+entry function would miss it.
+
+All three filters are optional and must match together. Names are exact
+and case-sensitive, with 1 to 255 UTF-8 bytes. `--integer` matches any
+argument from -536870912 through 536870911. Each site preserves
+`argument_words` as unsigned 32-bit numbers in source order. The parallel
+`integer_arguments` list contains signed 30-bit integers or JSON `null`
+for other tags, including nil. A nil argument differs from integer zero.
+The report counts both `total_sites` and `selected_sites`. An empty
+selection is valid.
+
+The search looks for the enclosing function index, a return offset, the
+declared number of immediate pushes in reverse order and a local call
+with a valid function index. It skips register and computed arguments.
+The byte pattern can occur in data or unreachable code. It cannot identify
+which instructions ran or what an argument means at runtime.
+
+The [per-program limits](#find-event-functions-in-copied-scripts) above
+apply. Metadata arrays must precede code, entries must be distinct and
+symbol names cannot split a body. The tool stops on overlapping candidates
+or more than 1,048,576 matching prefixes, 262,144 argument words examined
+or 65,536 candidate sites. Filtering does not lower the work counted.
+
 ### Kyoto serialized item-effect slots
 
 ```powershell

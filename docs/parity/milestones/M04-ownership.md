@@ -1652,3 +1652,43 @@ of 12,022 paired observations found that address in the deferred list.
 The gap leaves the order unresolved. This is a separate selector from
 the target release. Continue from the second `E0020` load and use the
 [event index](M12-offline-assets.md#event-index) to distinguish candidates.
+
+## Kyoto after the second E0020 load
+
+December 29, 2026. A fresh private RC10 run on the separate desktop
+confirmed Return once and released all 44 field inputs. The controller
+retained 14,494 foreground samples in a 3,213,898-byte record within
+the same 4 MiB limit. The private verifier rejected 197 altered cases.
+The public report reader still excludes this private route.
+
+No further input advanced the dialogue. The independent readers agreed
+on 362 observations and excluded nine slow pairs. From the first paired
+`C0020` observation at sequence 2, the two `E0020` loads took about
+36 and 605 seconds to appear, with flags 12066 and 12067 respectively.
+At about 970 seconds the field changed to `C0301` at sequence 5 with
+12068 set. Five observations agreed there. After Lua reload, 12 more
+agreed on the field, sequence and all 34 sampled flags. Flags 12069 and
+12081 remained clear. Exit, hook restoration, profile and saves verified.
+
+Earlier in the same run, selector 43000 lost both its managed entry
+and its direct slot across a 35.2 ms gap. None of 15,874 paired reads
+caught its address in the deferred list. A short-lived entry could have
+fallen inside the gap. The removal order remains unknown.
+
+The [copied program search](M12-offline-assets.md#local-call-candidates)
+distinguishes these candidates in the pinned programs. The argument is
+a signed value decoded from the copied word. It cannot identify a live
+character by itself.
+
+| Event | Enclosing function | Local target | Call offset | Argument |
+|---|---|---|---:|---:|
+| 1270 | `EV_01_11_00_END` | `EVENT_END_PHASECHANGE` | 50029 | -1 |
+| 1276 | `EV_01_15_00_END` | `chr_release` | 36819 | 201 |
+| 1280 | `EV_01_18_01` | `chr_release` | 95390 | 1 |
+| 1283 | `EV_01_18_04` | `chr_release` | 124405 | 1 |
+| 1405 | `EV_01_SUB_42` | `chr_release` | 5403 | 1 |
+
+Events 1283 and 1405 even share `d0200`. Check the actual event and
+caller before comparing a release with deferred membership and the
+direct Scene slot. The next observation should follow the end of
+`C0301` and the first load after 12068.
