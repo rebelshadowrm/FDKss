@@ -1,6 +1,6 @@
 # FDKss parity state
 
-December 28, 2026. The [charter](GOAL.md) governs the eight-game program.
+December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 - Active work is [M04 native lifetime and general-object prerequisites](milestones/M04-ownership.md).
   Scoped [M03 typed inspection and watch evidence](milestones/M03-typed-inspection-and-watches.md)
@@ -472,6 +472,16 @@ both Sky builds matched independent copies before and after Lua reload.
 The other six builds refused the call. On Sky 1, one reader stopped at
 title and a second stopped after the same map loaded again. Live stock
 stayed stable. Changes to counts and marks have synthetic coverage.
+
+[PR #73](https://github.com/rebelshadowrm/FDKss/pull/73) recorded RC20 at
+`fb75120bc7f14531b08f491eaf5d8b3395a1f187`.
+
+After the [Kyoto Return prompt](milestones/M04-ownership.md#kyoto-after-the-return-prompt),
+two loads of `E0020` reached flags 12066 and 12067. The
+[offline event index](milestones/M12-offline-assets.md#event-index) for
+RC21 narrows the search to individual script declarations on all eight
+profiles. The next live observation must distinguish the second load
+and follow progress beyond 12067. The release order remains unresolved.
 
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 

@@ -32,3 +32,14 @@ the existing copied save and portal route to test slot disappearance and
 replacement across a reload. Then return to EV_01_18_04 and compare stock
 character release with the deferred list. These observations alone cannot
 support retained Kyoto references.
+
+## Trace event declarations before extending the Kyoto route
+
+December 29, 2026. A second load of the same field changed progress.
+The Kyoto event table also has 805 rows but only 781 different IDs.
+To narrow the next M04 observation, take the read-only
+[M12 event index](milestones/M12-offline-assets.md#event-index) first.
+Preserve every occurrence, join exact declarations and check the installed
+output against independent reads on all eight profiles. Then return to the
+copied-save route after flag 12067. A matching declaration cannot establish
+the order of character release, deferred removal and Scene changes.

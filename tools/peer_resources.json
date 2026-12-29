@@ -47,6 +47,7 @@
       "COPIED_TABLE/t_item.tbl"
     ],
     "working_directory": "Isolated comparison workspace with copied upstream schema metadata; output stays there",
+    "event_index": "Use Sora1 EventTableData and Ys_X EventTable for read-only joins to compiled function declarations. Keep the upstream files unchanged. FDKss supplies six partial layouts for exact pinned tables, including Daybreak I where the 104-byte FalcomSchema layout differs from the 112-byte records.",
     "daybreak_quartz_catalog": "Reuse the pinned Kuro1 ItemTableData layout for Daybreak I item IDs and text in the read-only Quartz join.",
     "horizon_shard_skill_catalog": "Reuse only the pinned Kai ShardSkillParam variant for the copied English Horizon Shard Skill table. All 116 named requirements were compared with a separate packed reader. FDKss independently validates the pinned Horizon Quartz item join with a bounded catalog layout. Slot eligibility and table editing remain unavailable.",
     "limits": "Upstream can mutate encrypted inputs and fall back to a different game's schema by record size; use validated unencrypted copies and confirm selected schema",

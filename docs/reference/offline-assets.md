@@ -100,6 +100,57 @@ provenance. Empty sections remain indexed; container refusals remain in `files`
 without invented section entries. This index helps select copied inputs for a
 consumer; shared names or widths do not establish shared field meanings.
 
+### Find event functions in copied scripts
+
+Use the event index to find the compiled declaration behind a table entry.
+Extract the base table and copy the `script/scena` directory from the same
+game. Keep the original filenames. A modified or localized table with a
+different SHA-256 is refused. Script copies may vary and the report records
+the SHA-256 of every program it reads.
+
+| `--game` | Table entry | Table archive | Script archive |
+|---|---|---|---|
+| `daybreak1`, `daybreak2`, `horizon` | `table/t_evtable.tbl` | `script.p3a` | `script.p3a` |
+| `ysx`, `ysxpn` | `table/t_event.tbl` | `script.p3a` | `script.p3a` |
+| `sky1`, `sky2` | `table/t_evtable.tbl` | `pac/steam/table.pac` | `pac/steam/script.pac` |
+| `kyoto` | `table/t_event.tbl` | `pac/steam/table.pac` | `pac/steam/script.pac` |
+
+From the install directory, search for a raw Kyoto value and then look up
+one of its two entries. Use new output paths on each run.
+
+```powershell
+python tools/event_index.py COPY/table/t_event.tbl --game kyoto --scripts COPY/script/scena --value 12081 --output events.json
+(Get-Content -Raw events.json | ConvertFrom-Json).rows | Select-Object id, scene, script, function, status
+python tools/event_index.py COPY/table/t_event.tbl --game kyoto --scripts COPY/script/scena --event-id 1283 --function EV_01_18_04 --output dungeon.json
+$row = (Get-Content -Raw dungeon.json | ConvertFrom-Json).rows[0]
+$row.symbol | Select-Object index, code_offset, input_count
+```
+
+On the pinned copies, `12081` occurs in `values_b` for event 1282 in
+`d0212` and `values_a` for event 1283 in `d0200`. The second query
+finds function 6 at byte offset 75114 in `01_18_04.dat`, with zero declared
+inputs. Indices and offsets start at zero. This links names to declarations.
+It cannot establish execution, order, or the meaning of the two arrays.
+
+All filters must match. `--event-id` and Kyoto's `--value` accept 0 through
+65535. `--function` accepts an exact name of 1 to 127 ASCII letters, digits
+or underscores. Without filters the report covers the entire event table.
+Keep `directory_index` and `index` together when referring to a row. Daybreak I
+has four sections with the same name and Kyoto has 14 rows with ID 9040.
+
+Omit `--scripts` for a table inventory (`unchecked`). With a directory, the
+tool opens only directly contained `.dat` files whose names match selected
+rows exactly, including case. Each result distinguishes a declaration
+(`matched`), an absent program (`missing_script`), an absent function
+(`missing_symbol`) or a blank target (`empty`). A malformed selected program
+stops the export. A query with no matches produces a valid empty row list.
+
+Limits are 2 MiB for the table, 4,096 directory entries, 16 MiB per script,
+128 MiB of scripts and 250,000 functions per run. Each program may declare
+up to 8,192 functions and 8,192 input and output variables combined. Descriptor
+and array reads count against 2 MiB per program and 128 MiB per run, including
+repeated reads of the same span.
+
 ### Kyoto serialized item-effect slots
 
 ```powershell

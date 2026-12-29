@@ -155,6 +155,7 @@ if(BUILD_TESTING)
         add_test(NAME fdk_table_inspection COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_inspect_tests.py")
         add_test(NAME fdk_daybreak_quartz_catalog COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/daybreak_quartz_catalog_tests.py")
         add_test(NAME fdk_table_effect_slots COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_effect_slots_tests.py")
+        add_test(NAME fdk_event_index COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/event_index_tests.py")
         add_test(NAME fdk_sky2_encounter_evidence COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/sky2_encounter_evidence_tests.py")
         add_test(NAME fdk_structured_gameplay_acceptance COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/structured_gameplay_acceptance_tests.py")
         add_test(NAME fdk_table_authoring COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/table_edit_tests.py")
@@ -603,6 +604,7 @@ install(FILES tools/discover_actor_cleanup_callers.py tools/caller-discovery-req
 install(FILES tools/discover_battle_roots.py tools/pe_unwind.py DESTINATION tools)
 install(FILES tools/export_battle.py DESTINATION tools)
 install(FILES tools/p3a_access.py tools/quartz_catalog.py tools/table_inspect.py tools/table_coverage.py tools/table_effect_slots.py tools/table_edit.py tools/compare_mdl.py tools/collision_inspect.py tools/pac.py tools/mdl.py tools/mdl_animation.py tools/asset_decode.py tools/archive_workflow.py tools/peer_model_workflow.py tools/shader_compare.py tools/sky2_encounter_assets.py tools/sky2_encounter_evidence.py tools/fdk_json.py tools/peer-tool-requirements.txt tools/external-model-requirements.txt tools/peer_resources.json DESTINATION tools COMPONENT OfflinePeerTools)
+install(FILES tools/event_index.py tools/script_sdk.py DESTINATION tools COMPONENT OfflinePeerTools)
 install(DIRECTORY tools/schemas tools/licenses DESTINATION tools COMPONENT OfflinePeerTools)
 install(FILES docs/reference/offline-assets.md docs/reference/asset-tools.md docs/reference/sky2-encounter-evidence.md DESTINATION docs/reference COMPONENT OfflinePeerTools)
 install(FILES tools/structured_gameplay_acceptance.py tools/combat_observation_log.py
@@ -635,6 +637,7 @@ install(FILES docs/parity/milestones/M01-installed-author-platform.md
     docs/parity/milestones/M02-copied-discovery.md
     docs/parity/milestones/M03-typed-inspection-and-watches.md
     docs/parity/milestones/M04-ownership.md
+    docs/parity/milestones/M12-offline-assets.md
     DESTINATION docs/parity/milestones)
 install(DIRECTORY skills DESTINATION .)
 install(DIRECTORY examples DESTINATION .)
