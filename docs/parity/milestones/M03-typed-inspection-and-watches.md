@@ -254,3 +254,28 @@ during a read, a failed load, callback errors and reload during a gap.
 They exercise the example's distinction between absence and
 interruption. The [report checks](../../reference/game-tests.md) reject
 interrupted samples and inconsistent counters.
+
+## RC25 package checks
+
+The [RC25 Windows package](../RELEASES.md#published-v080-rc25)
+ran on the eight [pinned builds](../../reference/installation.md#pinned-game-builds).
+Each protected field run used a fresh process and a copied save.
+On the six supported builds, the independent reader, Lua API and
+observer agreed on 36 samples across startup and both sides of reload.
+Both Sky builds refused the subscription in each Lua generation.
+
+Five additional processes started observation before field load.
+The observer established a fresh baseline at all 7 load completions.
+The 3 unchanged identifiers were `c0000` in both Daybreak games and
+`d6010` in Horizon. Each completion delivered `initial=true` and
+`previous=nil`, even when the name stayed the same.
+
+All 17 cancellations stopped delivery while updates continued. All 13
+processes exited normally. We verified that hooks and original storage
+were restored. No live read failed during these observations. Synthetic
+tests cover a refused read followed by a fresh copy. A stored name alone
+cannot establish field readiness or object lifetime.
+
+The installed tests covered 18 Scene reader cases, 51 orchestration
+cases, 42 report cases, 40 Actor export cases and 16 SDK cases.
+The installed Lua scenario and native example also passed.
