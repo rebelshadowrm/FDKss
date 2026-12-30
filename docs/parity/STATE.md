@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc25) is `v0.8.0-rc.25`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc26) is `v0.8.0-rc.26`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -539,15 +539,21 @@ after a read failure. No such failure occurred in the live runs.
 `b37e3a8c67372ef9e50bec02d3748a7923bec7b3`.
 
 In a later [Kyoto run](milestones/M04-ownership.md#kyoto-console-observations),
-all 1,348 timed reads completed. The earlier diagnostics could not
-distinguish a timeout from a failed Windows wait. The
-[console client](../reference/tools.md#console-transfer-timeouts) now reports
-the transfer and outcome. Verify the installed client and core lifecycle
-on all eight pinned builds for RC26.
+all 1,348 timed reads completed. The cause of the two earlier
+interruptions remains unknown.
 
-Check the two observed Close patterns offline before the next copied run.
-Review each explanation separately. Stop before choosing a card,
-redrawing or starting a class.
+[PR #84](https://github.com/rebelshadowrm/FDKss/pull/84) shipped
+[console wait diagnostics](../reference/tools.md#console-transfer-timeouts)
+in [RC26](RELEASES.md#published-v080-rc26) at
+`050c8d7e2b4c0c53505ca5eaab743c159ed3482c`.
+The [downloaded package](milestones/M04-ownership.md#rc26-package-checks)
+passed protected lifecycle tests on all eight builds. Separate client
+tests verified reply timeouts without replaying the command.
+
+The two observed Close patterns passed offline checks. Use a fresh
+copy for the next run and confirm each explanation before input.
+Stop before choosing a card, redrawing or starting a class.
+
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.
 
 Machine state and prior consumer checkpoints remain in ignored records.
