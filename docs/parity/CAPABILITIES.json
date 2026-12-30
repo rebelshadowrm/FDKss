@@ -65,6 +65,17 @@
       "limits": "The published installed SDK passed standalone authoring and replacement refusal alongside all eight basic runtime reloads. Wider dependency, persistence, and authoring scenarios remain open."
     },
     {
+      "id": "P01.mod-data.directory-capacity",
+      "operation": "Preserve readable mod settings when the Data directory reaches its entry limit",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Shared Lua Data store and revisioned settings in the Windows host and game runtimes",
+      "status": "partial",
+      "validation": ["implemented"],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#keep-mod-data-readable-at-capacity", "milestones/M01-installed-author-platform.md#data-directory-capacity", "../reference/lua-api.md#revisioned-mod-settings"],
+      "limits": "RC27 can publish a revision beyond the listing limit when filtered entries consume space. A capacity guard, writer contention and interrupted publication need verification."
+    },
+    {
       "id": "P02.copied-scene-actor-discovery",
       "operation": "Find, filter and inspect copied Scene and Actor data",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
@@ -430,11 +441,11 @@
       "profiles": ["sky1", "sky2"],
       "states": "Guarded Scene Actor enumeration and selection in one update",
       "status": "partial",
-      "validation": ["synthetic-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.27",
-      "evidence": ["DECISIONS.md#guard-cached-sky-actor-pages", "milestones/M04-ownership.md#sky-actor-page-issuance", "../reference/engine-api.md#current-roots-and-scene-actors"],
-      "limits": "Both adapters refused interrupted selections in controlled fixtures. An unrelated notification can interrupt enumeration until the next update. The check ends at selection. Protected field and candidate checks are pending. Unobserved removal or reuse remains open."
+      "validation": ["synthetic-verified", "live-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.27",
+      "evidence": ["DECISIONS.md#guard-cached-sky-actor-pages", "milestones/M04-ownership.md#sky-actor-page-issuance", "milestones/M04-ownership.md#rc27-package-checks", "../reference/engine-api.md#current-roots-and-scene-actors", "RELEASES.md#published-v080-rc27"],
+      "limits": "Both adapters refused interrupted selections in controlled fixtures. Independent reads agreed on both protected fields across reload. Unrelated changes can interrupt enumeration until the next update. The check ends at selection. Natural reuse and unobserved removal remain open."
     },
     {
       "id": "P03.sky1-guarded-selected-actor-reference",

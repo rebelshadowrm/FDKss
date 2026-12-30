@@ -4,37 +4,31 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Reject cached Sky Actor pages after an observed lifetime change and verify fresh selection on the next owner update.
+Keep mod settings readable when a write reaches the Data directory limit.
 
-[P03.sky.cached-page.issuance](DECISIONS.md#guard-cached-sky-actor-pages)
-is the active [M04 operation](milestones/M04-ownership.md#sky-actor-page-issuance).
-Both adapters reproduced the defect offline. RC27 checks the collection
-through selection and refuses an interrupted page before returning its
-cursor. A stale result or partial selection blocks publication. Verify current
-selections on both protected fields across reload and run all eight core
-profiles on the exact candidate.
+[The P01 decision](DECISIONS.md#keep-mod-data-readable-at-capacity)
+selects `P01.mod-data.directory-capacity` across all eight profiles.
+In the [installed reproduction](milestones/M01-installed-author-platform.md#data-directory-capacity)
+an interrupted staging folder used the last entry. The next settings
+commit reported success, then listing and configuration reads failed.
+Check the actual limit with another writer, interruptions and a restart.
+Keep existing revisions readable. Test the installed repair in the host
+and on all eight protected fields, starting with a non-Sky game.
 
 ## Current scope
 
-- The release worktree branch `parity/sky-actor-page-issuance` starts
-  at `03eb7b877172e0fdbc2625be288b0fab68f4b414` ([PR #86](https://github.com/rebelshadowrm/FDKss/pull/86)).
-  Preserve the separate development checkout and unpublished work.
-- [RC26](RELEASES.md#published-v080-rc26) shipped
-  [console wait diagnostics](../reference/tools.md#console-transfer-timeouts)
-  from `050c8d7e2b4c0c53505ca5eaab743c159ed3482c` ([PR #84](https://github.com/rebelshadowrm/FDKss/pull/84)).
-  The [downloaded package](milestones/M04-ownership.md#rc26-package-checks)
-  passed protected lifecycle tests on all eight [pinned builds](../reference/installation.md#pinned-game-builds).
-  The cause of two earlier read interruptions remains unknown.
+- [RC27](RELEASES.md#published-v080-rc27) shipped the
+  [Sky page guard](milestones/M04-ownership.md#rc27-package-checks).
+  Ten launches on the [eight pinned builds](../reference/installation.md#pinned-game-builds)
+  passed. Unobserved retirement and natural reuse remain open.
 - [P03.kyoto.stock-character-release.order](DECISIONS.md#defer-the-kyoto-classroom-route)
   remains deferred. The [route review](milestones/M04-ownership.md#kyoto-route-reassessment)
   found no proof of stock dispatch or ordered removal in 23 trials.
-  Two Close patterns passed offline. Neither reopens the route.
   Ordinary Kyoto coverage continues.
-- The [RC27 scope](CAPABILITIES.json) awaits integrated package checks.
-  Before dispatch
-  check the current parent decision and reconcile private recovery and
-  storage records under [§§5–6 and 9.5](GOAL.md#52-resume-protocol).
-  Keep the active worktree, required test trees and release inputs.
+- Preserve the separate development checkout, unpublished work and
+  release evidence. Reconcile the current [decision](DECISIONS.md),
+  pending work and retention before dispatch under
+  [§§5–6 and 9.5](GOAL.md#52-resume-protocol).
 
 ## Acceptance and history
 

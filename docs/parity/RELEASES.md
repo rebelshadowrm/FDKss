@@ -711,3 +711,34 @@ and the Lua and native authoring tests.
 Its SHA-256 is `4e91c23347a0164618e5ee43e02c302b09c820e1692a9a3cbc23703af03feb52`.
 The `package.json` SHA-256 is `b68e0b4dfb3e61c878a8a5749aab9f570b318fb83d654996e45768a2c39201b6`.
 Both public downloads matched the approved files byte for byte.
+
+## Published v0.8.0-rc.27
+
+[RC27](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.27)
+shipped on December 30, 2026 from
+[`21be5209`](https://github.com/rebelshadowrm/FDKss/commit/21be5209d1d43ba1b6b776b2d5845a6f53c1ce1b)
+after [PR #87](https://github.com/rebelshadowrm/FDKss/pull/87).
+GitHub assigned release ID `503572934`.
+
+The [Sky selection guard](milestones/M04-ownership.md#sky-actor-page-issuance)
+rejects an interrupted page if the lifetime registry changes before
+selection finishes. The next owner update can collect a fresh page.
+Handle temporary unavailability and expiry separately. The other six
+profiles retain their existing core support.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52699662852)
+passed on the tagged source. Both local Release runs passed 214 CTest
+groups, including a run with 144 original-code fixtures. A separate run
+with copied English and Japanese tables passed all 14 catalog cases.
+The downloaded package passed Lua and native authoring, 221 installed
+checks, six local console cases and the
+[protected eight-game checks](milestones/M04-ownership.md#rc27-package-checks).
+
+`FDKss-windows-x64-21be5209d1d43ba1.zip` contains 970 files in 3,368,797 bytes.
+Its SHA-256 is `3360a9b5f2b9e3c83e5d3ab0263cca8b418f95e28707a6b5a2a730289705e1f7`.
+The `package.json` SHA-256 is `9b9de65febb18365587981c60e593bc4b58c8783cc1db60f66b656ccf38d33fd`.
+Both draft and public downloads matched the tested bytes.
+
+A later [settings capacity check](milestones/M01-installed-author-platform.md#data-directory-capacity)
+found a separate limit in this host. Preserve room for new revisions
+and check all directory entries, including folders, before committing.

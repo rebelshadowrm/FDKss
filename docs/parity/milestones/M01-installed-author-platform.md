@@ -72,3 +72,23 @@ hashes verified before tagging and again after publication.
 
 Keep the broader P01 dependency, persistence, coexistence and installer
 establishment gates open. Portable copied discovery proceeds independently.
+
+## Data directory capacity
+
+December 30, 2026. In a disposable mod on the installed
+[RC27 host](../RELEASES.md#published-v080-rc27), the initial
+[settings revision](../../reference/lua-api.md#revisioned-mod-settings)
+and 4,094 other files occupied 4,095 entries. A commit created revision
+two. The next read returned it. Adding one interrupted staging directory
+to the initial fixture changed the outcome. The same commit still
+reported success but left 4,097 entries. Listing failed at the 4,096
+entry limit, so even an unrelated key could no longer find its revision.
+Both files remained intact.
+
+Count every entry that the reader must examine. Preserve the visible
+name filter, the 64 KiB file limit, create-only semantics and existing
+revision format. A competing or interrupted writer must leave the last
+successful revision recoverable. Check refusal at capacity, recovery
+after freeing space, stale writers, reload and restart. Verify installed
+Lua and native coexistence and cleanup on all eight pinned builds.
+Save identity and exactly-once reward application need separate evidence.
