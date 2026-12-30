@@ -12,7 +12,7 @@ December 29, 2026. The [charter](GOAL.md) governs the eight-game program.
   Windows candidate workflow at `d91df79ab6875568c1de9a123378815934139f78`.
 - The development checkout starts at `93bedfd10c596aa52029ca5a6fb586321728ec1a`
   and has extensive unpublished work. The release lane uses a separate worktree.
-- The [latest verified public release](RELEASES.md#published-v080-rc24) is `v0.8.0-rc.24`. All eight
+- The [latest verified public release](RELEASES.md#published-v080-rc25) is `v0.8.0-rc.25`. All eight
   installed executables matched the [published pins](../reference/installation.md#pinned-game-builds)
   in a read-only inventory. No game was running at the time of inspection.
 - The [capability records](CAPABILITIES.json) index current claims and distinguish
@@ -526,12 +526,14 @@ stopped before sending input there. Two read-only console timeouts
 left the lifecycle checks incomplete. Both runs closed normally and
 restored original data. The order of removal remains unresolved.
 
-The [stored Scene observer](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery)
-can now resume after a refused read. Thirteen protected runs of the
-installed development build verified all eight profiles, including
-the two Sky refusals. Seven observed completions restarted comparisons.
-Recovery from a failed copy has synthetic coverage. The change is
-planned for `v0.8.0-rc.25`.
+[PR #82](https://github.com/rebelshadowrm/FDKss/pull/82) added
+[recovery for the stored Scene observer](milestones/M03-typed-inspection-and-watches.md#rc25-package-checks)
+in [RC25](RELEASES.md#published-v080-rc25) at
+`635c7b30fd9575fbfa1e4bdef7fb2c4f818f0f2c`.
+The package passed protected field and reload checks on all eight builds.
+Six support the interruption callback. Both Sky builds refused the
+subscription and kept map ID access. Synthetic tests verified recovery
+after a read failure. No such failure occurred in the live runs.
 
 Diagnose the console timeouts before resuming on a fresh copy.
 Review each explanation separately. Stop before choosing a card,

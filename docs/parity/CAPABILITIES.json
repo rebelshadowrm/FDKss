@@ -251,9 +251,9 @@
       "states": "Protected field and Lua reload on all six builds. Five early subscriptions observed seven load completions, three with an unchanged name.",
       "status": "partial",
       "validation": ["synthetic-verified", "live-verified", "installed-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.25",
-      "evidence": ["../reference/current-scene.md#resume-after-a-refused-read", "milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.25",
+      "evidence": ["../reference/current-scene.md#resume-after-a-refused-read", "milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery", "milestones/M03-typed-inspection-and-watches.md#rc25-package-checks"],
       "limits": "Recovery from a refused read and a change of sequence during a copy have synthetic coverage. The stored identifier cannot establish readiness or object lifetime. Both Sky builds refused the subscription."
     },
     {

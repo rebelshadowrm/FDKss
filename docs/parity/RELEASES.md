@@ -651,3 +651,33 @@ apply to that earlier release.
 Its SHA-256 is `2df278a6b46d7df368c0e15eda440bc28e14c1672e19d4ae1b5db975fca66ba7`.
 The `package.json` SHA-256 is `6ff3b1dcdbe518be51ef0472aa90d46319dc08fd4bca6e1d0676f642613b4de2`.
 Both public downloads matched the approved files byte for byte.
+
+## Published v0.8.0-rc.25
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.25)
+uses commit `635c7b30fd9575fbfa1e4bdef7fb2c4f818f0f2c` from
+[PR #82](https://github.com/rebelshadowrm/FDKss/pull/82).
+GitHub assigned release ID `503182354`.
+
+Lua mods can add an [interruption callback](../reference/current-scene.md#resume-after-a-refused-read)
+to the stored Scene observer. On six builds, the first verified copy
+after an observed load or gap starts a new comparison. The two-argument
+form still stops on a failed read. Both Sky builds refuse the subscription
+and continue to provide the map ID through `fdk.scene_identity()`.
+
+The [package checks](milestones/M03-typed-inspection-and-watches.md#rc25-package-checks)
+covered 13 protected processes across all eight builds. Independent
+reads agreed on 36 samples. All 17 cancellations stopped delivery while
+updates continued. The live runs encountered no read errors. Synthetic
+tests verified recovery after a refused read.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52632926753)
+passed 213 public CTest groups. The merged source passed 213 groups
+in each local run, including one run with 144 private fixtures.
+The downloaded build passed 167 installed checks and the Lua and
+native authoring tests.
+
+`FDKss-windows-x64-635c7b30fd9575fb.zip` contains 970 files in 3,364,612 bytes.
+Its SHA-256 is `feaf8a56227238e42bb2895ac3d9619e22e17bd8be089e262346aa9decdc90e4`.
+The `package.json` SHA-256 is `f980942c520f68619f6b668425a8197c1067ca93b7eedb4ce272d54bc83b718e`.
+Both public downloads matched the approved assets byte for byte.
