@@ -4,6 +4,14 @@ Native Windows x64 mods use `Mods/<Name>/Native/main.dll` and the same `enabled.
 marker as Lua mods. Lua is optional; in a hybrid mod, native startup registers
 bindings before `Scripts/main.lua` executes.
 
+Native and hybrid mods can [require providers](lua-api.md#require-another-mod)
+by exact folder name. The loader checks `fdkss.requires` before loading
+`Native/main.dll`. It starts providers first, updates them before their
+clients and runs each client's native stop before retiring its providers
+on shutdown. A provider can still be replaced while a client runs. Check
+the instance on every snapshot read. The native snapshot reader becomes
+available after startup and expires before the plugin's stop callback.
+
 Implement [plugin.h](../../include/fdkss/plugin.h), export `FDKssPluginQuery`, and
 return a version-1 exports table. Start and stop are required; update/event/filter
 are optional. [NativeClock](../../examples/NativeClock/main.cpp) is a complete

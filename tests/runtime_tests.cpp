@@ -61,6 +61,314 @@ struct Fixture {
         return static_cast<size_t>(std::count(logs.begin(), logs.end(), message));
     }
 };
+#if defined(_WIN32)
+struct ByteLock {
+    HANDLE file;
+    OVERLAPPED region{};
+    explicit ByteLock(const fs::path &path, DWORD offset = 0)
+        : file(CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE,
+              FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr)) {
+        require(file != INVALID_HANDLE_VALUE, "open lock fixture");
+        region.Offset = offset;
+        if (!LockFileEx(file, LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &region)) {
+            CloseHandle(file);
+            throw std::runtime_error("lock fixture byte");
+        }
+    }
+    ByteLock(const ByteLock &) = delete;
+    ByteLock &operator=(const ByteLock &) = delete;
+    ~ByteLock() {
+        UnlockFileEx(file, 0, 1, 0, &region);
+        CloseHandle(file);
+    }
+};
+#endif
+void test_locked_requirements() {
+#if defined(_WIN32)
+    Fixture f;
+    f.script("Good", "print('ok')");
+    f.script("Locked", "print('unwanted startup')");
+    const auto declaration = f.root / "Locked" / "fdkss.requires";
+    std::ofstream(declaration) << "Unavailable";
+    f.create();
+    {
+        ByteLock lock(declaration);
+        require(fdkss_start(f.runtime) == FDKSS_OK && f.matches("Good:ok") == 1 &&
+                !f.matches("Locked:unwanted startup") && fdkss_reload(f.runtime, "Locked") == FDKSS_ERROR &&
+                !f.matches("Locked:unwanted startup") &&
+                std::string(fdkss_last_error(f.runtime)).find("fdkss.requires") != std::string::npos,
+                "locked declaration treated as empty");
+    }
+    require(fdkss_reload(f.runtime, "Locked") == FDKSS_ERROR &&
+            std::string(fdkss_last_error(f.runtime)).find("Unavailable") != std::string::npos,
+            "missing requirement hidden after unlocking");
+#endif
+}
+
+void test_locked_provider_script() {
+#if defined(_WIN32)
+    Fixture f;
+    f.script("Empty", "");
+    f.script("Client", R"lua(
+        print('entered')
+        local _, _, id = fdk.read_mod_snapshot('Zulu', 'ready', 1)
+        function same()
+            local value, rev, current = fdk.read_mod_snapshot('Zulu', 'ready', 1)
+            return value == 'live' and rev == 1 and current == id
+        end
+        assert(same())
+    )lua");
+    std::ofstream(f.root / "Client" / "fdkss.requires") << "Zulu";
+    const auto script = f.root / "Zulu" / "Scripts" / "main.lua";
+    const auto body = std::string(65536, ' ') +
+        "fdk.publish_mod_snapshot('ready',1,'live'); fdk.on('stop',function() print('retired') end)";
+    f.script("Zulu", body.c_str());
+    f.create();
+    {
+        ByteLock lock(script);
+        require(fdkss_start(f.runtime) == FDKSS_OK && f.matches("Empty:loaded") == 1 &&
+                !f.matches("Zulu:loaded") && !f.matches("Client:entered") &&
+                f.matches("Client:required mod Zulu failed to load") == 1,
+                "unreadable script committed as empty during startup");
+    }
+    require(fdkss_reload(f.runtime, "Zulu") == FDKSS_OK && fdkss_reload(f.runtime, "Client") == FDKSS_OK,
+            "provider recovery after unlocking");
+    const auto run = [&](const char *name, const char *query) {
+        char result[96]{};
+        require(fdkss_execute(f.runtime, name, query, result, sizeof(result)) == FDKSS_OK, "query locked mod");
+        return std::string(result);
+    };
+    for (DWORD offset : {0u, 65536u}) {
+        ByteLock lock(script, offset);
+        require(fdkss_reload(f.runtime, "Zulu") == FDKSS_ERROR &&
+                std::string(fdkss_last_error(f.runtime)).find("Scripts/main.lua") != std::string::npos &&
+                run("Client", "return same()") == "true", "explicit reload accepted an incomplete script");
+        for (auto name : {"Client", "Zulu"})
+            require(run(name, "return fdk.request_self_reload()") == "true", "queue locked provider");
+        require(fdkss_tick(f.runtime, .01) == FDKSS_OK && run("Client", "return same()") == "true" &&
+                run("Client", "return fdk.reload_status()") == "failed" &&
+                run("Zulu", "return fdk.reload_status()") == "failed" &&
+                f.matches("Client:entered") == 1 && !f.matches("Zulu:retired"),
+                "queued reload replaced a locked provider or its client");
+    }
+    require(fdkss_tick(f.runtime, .01) == FDKSS_OK && run("Client", "return same()") == "true" &&
+            fdkss_reload(f.runtime, "Zulu") == FDKSS_OK && run("Client", "return same()") == "false" &&
+            f.matches("Zulu:retired") == 1, "unlocked script retried or failed to replace");
+#endif
+}
+
+void test_startup_rename() {
+    Fixture f;
+    f.script("First", "assert(fdk.call('test.rename') == 'renamed')");
+    f.script("Zulu", "print('provider')");
+    f.script("Consumer", "print('unwanted client')");
+    std::ofstream(f.root / "Consumer" / "fdkss.requires") << "Zulu\n";
+    const bool distinct = !fs::exists(f.root / "zulu");
+#if defined(_WIN32)
+    // Windows directory symlinks can require administrative privileges.
+    if (distinct) return;
+#endif
+    if (distinct) f.script("zulu", "print('sibling')");
+    auto change = +[](void *user, const char *, char *out, size_t size) -> int {
+        const auto &path = static_cast<Fixture *>(user)->root;
+        const bool sibling = fs::exists(path / "zulu") && !fs::equivalent(path / "Zulu", path / "zulu");
+        fs::rename(path / "Zulu", path / "Temporary");
+        if (sibling) fs::create_directory_symlink(path / "zulu", path / "Zulu");
+        else fs::rename(path / "Temporary", path / "zulu");
+        std::snprintf(out, size, "renamed");
+        return 0;
+    };
+    f.create();
+    require(fdkss_register_native(f.runtime, "test.rename", change, &f) == FDKSS_OK &&
+            fdkss_start(f.runtime) == FDKSS_OK && f.matches("First:loaded") == 1 &&
+            f.matches("Zulu:provider") == 0 && f.matches("Zulu:sibling") == 0 &&
+            f.matches("Consumer:unwanted client") == 0 && f.matches("zulu:sibling") == (distinct ? 1u : 0u),
+            "provider entered under a stale folder spelling after discovery");
+}
+
+void test_required_mod_order() {
+    Fixture f;
+    constexpr auto service = R"lua(
+        fdk.on('start', function() fdk.publish_mod_snapshot('ready', 1, 'live'); print('started') end)
+        fdk.on('update', function() print('updated') end)
+        fdk.on('stop', function() print('stopped') end)
+    )lua";
+    f.script("Zulu", service);
+    f.script("Middle", service);
+    f.script("Client", R"lua(
+        assert(fdk.read_mod_snapshot('Zulu', 'ready', 1) == 'live')
+        fdk.on('start', function() fdk.publish_mod_snapshot('ready', 1, 'client'); print('started') end)
+        fdk.on('update', function() print('updated') end)
+        fdk.on('stop', function()
+            assert(fdk.read_mod_snapshot('Zulu', 'ready', 1) == 'live')
+            print('stopped')
+        end)
+    )lua");
+    f.script("Alpha", R"lua(
+        assert(fdk.read_mod_snapshot('Client', 'ready', 1) == 'client')
+        print('started')
+        fdk.on('update', function() print('updated') end)
+        fdk.on('stop', function()
+            assert(fdk.read_mod_snapshot('Client', 'ready', 1) == 'client')
+            print('stopped')
+        end)
+    )lua");
+    std::ofstream(f.root / "Alpha" / "fdkss.requires", std::ios::binary)
+        << "\xef\xbb\xbf" " # header\r\n  Client\t\r\n\nZulu";
+    std::ofstream(f.root / "Client" / "fdkss.requires") << "Zulu\n";
+    std::ofstream(f.root / "Middle" / "fdkss.requires") << "";
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK && fdkss_tick(f.runtime, .01) == FDKSS_OK,
+            "provider startup or update failed");
+    require(fdkss_unload(f.runtime, "Zulu") == FDKSS_ERROR &&
+            std::string(fdkss_last_error(f.runtime)).find("required by Client") != std::string::npos,
+            "removed a provider while in use");
+    require(fdkss_destroy(f.runtime) == FDKSS_OK, "provider shutdown");
+    f.runtime = nullptr;
+    std::erase_if(f.logs, [](const auto &line) { return line.ends_with(":loaded"); });
+    require(f.logs == std::vector<std::string>{
+        "Middle:started", "Zulu:started", "Client:started", "Alpha:started",
+        "Middle:updated", "Zulu:updated", "Client:updated", "Alpha:updated",
+        "Alpha:stopped", "Client:stopped", "Zulu:stopped", "Middle:stopped"},
+        "dependency lifecycle order or snapshot visibility");
+}
+
+void test_required_mod_failures() {
+    Fixture f;
+    const auto blocked = [&](const char *name, const std::string &rule) {
+        f.script(name, "print('unwanted startup')");
+        std::ofstream(f.root / name / "fdkss.requires", std::ios::binary) << rule;
+    };
+    f.script("Good", "print('ok')");
+    f.script("Disabled", "print('unwanted startup')", false);
+    f.script("Broken", "error('provider startup failed')");
+    blocked("Depends", "Broken");
+    blocked("Downstream", "Depends");
+    blocked("Case", "good");
+    blocked("Absent", "Missing");
+    blocked("DisabledClient", "Disabled");
+    blocked("Self", "Self");
+    blocked("Left", "Right");
+    blocked("Right", "Left");
+    blocked("Indirect", "Right");
+    blocked("Other", "Left\nAbsent");
+    blocked("Duplicate", "Good\n\tGood");
+    blocked("Traversal", "../Good");
+    blocked("Invalid", "Good\rGood");
+    blocked("Control", std::string("Good\0", 5));
+    blocked("Long", std::string(16385, ' '));
+    std::string many;
+    for (int i = 0; i != 129; ++i) many += "P" + std::to_string(i) + "\n";
+    blocked("Many", many);
+    f.script("Directory", "print('unwanted startup')");
+    fs::create_directory(f.root / "Directory" / "fdkss.requires");
+    f.create();
+    size_t count = 0;
+    require(fdkss_start(f.runtime) == FDKSS_OK && fdkss_mod_count(f.runtime, &count) == FDKSS_OK &&
+            count == 1 && f.matches("Good:ok") == 1 &&
+            std::none_of(f.logs.begin(), f.logs.end(), [](const auto &s) { return s.ends_with(":unwanted startup"); }),
+            "ran blocked code or stopped an unrelated mod");
+    const auto diagnostic = [&](const std::string &prefix) {
+        return std::any_of(f.logs.begin(), f.logs.end(), [&](const auto &s) { return s.starts_with(prefix); });
+    };
+    require(diagnostic("Depends:required mod Broken failed") && diagnostic("Downstream:required mod Depends failed") &&
+            diagnostic("Case:missing or disabled required mod good") && diagnostic("Absent:missing or disabled required mod Missing") &&
+            diagnostic("DisabledClient:missing or disabled required mod Disabled") &&
+            diagnostic("Self:dependency cycle") && diagnostic("Left:dependency cycle") &&
+            diagnostic("Right:dependency cycle") && diagnostic("Indirect:dependency cycle") &&
+            diagnostic("Other:required mod Absent") && diagnostic("Directory:fdkss.requires must be") &&
+            diagnostic("Duplicate:fdkss.requires line 2: duplicate provider") &&
+            diagnostic("Long:fdkss.requires exceeds") && diagnostic("Many:fdkss.requires line 129:") &&
+            diagnostic("Control:fdkss.requires line 1:") && diagnostic("Invalid:fdkss.requires line 1:") &&
+            diagnostic("Traversal:fdkss.requires line 1:"), "missing requirement diagnosis");
+}
+
+void test_required_mod_replacement() {
+    Fixture f;
+    constexpr auto client = R"lua(
+        local data, revision, provider = fdk.read_mod_snapshot('Zulu', 'ready', 1)
+        assert(data and revision == 1 and provider)
+        at_start = provider
+        print('read '..data)
+        fdk.on('stop', function() print('client stop') end)
+    )lua";
+    const auto service = [&](const char *value) {
+        const auto source = std::string("fdk.publish_mod_snapshot('ready', 1, '") + value + "'); print('published')";
+        f.script("Zulu", source.c_str());
+    };
+    const auto needs = [&](const char *name, const char *provider) {
+        std::ofstream(f.root / name / "fdkss.requires") << provider;
+    };
+    const auto run = [&](const char *name, const char *script) {
+        char text[256]{};
+        require(fdkss_execute(f.runtime, name, script, text, sizeof(text)) == FDKSS_OK, "query running mod");
+        return std::string(text);
+    };
+    const auto queue = [&](const char *name) {
+        require(run(name, "return fdk.request_self_reload()") == "true", "queue replacement");
+    };
+    const auto tick = [&] { require(fdkss_tick(f.runtime, .01) == FDKSS_OK, "reload tick"); };
+    const auto current = "local _,_,id=fdk.read_mod_snapshot('Zulu','ready',1); return id==at_start";
+    f.script("Alpha", client);
+    needs("Alpha", "Zulu");
+    service("first");
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK && f.matches("Alpha:read first") == 1, "client before provider");
+    for (bool reverse : {false, true}) {
+        queue(reverse ? "Zulu" : "Alpha");
+        queue(reverse ? "Alpha" : "Zulu");
+        service(reverse ? "third" : "second");
+        tick();
+        require(run("Alpha", current) == "true", "simultaneous reload read a stale provider");
+    }
+    require(f.matches("Alpha:client stop") == 2 && f.matches("Alpha:read second") == 1 &&
+            f.matches("Alpha:read third") == 1, "client replaced more than once");
+    queue("Alpha");
+    queue("Zulu");
+    f.script("Zulu", "print('reject'); error('retain provider')");
+    tick();
+    tick();
+    require(run("Alpha", current) == "true" && run("Alpha", "return fdk.reload_status()") == "failed" &&
+            f.matches("Alpha:client stop") == 2 && f.matches("Zulu:reject") == 1,
+            "a failed provider attempt started a new client or retried");
+    service("fourth");
+    needs("Zulu", "Alpha");
+    require(fdkss_reload(f.runtime, "Zulu") == FDKSS_ERROR &&
+            std::string(fdkss_last_error(f.runtime)).find("cycle") != std::string::npos &&
+            f.matches("Zulu:published") == 3, "cyclic replacement entered startup");
+    needs("Zulu", "");
+    needs("Alpha", "Missing");
+    queue("Alpha");
+    require(fdkss_reload(f.runtime, "Alpha") == FDKSS_ERROR && fdkss_unload(f.runtime, "Zulu") == FDKSS_ERROR,
+            "failed replacement changed the committed requirements");
+    require(fdkss_reload(f.runtime, "Zulu") == FDKSS_OK && run("Alpha", current) == "false",
+            "provider-only reload restarted its client or read unrelated edits");
+    needs("Alpha", "Zulu");
+    tick();
+    require(f.matches("Alpha:client stop") == 2 && f.matches("Zulu:published") == 4,
+            "failed explicit reload replayed a pending request");
+    needs("Alpha", "");
+    require(fdkss_reload(f.runtime, "Alpha") == FDKSS_OK && f.matches("Alpha:read fourth") == 1 &&
+            fdkss_unload(f.runtime, "Zulu") == FDKSS_OK, "dropping a requirement did not release the provider");
+    f.script("Zulu", "print('reintroduced')");
+    needs("Zulu", "Alpha");
+    require(fdkss_reload(f.runtime, "Zulu") == FDKSS_OK && fdkss_unload(f.runtime, "Alpha") == FDKSS_ERROR,
+            "new mod lost its declaration");
+    // Both slots change direction. Reordering during iteration must not lose
+    // a request or start a candidate twice.
+    needs("Zulu", "");
+    needs("Alpha", "Zulu");
+    f.script("Alpha", "print('reversed')");
+    queue("Zulu");
+    queue("Alpha");
+    tick();
+    char first[32]{};
+    require(f.matches("Zulu:reintroduced") == 2 && f.matches("Alpha:reversed") == 1 &&
+            fdkss_mod_name(f.runtime, 0, first, sizeof(first)) == FDKSS_OK && std::string(first) == "Zulu" &&
+            fdkss_unload(f.runtime, "Zulu") == FDKSS_ERROR, "lost the reversed provider relationship");
+}
+
+
 void test_startup_names() {
     for (const auto &invalid : {fs::path(u8"Z_\u6D4B\u8BD5"), fs::path(u8"A_\u6D4B\u8BD5"), fs::path("Z Bad")}) {
         Fixture f;
@@ -7756,6 +8064,12 @@ void test_native_caller_identity() {
 int main() {
     try {
         test_startup_names();
+        test_locked_requirements();
+        test_locked_provider_script();
+        test_startup_rename();
+        test_required_mod_order();
+        test_required_mod_failures();
+        test_required_mod_replacement();
         test_exact_mod_name();
         test_case_link();
         test_self_reload();

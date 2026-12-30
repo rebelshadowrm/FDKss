@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -102,6 +103,75 @@ def check_failed_reload(host, mods, output):
             lines.count("[NativeClock] NativeClock started") != 3 or
             lines.count("[NativeClock] NativeClock stopped") != 3):
         raise RuntimeError(f"Failed replacement did not preserve both installed mods: {run.stderr.strip()}")
+
+
+def check_requirements(host, mods, output):
+    """Require a Lua service in the rebuilt hybrid and read it from an earlier-sorting client."""
+    root = output / "requirements"
+    clock = root / "NativeClock"
+    shutil.copytree(mods / "NativeClock", clock)
+    (clock / "fdkss.requires").write_text("ZuluService\n", encoding="ascii")
+    with (clock / "Scripts" / "main.lua").open("a", encoding="utf-8") as script:
+        script.write("""
+local ready = assert(fdk.read_mod_snapshot('ZuluService', 'ready', 1))
+assert(fdk.binding_kind('native.clock') == 'typed')
+fdk.publish_mod_snapshot('service', 1, ready)
+""")
+    client = root / "AlphaClient"
+    (client / "Scripts").mkdir(parents=True)
+    (client / "enabled.txt").touch()
+    (client / "fdkss.requires").write_bytes(b"NativeClock\r\n")
+    (client / "Scripts" / "main.lua").write_text("""
+local _, _, id = fdk.read_mod_snapshot("NativeClock", "service", 1)
+assert(id and id > 0)
+print("client ready")
+fdk.on("update", function()
+    local sample, _, owner = fdk.read_mod_snapshot("NativeClock", "update_counts", 1)
+    assert(owner == id and sample:match("^1 "))
+    print("client saw first frame")
+end)
+fdk.on("stop", function() print("client stopped") end)
+""", encoding="ascii")
+    service = root / "ZuluService"
+    (service / "Scripts").mkdir(parents=True)
+    (service / "Scripts" / "main.lua").write_text("""
+fdk.publish_mod_snapshot("ready", 1, "available")
+fdk.on("stop", function() print("provider stopped") end)
+""", encoding="ascii")
+    assets = root / "ContentPack"
+    (assets / "Assets").mkdir(parents=True)
+    (assets / "enabled.txt").touch()
+    (assets / "fdkss.requires").write_text("AlphaClient\n", encoding="ascii")
+
+    def launch(label):
+        run = subprocess.run([str(host), "--batch", str(root)], input="tick 0.25\nquit\n",
+                             cwd=output, capture_output=True, encoding="utf-8", timeout=30, check=True)
+        (output / f"requirements-{label}.log").write_text(run.stdout, encoding="utf-8")
+        if run.stderr or "stack traceback" in run.stdout:
+            raise RuntimeError(f"Installed requirements check failed during {label}")
+        return run.stdout.splitlines()
+
+    blocked = launch("disabled")
+    if (len(blocked) != 3 or
+            "[NativeClock] missing or disabled required mod ZuluService" not in blocked or
+            "[AlphaClient] required mod NativeClock is unavailable" not in blocked or
+            "[ContentPack] required mod AlphaClient is unavailable" not in blocked):
+        raise RuntimeError("A disabled provider did not block the hybrid before native startup")
+    (service / "enabled.txt").touch()
+    started = launch("enabled")
+    # With no settings publisher the native observer reports the default
+    # interval on the owner thread before the client's first update.
+    settings = r"\[NativeClock\] ClockSettings interval 60 \(instance 0 revision 0, thread [1-9]\d*\)"
+    if len(started) != 11 or not re.fullmatch(settings, started[6]):
+        raise RuntimeError(f"Missing initial native settings observation: {started!r}")
+    if started != [
+        "[ZuluService] loaded", "[NativeClock] NativeClock started", "[NativeClock] loaded",
+        "[AlphaClient] client ready", "[AlphaClient] loaded",
+        "[ContentPack] loaded content-only mod; content requires a supporting adapter",
+        started[6], "[AlphaClient] client saw first frame", "[AlphaClient] client stopped",
+        "[NativeClock] NativeClock stopped", "[ZuluService] provider stopped",
+    ]:
+        raise RuntimeError(f"Installed mod lifecycle order changed: {started!r}")
 
 
 def check_installed_evidence(stage):
@@ -214,6 +284,7 @@ def check_authoring(stage, output, cmake):
         if log.count(line) != expected:
             raise RuntimeError(f"Expected {expected} occurrences of {line!r} in the host log")
     check_failed_reload(host, mods, output)
+    check_requirements(host, mods, output)
     check_settings_capacity(stage, host)
 
 

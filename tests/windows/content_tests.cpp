@@ -25,7 +25,49 @@ int main() {
         fs::create_directories(first); fs::create_directories(second);
         std::ofstream(root / "A" / "enabled.txt") << '1'; std::ofstream(root / "Z" / "enabled.txt") << '1';
         std::ofstream(first / "map.dat") << "first"; std::ofstream(second / "map.dat") << "second";
-        require(start(reinterpret_cast<void *>(&engine_open), root));
+        const auto rule = root / "Z" / "fdkss.requires";
+        std::ofstream(rule) << "A\n";
+        // An unstartable owner has no assets to index, even if its files
+        // would be invalid in a running layer.
+        const auto blocked = root / "Blocked";
+        fs::create_directories(blocked / "Assets");
+        std::ofstream(blocked / "enabled.txt") << '1';
+        std::ofstream(blocked / "fdkss.requires") << "Missing";
+        std::ofstream(blocked / "Assets" / fs::path(L"unsupported-\u00e9.dat")) << 'x';
+        // No declaration on Broken. Until startup finishes the adapter
+        // cannot know that its script will fail. Isolate the entire layer.
+        const auto broken = root / "Broken";
+        fs::create_directories(broken / "Assets");
+        fs::create_directories(broken / "Scripts");
+        std::ofstream(broken / "enabled.txt") << '1';
+        std::ofstream(broken / "Scripts" / "main.lua") << "error('startup failed')";
+        std::ofstream(broken / "Assets" / "partial.dat") << 'x';
+        std::ofstream(broken / "Assets" / fs::path(L"unsupported-\u00e9.dat")) << 'x';
+        if (!start(reinterpret_cast<void *>(&engine_open), root))
+            throw std::runtime_error("bad preliminary layer prevented independent opens");
+        // The pre-runtime hook has no proof of a running Z yet. Once the
+        // owner commits, path priority still follows the folder names.
+        std::string provider_name;
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        require(provider("partial.dat", provider_name) && provider_name.empty());
+        auto all = +[](const char *, void *) { return true; };
+        auto loaded = +[](const char *name, void *) {
+            return std::string_view(name) != "Blocked" && std::string_view(name) != "Broken";
+        };
+        auto only_first = +[](const char *name, void *) { return std::string_view(name) == "A"; };
+        require(refresh_after_start(root, loaded, nullptr) && error().empty());
+        require(provider("partial.dat", provider_name) && provider_name.empty());
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "Z");
+        select_layers(only_first, nullptr);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        select_layers(all, nullptr);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "Z");
+        require(refresh(root, all, nullptr, nullptr, nullptr, loaded));
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "Z");
+        require(fs::remove(blocked / "enabled.txt") && fs::remove(broken / "enabled.txt"));
+        std::ofstream(rule) << "../invalid\n";
+        require(refresh(root) && provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        require(fs::remove(rule) && refresh(root));
         Open volatile call = &engine_open;
         void *stream = reinterpret_cast<void *>(0x12345678);
         require(call(stream, "SCRIPT\\SCENA\\MAP.DAT", 0, 3, 0xabcd) == (0xabcd ^ 4));
@@ -40,7 +82,6 @@ int main() {
         require(seen.mode == 2 && seen.flags == 0x84 && seen.extra == 0xfedc);
         auto state = status(); require(state.enabled && state.files == 1 && state.redirects == 2 && state.opens == 5);
         auto requests = drain(); require(requests.size() == 5 && requests[0].redirected && !requests[1].redirected);
-        std::string provider_name;
         auto only = +[](const char *name, void *selected) {
             return std::string_view(name) == static_cast<const char *>(selected);
         };
@@ -68,7 +109,6 @@ int main() {
             next.revision = 1;
             return true;
         };
-        auto all = +[](const char *, void *) { return true; };
         const std::vector<fs::path> approved{root / "A", root / "Z"};
         require(refresh(root, all, nullptr, exclusions, &approved) && status().files == 2);
         require(provider("script/scena/map.dat", provider_name) && provider_name == "A");

@@ -66,6 +66,32 @@ int wmain(int argc, wchar_t **argv) {
         std::filesystem::create_directories(scripts);
         std::ofstream(directory / "FDKss.log", std::ios::trunc);
         std::ofstream(directory / "Mods" / "CoreProbe" / "enabled.txt") << "1";
+        const auto client = directory / "Mods" / "AClient";
+        const auto service = directory / "Mods" / "ZService";
+        const auto later = directory / "Mods" / "BClient";
+        for (const auto &mod : {client, service, later}) {
+            std::filesystem::create_directories(mod / "Scripts");
+            std::ofstream(mod / "enabled.txt") << '1';
+        }
+        std::ofstream(later / "fdkss.requires") << "";
+        std::ofstream(later / "Scripts" / "main.lua") << R"lua(
+            fdk.on("update", function() assert(fdk.request_self_reload()) end)
+        )lua";
+        std::ofstream(client / "fdkss.requires") << "ZService\n";
+        std::ofstream(service / "Scripts" / "main.lua") << R"lua(
+            fdk.publish_mod_snapshot("ready", 1, "available")
+            fdk.on("stop", function() print("service stopped") end)
+        )lua";
+        std::ofstream(client / "Scripts" / "main.lua") << R"lua(
+            local value, _, id = fdk.read_mod_snapshot("ZService", "ready", 1)
+            assert(value == "available")
+            print("client started")
+            fdk.on("stop", function()
+                local _, _, current = fdk.read_mod_snapshot("ZService", "ready", 1)
+                assert(current == id)
+                print("client stopped")
+            end)
+        )lua";
         std::ofstream(scripts / "main.lua") << R"(
             fdk.on('start', function()
                 assert(fdk.call('game.name') == 'FDKss framework platform test host')
@@ -94,13 +120,32 @@ int wmain(int argc, wchar_t **argv) {
         check(attach && reload && stop && detach && attach(nullptr) == ERROR_SUCCESS);
         const auto contract = TestFrameworkProfile();
         const auto call = [] { check(native_frame(&object) == native_result.load()); };
-        call(); call();
+        call();
+        // BClient now sorts after ZService. The first update of the new
+        // instance should see the new order even before a full refresh.
+        std::ofstream(later / "fdkss.requires") << "ZService\n";
+        std::ofstream(later / "Scripts" / "main.lua") << R"lua(
+            local first = true
+            fdk.on("update", function()
+                if not first then return end
+                first = false
+                local positions = {}
+                for i, name in ipairs(fdk.decode_json(fdk.call("game.mod_names"))) do positions[name] = i end
+                assert(positions.ZService < positions.BClient, "mod list order is stale")
+                print("updated mod list")
+            end)
+        )lua";
+        call();
+        check(std::filesystem::remove(later / "enabled.txt"));
         std::thread foreign(call); foreign.join();
         const auto invalid = directory / "Mods" / std::filesystem::path(u8"Z_\u6D4B\u8BD5");
         check(std::filesystem::create_directory(invalid));
         std::ofstream(invalid / "enabled.txt") << '1';
+        // A still-enabled client must retire before its disabled provider.
+        check(std::filesystem::remove(service / "enabled.txt"));
         check(reload(nullptr) == ERROR_SUCCESS); call(); call();
         check(std::filesystem::remove(invalid / "enabled.txt") && std::filesystem::remove(invalid));
+        std::ofstream(service / "enabled.txt") << '1';
 
         // Keep work in the adapter's queue while only CoreProbe changes instance.
         const auto peer = directory / "Mods" / "QueuePeer";
@@ -129,6 +174,9 @@ int wmain(int argc, wchar_t **argv) {
             end)
         )lua");
         check(reload(nullptr) == ERROR_SUCCESS); call(); call();
+        // The refresh restored both owners. Disable both at the next refresh.
+        check(std::filesystem::remove(client / "enabled.txt"));
+        check(std::filesystem::remove(service / "enabled.txt"));
         write(R"lua(
             local ticks = 0
             fdk.on("update", function()
@@ -209,6 +257,13 @@ int wmain(int argc, wchar_t **argv) {
         std::ifstream log(directory / "FDKss.log");
         const std::string contents{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
         if (occurrences(contents, "core-start") != 2 || occurrences(contents, "core-stop") != 2 ||
+            occurrences(contents, "updated mod list") != 1 ||
+            occurrences(contents, "client started") != 2 || occurrences(contents, "client stopped") != 2 ||
+            occurrences(contents, "service stopped") != 2 ||
+            occurrences(contents, "unloading: required mod ZService was disabled") != 1 ||
+            occurrences(contents, "missing or disabled required mod ZService") != 1 ||
+            contents.find("client stopped") > contents.find("service stopped") ||
+            contents.rfind("client stopped") > contents.rfind("service stopped") ||
             occurrences(contents, "skipped: use letters, digits, underscores or hyphens in mod names") != 1 ||
             occurrences(contents, "core-update") != 5 || occurrences(contents, "stack traceback") != 1 ||
             occurrences(contents, "current job") != 1 || contents.find("expired sender") != contents.npos ||

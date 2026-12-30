@@ -38,6 +38,9 @@ can run without a game:
 
 Enter `tick`, `reload HelloFDK` or `quit`. Use the exact mod folder name,
 including case. A running mod can also [request its own reload](lua-api.md#reload-one-running-mod).
+If a mod needs another mod at startup, list that provider in
+[`fdkss.requires`](lua-api.md#require-another-mod) and enable both folders.
+Check the host log for missing or cyclic requirements.
 Engine APIs are unavailable in this host. The command `emit map.loaded Rolent`
 simulates a map event.
 

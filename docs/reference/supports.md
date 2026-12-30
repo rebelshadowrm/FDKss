@@ -9,6 +9,11 @@ mods. A failed attempt leaves the old instance running. See the
 [reload checks](../parity/milestones/M01-installed-author-platform.md#selective-replacement)
 for the distinction between host checks and installed game coverage.
 
+The RC30 loader resolves [declared requirements](lua-api.md#require-another-mod)
+on startup and replacement. The [provider order checks](../parity/milestones/M01-installed-author-platform.md#provider-startup-order)
+distinguish the older alphabetical behavior from the new candidate.
+Check the release record for tested game coverage.
+
 All eight profiles use the same [Windows console client](tools.md#console-transfer-timeouts).
 It distinguishes a transfer timeout from a failed Windows wait. The
 diagnostics describe the local pipe. Verify game state separately before

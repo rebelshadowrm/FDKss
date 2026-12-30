@@ -24,6 +24,10 @@ static Update update_slot = fixture_update;
 extern "C" __declspec(dllexport) void **__cdecl TestUpdateSlot(void) {
     return reinterpret_cast<void **>(&update_slot);
 }
+extern "C" __declspec(dllexport) __declspec(noinline) int __fastcall TestFileOpen(
+    void *, const char *, std::uint32_t mode, std::uint32_t flags, std::uint16_t extra) {
+    return static_cast<int>(GetCurrentThreadId() ^ mode ^ flags ^ extra);
+}
 int wmain(int argc, wchar_t **argv) {
     if (argc != 2 && argc != 3) return 2;
     const bool mutate = argc == 3 && std::wstring(argv[2]) == L"--engine-mutate";
@@ -32,6 +36,11 @@ int wmain(int argc, wchar_t **argv) {
     const auto dll = std::filesystem::path(argv[1]);
     const auto root = dll.parent_path();
     const auto scripts = root / "Mods" / "AdapterTest" / "Scripts";
+    const auto service = root / "Mods" / "LayerService";
+    const auto dependent = root / "Mods" / "ZClient";
+    const auto suspended = root / "Mods" / "ZZSuspended";
+    const auto invalid = root / "Mods" / "InvalidLayer";
+    const bool refresh_layers = engine && !mutate;
     std::filesystem::create_directories(scripts);
     std::ofstream(root / "Mods" / "AdapterTest" / "enabled.txt") << "1";
     std::ofstream script(scripts / "main.lua");
@@ -48,6 +57,8 @@ int wmain(int argc, wchar_t **argv) {
         fdk.on('stop', function() fdk.log('fixture-stop') end)
     )";
     if (engine) {
+        std::filesystem::create_directories(scripts.parent_path() / "Assets");
+        std::ofstream(scripts.parent_path() / "Assets" / "fixture.dat") << "data";
         script << "local mutate = " << (mutate ? "true" : "false") << '\n';
         script << R"(
         local frames = 0
@@ -70,10 +81,67 @@ int wmain(int argc, wchar_t **argv) {
             assert(fdk.call('game.update_info'):find('fdk.application.update', 1, true))
         end)
         if mutate then
+            fdk.set_assets_enabled(false)
+            fdk.on("update", function()
+                local current = fdk.asset_provider("fixture.dat")
+                if frames == 1 then assert(current == "AdapterTest") else assert(current == nil) end
+                print("single layer checked")
+            end)
             fdk.hook('application.update', 'pre', function(app, dt) return dt / 2 end)
             fdk.hook('application.update', 'post', function(app, dt, result) return 42 end)
         end
     )";
+    }
+    if (refresh_layers) {
+        for (const auto &mod : {service, dependent, suspended}) {
+            std::filesystem::create_directories(mod / "Scripts");
+            std::ofstream(mod / "enabled.txt") << '1';
+        }
+        for (const auto &mod : {dependent, suspended}) {
+            std::filesystem::create_directories(mod / "Assets");
+            std::ofstream(mod / "Assets" / "fixture.dat") << "data";
+        }
+        std::filesystem::create_directories(invalid / "Assets");
+        std::ofstream(invalid / "enabled.txt") << '1';
+        std::ofstream(invalid / "Assets" / "partial.dat") << '1';
+        std::ofstream(invalid / "Assets" / std::filesystem::path(L"bad-\u00e9.dat")) << '1';
+        std::ofstream(scripts.parent_path() / "Assets" / "excluded.dat") << "excluded";
+        std::ofstream(service / "Scripts" / "main.lua") << R"lua(
+            fdk.on("stop", function()
+                assert(fdk.asset_provider("fixture.dat") == "AdapterTest")
+                assert(fdk.asset_provider("excluded.dat") == nil)
+                print("stop fallback observed")
+            end)
+        )lua";
+        std::ofstream(dependent / "fdkss.requires") << "LayerService";
+        std::ofstream(suspended / "Scripts" / "main.lua") << "fdk.set_assets_enabled(false)";
+        script << R"lua(
+            local function owners()
+                local names = {}
+                for _, name in ipairs(fdk.decode_json(fdk.call("game.mod_names"))) do names[name] = true end
+                return names, fdk.asset_provider("fixture.dat")
+            end
+            local names, layer = owners()
+            if names.AdapterTest then
+                assert(not names.LayerService and not names.ZClient and names.ZZSuspended)
+                assert(layer == "AdapterTest", "stale layer during refresh: "..tostring(layer))
+                assert(fdk.asset_provider("excluded.dat") == nil)
+                print("refresh fallback observed")
+            end
+            fdk.set_asset_exclusions({"excluded.dat"})
+            fdk.on("update", function()
+                if frames == 1 and not names.AdapterTest then
+                    assert(fdk.asset_provider("fixture.dat") == "ZZSuspended", "suspension applied before first update")
+                    assert(fdk.asset_provider("excluded.dat") == "AdapterTest", "exclusion applied before first update")
+                    assert(fdk.asset_provider("partial.dat") == nil, "invalid layer partially visible")
+                    print("initial selection observed")
+                end
+                if frames ~= 2 then return end
+                local active, selected = owners()
+                assert(active.ZClient and active.LayerService and selected == "ZClient")
+                print("dependent layer observed")
+            end)
+        )lua";
     }
     script.close();
     // A dedicated writable test directory; removing only this fixture's log.
@@ -94,7 +162,15 @@ int wmain(int argc, wchar_t **argv) {
         const auto expected_result = mutate && hooked_owner ? 42ull : 0x123456789abcdef0ull;
         if (result != expected_result) throw std::runtime_error("Engine arguments/result corrupted");
     };
-    if (engine) { invoke_update(); invoke_update(); }
+    if (engine) {
+        invoke_update();
+        if (refresh_layers) {
+            const auto reload = reinterpret_cast<DWORD (WINAPI *)(void *)>(GetProcAddress(module, "FDKssRequestReload"));
+            if (!std::filesystem::remove(service / "enabled.txt") || !std::filesystem::remove(invalid / "enabled.txt") ||
+                !reload || reload(nullptr) != ERROR_SUCCESS) return 1;
+        }
+        invoke_update();
+    }
     SteamAPI_RunCallbacks(); SteamAPI_RunCallbacks();
     // The original pump must still execute on other threads, without entering Lua there.
     std::thread other([] { SteamAPI_RunCallbacks(); }); other.join();
@@ -163,8 +239,19 @@ int wmain(int argc, wchar_t **argv) {
             std::cerr << "Wrong hook phase counts/order:\n" << contents; return 1;
         }
     }
-    if (contents.find("stack traceback") != std::string::npos ||
-        count("fixture-start") != (console ? 2u : 1u) || count("fixture-stop") != (console ? 2u : 1u) ||
+    if (refresh_layers) {
+        if (!std::filesystem::remove(dependent / "enabled.txt") || !std::filesystem::remove(suspended / "enabled.txt")) return 1;
+        if (count("skipped asset layer InvalidLayer") != 1 || count("initial selection observed") != 1 ||
+            count("dependent layer observed") != 1 ||
+            count("stop fallback observed") != 1 ||
+            count("refresh fallback observed") != 1) {
+            std::cerr << "Wrong layer during refresh:\n" << contents; return 1;
+        }
+    }
+    const auto generations = console || refresh_layers ? 2u : 1u;
+    if ((mutate && count("single layer checked") != expected_updates) ||
+        contents.find("stack traceback") != std::string::npos ||
+        count("fixture-start") != generations || count("fixture-stop") != generations ||
         updates != expected_updates ||
         contents.find("Hook detached") == std::string::npos) {
         std::cerr << "Wrong adapter lifecycle/update count:\n" << contents; return 1;

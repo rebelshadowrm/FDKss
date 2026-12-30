@@ -58,7 +58,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <vector>
 #if defined(FDKSS_TEST_PROFILE)
 #include "test_profile.h"
@@ -188,7 +187,6 @@ std::ofstream logfile;
 std::filesystem::path mods_directory;
 const Profile *profile = nullptr;
 fdkss_runtime *runtime = nullptr;
-std::vector<std::string> loaded_mod_names;
 bool attempted = false;
 bool vm_installed = false;
 inline constexpr std::size_t vm_dispatch_size=95;
@@ -1590,7 +1588,11 @@ int FDKSS_CALL inspect_content(void *, const char *, char *out, size_t capacity)
     if (value.size() >= capacity) return 1;
     std::memcpy(out, value.c_str(), value.size() + 1); return 0;
 }
+bool asset_owner_loaded(const char *mod, void *context) {
+    return runtime_control::loaded(static_cast<fdkss_runtime *>(context), mod);
+}
 bool assets_enabled(const char *mod, void *context) {
+    if (!asset_owner_loaded(mod, context)) return false;
     char byte = 0;
     size_t size = 0;
     std::uint64_t instance = 0, revision = 0;
@@ -1640,7 +1642,10 @@ int FDKSS_CALL change_time_scale(void *, const char *input, char *out, size_t ca
 }
 int FDKSS_CALL mod_names(void *, const char *, char *out, size_t capacity) {
     std::string names = "[";
-    for (const auto &name : loaded_mod_names) { if (names.size() > 1) names += ','; names += '"' + name + '"'; }
+    for (const auto &name : runtime_control::loaded_names(runtime)) {
+        if (names.size() > 1) names += ',';
+        names += '"' + name + '"';
+    }
     names += ']';
     const auto count = std::snprintf(out, capacity, "%s", names.c_str());
     return count < 0 || static_cast<size_t>(count) >= capacity;
@@ -1672,15 +1677,6 @@ int FDKSS_CALL enqueue_console(void *, const fdkss_value *args, std::size_t coun
             fdkss_native_caller(runtime), runtime_control::console_target(runtime, target));
         return emit(sink, &value);
     } catch (const std::exception &failure) { std::snprintf(error, capacity, "%s", failure.what()); return 1; }
-}
-void publish_mod_names() {
-    loaded_mod_names.clear();
-    size_t count = 0;
-    if (!runtime || fdkss_mod_count(runtime, &count) != FDKSS_OK) return;
-    for (size_t i = 0; i < count; ++i) {
-        char name[256]{};
-        if (fdkss_mod_name(runtime, i, name, sizeof(name)) == FDKSS_OK) loaded_mod_names.emplace_back(name);
-    }
 }
 int FDKSS_CALL hook_supported(void *, const fdkss_value *args, size_t count,
     fdkss_result_fn emit, void *sink, char *error, size_t capacity) {
@@ -1714,34 +1710,14 @@ std::string utf8(const std::filesystem::path &path) {
 }
 void reload_mods() {
     if (!runtime) return;
-    std::unordered_set<std::string> enabled_mods;
-    const auto folders = runtime_control::begin_refresh(*runtime);
+    const auto folders = runtime_control::refresh(*runtime, profile->sky_extensions() ? content_overlay::retire_layers : nullptr);
     if (!folders) return;
-    for (const auto &folder : *folders) {
-        const auto name = utf8(folder.filename());
-        enabled_mods.insert(name);
-        const auto status = fdkss_reload(runtime, name.c_str());
-        if (status == FDKSS_INVALID_ARGUMENT)
-            logger(nullptr, name.c_str(), "skipped: use letters, digits, underscores or hyphens in mod names");
-        else if (status != FDKSS_OK) logger(nullptr, name.c_str(), fdkss_last_error(runtime));
-    }
-    std::vector<std::string> disabled_mods;
-    std::size_t count = 0;
-    if (fdkss_mod_count(runtime, &count) == FDKSS_OK) {
-        for (std::size_t index = 0; index < count; ++index) {
-            char name[256]{};
-            if (fdkss_mod_name(runtime, index, name, sizeof(name)) == FDKSS_OK && !enabled_mods.contains(name))
-                disabled_mods.emplace_back(name);
-        }
-    }
-    for (const auto &name : disabled_mods) {
-        if (fdkss_unload(runtime, name.c_str()) != FDKSS_OK) logger(nullptr, name.c_str(), fdkss_last_error(runtime));
-        else logger(nullptr, name.c_str(), "disabled and unloaded");
-    }
-    publish_mod_names();
     if (profile->sky_extensions() &&
-        !content_overlay::refresh(mods_directory, assets_enabled, runtime, asset_exclusions, &*folders))
+        !content_overlay::refresh(mods_directory, assets_enabled, runtime, asset_exclusions, &*folders, asset_owner_loaded)) {
         logger(nullptr, "FDKss", content_overlay::error().c_str());
+        // Keep the old index but never serve a layer whose owner just retired.
+        content_overlay::select_layers(assets_enabled, runtime, asset_exclusions);
+    }
 }
 bool stop_scripts() {
     if(!title_phase::stop()) {logger(nullptr,"FDKss","Title phase hook restoration refused");return false;}
@@ -1771,7 +1747,6 @@ bool stop_scripts() {
     if (runtime) {
         if (fdkss_destroy(runtime) != FDKSS_OK) return false;
         runtime = nullptr;
-        loaded_mod_names.clear();
         logger(nullptr, "FDKss", "Lua stopped for this session");
     }
     if (profile->sky_extensions() && !(profile->second_sky() ? sky2::restore_changes() : sky1::restore_changes())) {
@@ -1819,6 +1794,10 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 if (!program_lifetimes::start(profile->second_sky(), thread))
                     logger(nullptr, "FDKss", "Script descriptor destructor changed; unload tracking unavailable");
             }
+#elif defined(FDKSS_TEST_ENGINE_PROFILE)
+            auto *target = reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(nullptr), "TestFileOpen"));
+            if (!target || !content_overlay::start(target, mods_directory))
+                throw std::runtime_error("fixture content overlay unavailable");
 #endif
             char thread_message[128]{};
             std::snprintf(thread_message, sizeof(thread_message), "Initializing Lua on thread %lu (%s)",
@@ -2176,7 +2155,9 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     fdkss_destroy(runtime);
                     runtime = nullptr;
                 }
-                publish_mod_names();
+                if (runtime && profile->sky_extensions() &&
+                    !content_overlay::refresh_after_start(mods_directory, asset_owner_loaded, runtime))
+                    logger(nullptr, "FDKss", content_overlay::error().c_str());
 #if !defined(FDKSS_TEST_PROFILE)
                 if (runtime && profile->sky_extensions()) developer_overlay::bind_browser(profile->second_sky(),
                     profile->second_sky() ? sky2::get_property : sky1::get_property,

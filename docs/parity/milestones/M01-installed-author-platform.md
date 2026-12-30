@@ -240,5 +240,28 @@ In both RC29 installations, the same two mods also requested replacement
 on one tick. With the client first, its new startup code read the old
 provider instance. The next update read the new one. With the provider
 first, both reads returned the new instance. Reversing the two requests
-made no difference. Until a declaration can guarantee order, recheck the
-provider instance and revision on update.
+made no difference. With these packages, recheck the provider instance
+and revision on update.
+
+## Declared dependencies
+
+The RC30 candidate adds [`fdkss.requires`](../../reference/lua-api.md#require-another-mod).
+An author can put `ZuluService` in the client's declaration and keep both
+folder names. The loader checks the entire enabled set before startup.
+It also checks proposed replacements against the running set. Stopping
+a client releases its claim on a provider.
+
+An independent test enumerated all 512 ways three mods could require
+one another, including themselves, with an unrelated fourth mod.
+For each graph it found the largest runnable set by trying permutations.
+The Linux prototype's startup, update and reverse stop logs matched the
+first valid order of that size. A consumer that touched an unavailable
+provider would fail the test even if its startup failed immediately.
+The previous Windows package entered client code in six negative controls.
+The Windows runtime tests also exercise a failed provider replacement,
+reversed declarations and both orders of simultaneous requests.
+
+Keep installed and game acceptance separate. Exercise the built hybrid
+plugin with a Lua provider and client, disable and restore the provider,
+and repeat on each supported build. Check retained state, reverse stops,
+asset ownership where available and cleanup before publication.
