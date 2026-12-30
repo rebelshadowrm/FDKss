@@ -12,6 +12,14 @@ for the distinction between host checks and installed game coverage.
 The [Lua version field](lua-api.md#runtime-version) uses the SDK version
 compiled into the runtime. Both ABI version numbers remain at 1.
 
+The [external mod panel](tools.md#inspect-a-mod-panel) uses the same
+Lua helper on both Sky builds, both Nordics builds, both Daybreak builds,
+Kyoto and Horizon. RC33 targets the pinned Windows executables. The
+[panel checks](../parity/CROSSWALK.md#inspector-mod-panels) separate
+standalone tests from protected interactive acceptance. SceneDisplay
+uses only the [copied scene identifier](current-scene.md). A stored name
+can outlast a scene and does not establish gameplay readiness.
+
 In the [standalone host](installation.md#run-the-standalone-host),
 `unload MyMod` stops one running instance without deleting `enabled.txt`.
 Both interactive and batch mode enforce provider requirements.

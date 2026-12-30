@@ -235,6 +235,66 @@ def check_installed_evidence(stage):
                 raise ValueError(f"Missing installed evidence for {operation['id']}: {reference}")
 
 
+def check_panel(stage, host):
+    """Use only the disabled example, SDK files and host from this installation."""
+    example = stage / "bin/Mods/SceneDisplay"
+    if (example / "enabled.txt").exists():
+        raise RuntimeError("SceneDisplay should be opt-in")
+    for name in ("inspector_panel.lua", "configuration.lua"):
+        if (example / "Scripts" / name).read_bytes() != (stage / "include/fdkss" / name).read_bytes():
+            raise RuntimeError(f"Stale helper in SceneDisplay: {name}")
+    with tempfile.TemporaryDirectory(prefix="fdkss-panel-") as scratch:
+        mods = Path(scratch) / "Mods"
+        mod = mods / example.name
+        shutil.copytree(example, mod)
+        (mod / "enabled.txt").touch()
+        commands = """\
+exec SceneDisplay p=require('inspector_panel'); function read(n) return fdk.decode_json(p._view(('%032x'):format(n))) end
+exec SceneDisplay assert(not read(1).panel.available); fdk.scene_identity=function() return {kind='name',value='sample'} end
+tick 0.5
+exec SceneDisplay v=read(2); assert(v.panel.available and v.panel.status=='sample'); return fdk.encode_json(v)
+exec SceneDisplay assert(p._apply(v.ticket,v.instance,v.revision,'show_kind',true)=='applied')
+exec SceneDisplay v=read(3); assert(v.panel.status=='name = sample')
+exec SceneDisplay config=require('configuration'); save=config.commit; attempts=0
+exec SceneDisplay config.commit=function() attempts=attempts+1; error('busy') end
+exec SceneDisplay assert(p._apply(v.ticket,v.instance,v.revision,'show_kind',false)=='unconfirmed')
+tick 0.5
+exec SceneDisplay v=read(4); assert(attempts==1 and v.panel.available and v.panel.status=='name = sample')
+exec SceneDisplay config.commit=function(...) attempts=attempts+1; assert(save(...)); error('interrupted after saving') end
+exec SceneDisplay assert(p._apply(v.ticket,v.instance,v.revision,'show_kind',false)=='unconfirmed')
+exec SceneDisplay load_value=config.read; config.read=function() error('still busy') end
+tick 0.5
+exec SceneDisplay assert(not read(5).panel.available); config.read=load_value
+tick 0.5
+exec SceneDisplay assert(attempts==2 and read(6).panel.status=='sample')
+reload SceneDisplay
+exec SceneDisplay local c=require('configuration'); local x,r=c.read('show_kind'); assert(x==false and r==2)
+unload SceneDisplay
+quit
+"""
+        run = subprocess.run([str(host), "--batch", str(mods)], input=commands, cwd=scratch,
+                             encoding="utf-8", capture_output=True, timeout=30)
+        if run.returncode:
+            raise RuntimeError(f"SceneDisplay host failed\n{run.stdout}\n{run.stderr}")
+        snapshot, = [line for line in run.stdout.splitlines() if line.startswith("{")]
+        check = """\
+import sys
+from pathlib import Path
+tools = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(tools))
+import inspector_panel
+if Path(inspector_panel.__file__).resolve() != tools / 'inspector_panel.py':
+    raise RuntimeError('Panel imported from outside the installation')
+view = inspector_panel.parse_view(sys.stdin.read(), 'SceneDisplay', '2'.zfill(32))
+if not view.available or view.status != 'sample' or view.controls[0].id != 'show_kind':
+    raise RuntimeError('Wrong installed panel view')
+"""
+        subprocess.run([sys.executable, "-I", "-B", "-c", check, str(stage / "tools")],
+                       input=snapshot, cwd=scratch, encoding="utf-8", check=True, timeout=15)
+    subprocess.run([sys.executable, "-B", str(stage / "tools/inspector.py"), "--help"],
+                   cwd=stage, check=True, timeout=15, capture_output=True)
+
+
 def check_settings_capacity(stage, host):
     """Run the installed Lua helper through a complete directory, reload and restart."""
     with tempfile.TemporaryDirectory(prefix="fdkss-settings-") as scratch:
@@ -410,6 +470,7 @@ def check_authoring(stage, output, cmake):
     check_failed_reload(host, mods, output)
     check_requirements(host, mods, output)
     check_default_examples(stage, host)
+    check_panel(stage, host)
     check_settings_capacity(stage, host)
     check_save_journals(stage, host)
 

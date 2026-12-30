@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.32).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.33).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -8,6 +8,11 @@ and [per-game support matrix](docs/reference/supports.md).
 
 Check the loaded release with [`fdk.version`](docs/reference/lua-api.md#runtime-version).
 RC31 reported an outdated value. Native ABI versions stay at 1.
+
+Try [SceneDisplay](docs/reference/tools.md#inspect-a-mod-panel) to see a
+stored scene identifier and change how it appears. The Windows inspector
+reads [mod panels](docs/reference/lua-api.md#publish-status-and-settings)
+from a running mod. The example starts disabled.
 
 List [required mods](docs/reference/lua-api.md#require-another-mod) in
 `fdkss.requires` beside `enabled.txt`. The loader starts providers before

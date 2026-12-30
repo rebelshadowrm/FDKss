@@ -642,11 +642,12 @@
       "operation": "Display a mod's status and change a setting through the installed inspector",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "External Windows inspector, a loaded provider and a separate peer on a pinned build",
-      "status": "research",
-      "validation": [],
-      "release": "unshipped",
-      "evidence": ["DECISIONS.md#control-a-mod-from-the-installed-inspector", "CROSSWALK.md#inspector-mod-panels", "../reference/lua-api.md#display-mod-text-in-the-sky-overlay", "../reference/tools.md#shared-autonomous-tests"],
-      "limits": "The Sky overlay can display text. A shared interactive panel still needs implementation, installed authoring, focus and live cleanup evidence."
+      "status": "partial",
+      "validation": ["synthetic-verified"],
+      "release": "candidate",
+      "evidence": ["DECISIONS.md#control-a-mod-from-the-installed-inspector", "CROSSWALK.md#inspector-mod-panels", "../reference/lua-api.md#publish-status-and-settings", "../reference/tools.md#inspect-a-mod-panel"],
+      "limits": "Copied status and boolean settings in a separate window. Host and synthetic controls checked. Independent authoring, interactive focus and protected live lifecycle checks are required before promotion. No in-game widgets or general edits.",
+      "planned_candidate": "v0.8.0-rc.33"
     },
     {
       "id": "P09.console-wait-diagnostics",

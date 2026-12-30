@@ -7,9 +7,10 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 Expose a mod's status and settings in the installed inspector and verify independent controls on all eight profiles.
 
 [The P09 decision](DECISIONS.md#control-a-mod-from-the-installed-inspector)
-selects `P09.inspector.mod-panel`. Start with the
-[current inspector](../reference/tools.md#shared-autonomous-tests),
-copied snapshots and a configurable display. Check a second mod,
+selects `P09.inspector.mod-panel`. Test the
+[candidate inspector](../reference/tools.md#inspect-a-mod-panel)
+and [Lua helper](../reference/lua-api.md#publish-status-and-settings)
+from the installed package. Check a second mod,
 focus, unavailable context, stale controls, reload and cleanup
 against the [panel contract](CROSSWALK.md#inspector-mod-panels).
 Use the [independent author protocol](GOAL.md#144-independent-author-protocol)

@@ -95,9 +95,18 @@ their narrower evidence. No profile is exempt.
 
 ## Inspector mod panels
 
-The next [P09 operation](DECISIONS.md#control-a-mod-from-the-installed-inspector)
-covers an external, mod-authored display with a setting. Test it in
-the installed inspector on each pinned build.
+The [P09 operation](DECISIONS.md#control-a-mod-from-the-installed-inspector)
+covers an external, mod-authored display with a setting. The
+[Lua helper](../reference/lua-api.md#publish-status-and-settings)
+publishes a copied view for the [inspector](../reference/tools.md#inspect-a-mod-panel).
+It uses the same mod instance and revision as a snapshot reader.
+The Sky text overlay remains a separate display.
+
+The command host tests exercise single-use controls, a failed and
+a successful replacement, two readers, withdrawal and unload. The
+Windows tests use a hidden Tk window, simulated focus and synthetic
+process identities. They also run generated commands in the host.
+Check the installed candidate separately on each pinned build.
 
 - Use the released API to show meaningful status and a control.
   Show when context is unavailable. Independently verify a visible
