@@ -153,6 +153,70 @@ Replace PID placeholders. The inspector supports properties, watches, calls
 and a manually refreshed Battle tab. Refresh expired references. A failed
 battle refresh clears its rows.
 
+## Inspect a mod panel
+
+Run the Windows inspector from an installed package with Python 3.13
+and Tk. It opens one separate window per provider. To try SceneDisplay,
+start in the package root. Enable the example before loading the runtime.
+
+```powershell
+New-Item -ItemType File -Path .\bin\Mods\SceneDisplay\enabled.txt
+```
+
+[Attach this package](installation.md#attach-and-control) to the
+[matching build](installation.md) and wait for the mod to load. Use the
+actual process ID and profile. For example, with Sky 1 running as PID 1234,
+
+```powershell
+python tools/inspector.py 1234 --panel sky1 --mod SceneDisplay
+```
+
+Profiles are `sky1`, `sky2`, `ysx`, `ysxpn`, `daybreak1`, `daybreak2`,
+`kyoto` and `horizon`. Use the exact mod folder name. The inspector checks
+the process, executable, creation time and loaded module against the
+selected profile and the package DLL. Reopen it after a restart.
+The panel requires game updates even while its window has focus.
+It leaves background-update settings alone.
+
+In a scene with a [stored identifier](current-scene.md), turn on
+**Show identifier type**. The example adds `map_id`, `name` or `path`
+to the displayed value and saves the preference under the mod's Data
+directory. A missing or refused sample disables the setting. After
+a storage error the example reads back the preference on a later
+sample without repeating the write. It leaves the scene and game
+saves alone.
+
+Use the mouse or Tab and Space inside the panel. Scroll longer panels
+with the wheel or scrollbar. Tab brings a focused setting into view.
+Only a visible, focused button can request a change. There is no global
+key or game input hook.
+To check another mod, open a second window with its own `--mod` argument.
+To check loading without input, add `--smoke-test`. This prints a single
+JSON snapshot in a hidden window. Check `snapshot.available` separately.
+
+**Refresh** reads a new view. Auto-refresh requests a copy every 2.5
+seconds after the previous request finishes. A changed publication,
+successful reload or competing edit expires old controls. The inspector
+reads back the current display after a confirmed reply. If the mod
+declines a change, check its prerequisites.
+
+If the reply is lost, the inspector pauses auto-refresh and removes the
+controls. Check the provider and [console error](#console-transfer-timeouts).
+Use **Refresh** when game updates resume. A successful read retires the
+previous request's ticket on the owner thread. Changes stay disabled
+until the same mod instance shows the setting in an available panel.
+Compare the current value and any saved preference before deciding
+whether to change it. A read shows the current value, even if another
+client has changed it since your request. If the mod has been replaced,
+check its saved state and log before reopening the inspector. The
+inspector never repeats a change for you.
+
+Closing a window leaves the mod running. To disable the example, remove
+its `enabled.txt` marker and use the documented
+[reload procedure](installation.md#attach-and-control) or start a new
+session. Verify unload in the log. Other mods keep their own settings.
+To author a panel, see [Publish status and settings](lua-api.md#publish-status-and-settings).
+
 ## Console transfer timeouts
 
 Console `--timeout` uses seconds. The Python

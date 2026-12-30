@@ -443,6 +443,69 @@ folder can supply assets even if it contains no Lua script.
 The overlay indexes up to 65,536 files across all participating folders,
 including lower-priority replacements for the same key.
 
+### Publish status and settings
+
+Copy `include/fdkss/inspector_panel.lua` into your mod's `Scripts` directory.
+Use `require('inspector_panel')` to publish one panel per mod. Open it in the
+[Windows inspector](tools.md#inspect-a-mod-panel). The Sky text overlay
+continues to use [its own controls](#display-mod-text-in-the-sky-overlay).
+
+```lua
+local panel = require('inspector_panel')
+
+local function view(compact)
+    return {
+        title = 'Clock',
+        status = os.date(compact and '%H:%M' or '%H:%M:%S'),
+        available = true,
+        controls = {{id='compact', label='Hide seconds', value=compact}},
+    }
+end
+
+local compact = false
+local function change(id, desired)
+    if id ~= 'compact' then return false end
+    compact = desired
+    return view(compact)
+end
+panel.publish(view(compact), change)
+```
+
+This example samples the clock at startup and on a change. To update
+status later, call `panel.publish(view(compact), change)` when the displayed
+data changes. The installed `bin/Mods/SceneDisplay/Scripts/main.lua`
+samples a game field and saves a [revisioned setting](#revisioned-mod-settings).
+
+- `panel.publish(spec, change)` copies the display and returns its revision.
+  Use plain tables. Supply a title (1–96 bytes), status (1–512 bytes),
+  `available` (boolean), and `controls` (a dense list of 1–6 settings).
+  Each setting has a unique `id`, a `label` (1–96 bytes) and a boolean `value`.
+  Keep each ID bound to the same preference across publications so the
+  inspector can read it back after an interrupted request.
+  Start IDs with an ASCII letter. Use up to 32 ASCII letters, digits,
+  underscores or hyphens. Use single-line UTF-8 without ASCII control
+  characters. U+FFFD is reserved for transport decoding errors.
+- Set `available=false` and explain a missing context in `status`. The
+  inspector shows the last supplied values with disabled controls.
+  Recheck any live preconditions in the handler before changing state.
+- `change(id, desired)` runs in the owning mod on the console dispatch.
+  Return `false` to decline without changing anything. To accept, return
+  the full replacement display with the requested value. The helper
+  publishes it with the same handler. Avoid publishing, withdrawing or
+  yielding inside the handler. An error or invalid result withdraws the
+  display. Check for side effects before publishing again.
+- `panel.withdraw()` removes the current display. Successful replacement
+  and unload discard the old panel and handler. A failed replacement keeps
+  the previous instance. Configuration changes made by a handler persist
+  independently of panel lifetime.
+
+Reserve version 1 of the `fdkss_inspector` snapshot channel. A second mod can
+read it with [the snapshot API](#share-the-latest-value-with-another-mod)
+and use `fdk.decode_json` to inspect the copied display. A new publication
+invalidates outstanding controls even if its text is unchanged. The helper
+keeps at most 16 issued views. Older windows may need a refresh. Publish
+on meaningful changes so a user has time to act.
+
 ### Display mod text in the Sky overlay
 
 A running Sky mod can select its text panel with `fdk.mod_panel("open")`.

@@ -556,13 +556,22 @@ class Inspector:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pid', type=int)
-    parser.add_argument('--mod', default='HelloFDK')
+    parser.add_argument('--mod', help='Exact loaded mod name (default HelloFDK outside panel mode)')
+    parser.add_argument('--panel', metavar='GAME', help='Show settings from --mod on the selected game profile')
     parser.add_argument('--smoke-test', action='store_true', help='Test UI and live reads with the window hidden')
     parser.add_argument('--battle-smoke-test', action='store_true', help='Also exercise the Battle tab during the hidden smoke test')
     args = parser.parse_args()
     if args.battle_smoke_test and not args.smoke_test:
         parser.error('--battle-smoke-test requires --smoke-test')
-    client = Client(args.pid, args.mod)
+    if args.panel is not None:
+        if not args.mod or args.battle_smoke_test:
+            parser.error('--panel requires --mod and cannot be used with --battle-smoke-test')
+        from inspector_panel import open_panel
+        try:
+            return open_panel(args.pid, args.panel, args.mod, args.smoke_test)
+        except (OSError, ValueError, RuntimeError, tk.TclError) as error:
+            parser.exit(1, f'Cannot open the panel. {error}\n')
+    client = Client(args.pid, 'HelloFDK' if args.mod is None else args.mod)
     try:
         client.enable_background()
     except (OSError, RuntimeError) as error:
