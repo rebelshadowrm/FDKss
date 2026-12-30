@@ -238,23 +238,31 @@ Preserve existing saves. Keep the Kyoto deferral.
 
 ## Test the installed author workflow with local commands
 
-**P01.installed-author-workflow** is active for all eight profiles.
-[RC31](milestones/M01-installed-author-platform.md#rc31-package-checks)
-kept two journals separate while NativeClock ran. The bundled example
-does not show whether a new author can build a native peer and use it
-with a Lua receiver under the published contract. Test that workflow
-now that [ordering](#resolve-declared-mod-requirements), selective
-replacement and [explicit journals](#separate-save-journals-from-global-settings)
-have passed on all eight builds.
+**P01.installed-author-workflow** passed the
+[RC32 installed checks](milestones/M01-installed-author-platform.md#rc32-package-checks)
+on every pinned build. The independent author found the incorrect
+release label. Standalone checks exposed the missing single-mod unload
+command and errors when starting scene examples without the game.
+RC32 corrected those issues. The paired mods verified local receipts,
+peer continuity and recovery through rejected replacement, disable
+and restart. [Gameplay delivery](GOAL.md#141-local-progressionitem-bridge)
+still needs a verified reward path, save identity and rollback handling.
 
-Use the [independent author protocol](GOAL.md#144-independent-author-protocol).
-Check a local command and its receipt through reconnect, rejected
-replacement and restart. Record setup effort and any missing public
-steps. If a public API or guide prevents a reproducible build, isolate
-that gap and repeat the affected test after correcting it. Require
-fresh game evidence before promoting the installed workflow.
+## Control a mod from the installed inspector
 
-This advances the [local bridge](GOAL.md#141-local-progressionitem-bridge)
-without assuming a save label identifies the active save. Evaluate
-real catalog, progression, reward and rollback behavior separately.
+**P09.inspector.mod-panel** is active for all eight profiles.
+The [Sky overlay](../reference/lua-api.md#display-mod-text-in-the-sky-overlay)
+shows mod text. The [inspector](../reference/tools.md#shared-autonomous-tests)
+has Sky controls and a read-only runtime view on six other builds.
+An author needs a way to show state and change their own settings
+across all eight without a separate renderer for each game.
+
+Use the existing inspector and
+[copied publications](../reference/lua-api.md#share-the-latest-value-with-another-mod).
+This can cover [a practical UI mod](GOAL.md#142-quality-of-life--ui-mod)
+without waiting for a gameplay write or a new native receiver contract.
+Test a control against the current owner and again after replacement.
+Only the current request may change the setting. If the client loses
+the reply, resolve the outcome before another change. Require the
+[panel checks](CROSSWALK.md#inspector-mod-panels) before promotion.
 Keep the [Kyoto deferral](#defer-the-kyoto-classroom-route).

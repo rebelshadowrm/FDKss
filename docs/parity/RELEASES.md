@@ -855,3 +855,36 @@ and native authoring, 221 installed checks and six console cases.
 Its SHA-256 is `4d63d532e411e379d6600771b47d0f61e9a8230d47a9e7f9d088b6b5ba3ee036`.
 The `package.json` SHA-256 is `865819daa53a7be7c86e11ea46e3940859a959a5bec524b0947559844eb70a9f`.
 Draft and public downloads matched both verified files.
+
+## Published v0.8.0-rc.32
+
+[RC32](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.32) shipped on 2026-12-30 from
+[`60745adf`](https://github.com/rebelshadowrm/FDKss/commit/60745adffa1516777bd557e3b4f990bf2d5d74c4) after
+[PR #97](https://github.com/rebelshadowrm/FDKss/pull/97). GitHub assigned
+release ID `504204103`.
+
+The [standalone host](../reference/installation.md#run-the-standalone-host)
+can stop a single mod while unrelated mods keep running. Unload clients
+before their providers. Enabled markers stay in place.
+[`fdk.version`](../reference/lua-api.md#runtime-version) now reports
+`0.8.0-rc.32` in the host and on the
+[eight pinned builds](../reference/installation.md#pinned-game-builds).
+The native ABI stays at 1. Scene examples check for the game binding
+before using it.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52783195700) supplied the SDK
+used to rebuild an independent author's Lua client and hybrid service.
+The [installed checks](milestones/M01-installed-author-platform.md#rc32-package-checks)
+covered two fresh processes per build, 144 replies and cleanup. One
+overdue Proud Nordics run and two Sky 2 setup failures were excluded.
+The test mods are separate from the download. No gameplay reward or
+automatic save detection is included.
+
+All 214 public and 214 opt-in CTest groups passed, along with 14 paired
+catalog tests. The local and downloaded packages each passed the author
+workflow, 221 installed checks and six console cases.
+
+`FDKss-windows-x64-60745adffa151677.zip` contains 970 files in 3,415,365 bytes.
+Its SHA-256 is `5ce185a0787c043044929079e3abea8a0f47b73bb73325e43e1740721555b521`.
+The `package.json` SHA-256 is `2e3974fa957f98dbd5cf2bea6f948356917677a1a7e030428e1119a281d47275`.
+Draft and public downloads matched both files.

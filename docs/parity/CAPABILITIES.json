@@ -56,37 +56,37 @@
       "id": "P01.installed-author-workflow",
       "operation": "Author and run a Lua consumer and a hybrid example against the installed SDK",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
-      "states": "Windows x64 standalone author check and applicable game core lifecycle",
-      "status": "partial",
-      "validation": ["installed-verified"],
+      "states": "Windows x64 standalone host and protected field lifecycle with local receipt checks across reload and restart",
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
       "release": "published",
       "present_in": "v0.8.0-rc.1",
-      "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md", "DECISIONS.md#test-the-installed-author-workflow-with-local-commands", "milestones/M01-installed-author-platform.md#independent-command-receiver"],
-      "limits": "Standalone authoring and core game reloads passed separately. A new Lua receiver and native peer need independent installed builds, failed replacement, reconnect, disable and cleanup checks together on all eight profiles."
+      "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md", "DECISIONS.md#test-the-installed-author-workflow-with-local-commands", "milestones/M01-installed-author-platform.md#independent-command-receiver", "milestones/M01-installed-author-platform.md#rc32-package-checks", "RELEASES.md#published-v080-rc32"],
+      "limits": "Lua client and hybrid service with synthetic commands and explicit save labels. Automatic save identity, rollback and gameplay delivery remain open."
     },
     {
       "id": "P01.installed-author-workflow.host-unload",
       "operation": "Stop one mod from the standalone command host while unrelated mods keep running",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Shared offline authoring host, interactive and batch commands",
-      "status": "partial",
-      "validation": ["implemented", "synthetic-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.32",
-      "evidence": ["milestones/M01-installed-author-platform.md#stop-one-mod-in-the-standalone-host", "../reference/installation.md#run-the-standalone-host", "../reference/lua-api.md#mod-layout-and-lifecycle"],
-      "limits": "Host only. Enable markers persist. Unload clients first. A failed batch command stops the host. Installed acceptance is pending."
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.32",
+      "evidence": ["milestones/M01-installed-author-platform.md#stop-one-mod-in-the-standalone-host", "../reference/installation.md#run-the-standalone-host", "../reference/lua-api.md#mod-layout-and-lifecycle", "milestones/M01-installed-author-platform.md#rc32-package-checks", "RELEASES.md#published-v080-rc32"],
+      "limits": "Standalone host only. Enabled markers persist. Unload clients first. A failed batch command stops the host."
     },
     {
       "id": "P01.installed-author-workflow.runtime-version",
       "operation": "Compare the running Lua release with the installed SDK and package label",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Loaded Lua states, including after reload",
-      "status": "partial",
-      "validation": ["implemented", "synthetic-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.32",
-      "evidence": ["milestones/M01-installed-author-platform.md#runtime-version-check", "../reference/lua-api.md#runtime-version", "../reference/release-definition.md#stage-a-windows-candidate"],
-      "limits": "A release label alone cannot establish executable identity, ABI compatibility or feature support. Installed and live checks are pending."
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.32",
+      "evidence": ["milestones/M01-installed-author-platform.md#runtime-version-check", "../reference/lua-api.md#runtime-version", "../reference/release-definition.md#stage-a-windows-candidate", "milestones/M01-installed-author-platform.md#rc32-package-checks", "RELEASES.md#published-v080-rc32"],
+      "limits": "A release label alone cannot establish executable identity, ABI compatibility or feature support."
     },
     {
       "id": "P01.mod-data.directory-capacity",
@@ -636,6 +636,17 @@
       "present_in": "v0.8.0-rc.23",
       "evidence": ["../reference/offline-assets.md#find-events-that-call-a-local-function", "milestones/M12-offline-assets.md#event-call-search", "milestones/M12-offline-assets.md#rc23-package-checks"],
       "limits": "Immediate local calls only. Links require exact declarations. No indirect calls, reachability, execution or object lifetime proof."
+    },
+    {
+      "id": "P09.inspector.mod-panel",
+      "operation": "Display a mod's status and change a setting through the installed inspector",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "External Windows inspector, a loaded provider and a separate peer on a pinned build",
+      "status": "research",
+      "validation": [],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#control-a-mod-from-the-installed-inspector", "CROSSWALK.md#inspector-mod-panels", "../reference/lua-api.md#display-mod-text-in-the-sky-overlay", "../reference/tools.md#shared-autonomous-tests"],
+      "limits": "The Sky overlay can display text. A shared interactive panel still needs implementation, installed authoring, focus and live cleanup evidence."
     },
     {
       "id": "P09.console-wait-diagnostics",
