@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.30).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.31).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -15,9 +15,11 @@ can [reload itself](docs/reference/lua-api.md#reload-one-running-mod)
 on the next tick. If startup fails, the previous instance keeps running.
 Other mods keep their own state.
 
-[Mod settings](docs/reference/lua-api.md#revisioned-mod-settings) stay readable
-when a new file would take the mod's Data directory past 4,096 entries.
-The write raises a Lua error. Earlier revisions stay in place.
+Use [mod settings](docs/reference/lua-api.md#revisioned-mod-settings)
+for shared preferences. Use [save journals](docs/reference/lua-api.md#keep-one-journal-per-save)
+for independent histories by profile and save label. Your mod supplies
+the label. Both share the 4,096-entry Data limit. Earlier revisions
+stay readable if a new write would exceed it.
 
 In both Sky games, a lifetime notification can interrupt
 [Scene Actor searches](docs/reference/engine-api.md#current-roots-and-scene-actors).

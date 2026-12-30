@@ -305,3 +305,28 @@ With `a_receipt` and `b_receipt` both writes succeeded. The two values
 and a common setting survived mod reload and process restart.
 A stale write still failed. These tests supplied the labels. They
 did not identify a game save or grant a reward.
+
+## Explicit save contexts
+
+The [journal helper](../../reference/lua-api.md#keep-one-journal-per-save)
+binds a profile and an author-supplied save label. Each key has an
+independent revision history within that pair. Existing mod settings
+keep their filenames. If another writer publishes first, the caller
+can read the new value and decide how to handle the conflict.
+
+The standalone tests open two synthetic journals per profile.
+They use the same key for both journals and for a global setting.
+After reload and restart, the host checks the values and revisions.
+An independent file comparison checks all 24 journal revisions,
+the original setting and an interrupted staging file. Capacity checks
+cover refusal in a full directory and recovery after freeing one slot.
+The Lua fixture models all eight build bindings, rejects the other
+seven profiles for each build and tests an unknown hash. It also
+checks that a case change during backup or restoration cannot hide
+a newer journal revision and expose an older one as current.
+
+For RC31, verify these checks against the installed package. Repeat
+the journal workflow in two fresh processes per pinned build with
+the same mod data, including refusal of a different profile, reload
+and cleanup. Active save discovery, rollback reconciliation and
+gameplay effects need separate evidence.

@@ -473,8 +473,10 @@ The [settings capacity tests](../parity/milestones/M01-installed-author-platform
 cover two processes competing for the last entry and recovery from
 interrupted publication on Windows and Linux. The Windows host read the
 last revision after a full-directory refusal, a mod reload and a restart.
-These tests use mod-owned files. Game save identity and recovery of a
-gameplay change require separate evidence.
+The [save journal tests](../parity/milestones/M01-installed-author-platform.md#explicit-save-contexts)
+use two synthetic labels per profile and the same key for a shared
+setting. These tests use mod-owned files. Game save identity and
+recovery of a gameplay change require separate evidence.
 
 FieldBookmarks saved and compared the selected player's coordinates on Sky2
 in Krone Trail and Horizon in VAR-halla. Both saved files matched independent
