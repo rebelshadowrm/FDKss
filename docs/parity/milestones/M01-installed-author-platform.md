@@ -163,8 +163,29 @@ Both names received updates, read the same file, and shared one folder.
 The existing data resisted overwrite. Use the exact folder spelling.
 If both names are running, stop the host and restart it.
 
-The host needs to reject the wrong name before starting replacement
-code. Distinct directories must remain usable on case-sensitive volumes.
-In the installed game, check single-mod replacement, a deliberate startup
-failure, continued peer updates and cleanup. The host reproduction alone
-cannot establish how the game adapter handles a requested reload.
+## Selective replacement
+
+RC29 checks the actual folder spelling before native or Lua startup.
+On a case-sensitive volume, `Journal` and `journal` can run together
+when they are separate directories. Unload a mod before a case-only
+rename. For RC28 or earlier, use the recovery procedure above.
+
+[Request a reload](../../reference/lua-api.md#reload-one-running-mod)
+from the running mod after editing its code. The next valid tick consumes
+the request once. A failed load leaves the previous instance running.
+Check `fdk.reload_status()` and the log before trying again. Startup can
+change files or game state even when the candidate fails.
+
+The shared runtime tests cover refused names, failed candidates,
+same-tick requests, stale messages, timers, unload and shutdown.
+The Windows fixtures exercise a queued console job whose sender or
+target retires, a case-only rename during refresh, overlapping reloads,
+and stop or detach with pending work. The installed host check builds
+NativeClock against the installed headers.
+It compares instance IDs and frame counts across successful and failed
+reloads and checks RuntimeDiagnostics continues to update.
+
+Live acceptance requires two independent processes on every pinned game
+build. Check instance changes, an intentional startup failure, continued
+peer updates and full cleanup in each process. Dependency ordering and
+save-specific identity remain separate work.

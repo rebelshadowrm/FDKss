@@ -33,6 +33,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include "fdkss/api.h"
+#include "../runtime_control.h"
 #include "sky1.h"
 #include "sky2.h"
 #include "engine_property_schema.h"
@@ -1650,9 +1651,27 @@ int FDKSS_CALL mod_directory(void *, const char *, char *out, size_t capacity) {
     return count < 0 || static_cast<size_t>(count) >= capacity;
 }
 int FDKSS_CALL request_reload(void *, const char *, char *out, size_t capacity) {
+    if (runtime_control::changing_mods(runtime)) {
+        std::snprintf(out, capacity, "reload requires a running mod outside startup and stop");
+        return 1;
+    }
     commands.fetch_or(command_reload);
     const auto count = std::snprintf(out, capacity, "queued");
     return count < 0 || static_cast<size_t>(count) >= capacity;
+}
+int FDKSS_CALL enqueue_console(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit,
+                               void *sink, char *error, std::size_t capacity) {
+    if (count != 2 || args[0].type != FDKSS_STRING || args[1].type != FDKSS_STRING ||
+        !args[0].string || !args[1].string || args[0].string_size > 255 || args[1].string_size > 8192) {
+        std::snprintf(error, capacity, "expected target mod and Lua source strings"); return 1;
+    }
+    try {
+        const std::string target(args[0].string, args[0].string_size);
+        fdkss_value value{}; value.type = FDKSS_INTEGER;
+        value.integer = developer_overlay::enqueue(target, std::string(args[1].string, args[1].string_size),
+            fdkss_native_caller(runtime), runtime_control::console_target(runtime, target));
+        return emit(sink, &value);
+    } catch (const std::exception &failure) { std::snprintf(error, capacity, "%s", failure.what()); return 1; }
 }
 void publish_mod_names() {
     loaded_mod_names.clear();
@@ -1689,16 +1708,22 @@ void update_event(const char *phase, double &delta, std::uintptr_t &result) {
     if (pre) delta = values[1].number;
     else result = static_cast<std::uintptr_t>(values[2].integer);
 }
+std::string utf8(const std::filesystem::path &path) {
+    const auto value = path.u8string();
+    return {reinterpret_cast<const char *>(value.data()), value.size()};
+}
 void reload_mods() {
     if (!runtime) return;
     std::unordered_set<std::string> enabled_mods;
-    for (const auto &entry : std::filesystem::directory_iterator(mods_directory)) {
-        if (entry.is_directory() && std::filesystem::is_regular_file(entry.path() / "enabled.txt")) {
-            const auto name = entry.path().filename().string();
-            enabled_mods.insert(name);
-            if (fdkss_reload(runtime, name.c_str()) != FDKSS_OK)
-                logger(nullptr, name.c_str(), fdkss_last_error(runtime));
-        }
+    const auto folders = runtime_control::begin_refresh(*runtime);
+    if (!folders) return;
+    for (const auto &folder : *folders) {
+        const auto name = utf8(folder.filename());
+        enabled_mods.insert(name);
+        const auto status = fdkss_reload(runtime, name.c_str());
+        if (status == FDKSS_INVALID_ARGUMENT)
+            logger(nullptr, name.c_str(), "skipped: use letters, digits, underscores or hyphens in mod names");
+        else if (status != FDKSS_OK) logger(nullptr, name.c_str(), fdkss_last_error(runtime));
     }
     std::vector<std::string> disabled_mods;
     std::size_t count = 0;
@@ -1714,7 +1739,8 @@ void reload_mods() {
         else logger(nullptr, name.c_str(), "disabled and unloaded");
     }
     publish_mod_names();
-    if (profile->sky_extensions() && !content_overlay::refresh(mods_directory, assets_enabled, runtime, asset_exclusions))
+    if (profile->sky_extensions() &&
+        !content_overlay::refresh(mods_directory, assets_enabled, runtime, asset_exclusions, &*folders))
         logger(nullptr, "FDKss", content_overlay::error().c_str());
 }
 bool stop_scripts() {
@@ -1755,10 +1781,6 @@ bool stop_scripts() {
     return true;
 }
 void restore_hook();
-std::string utf8(const std::filesystem::path &path) {
-    const auto value = path.u8string();
-    return {reinterpret_cast<const char *>(value.data()), value.size()};
-}
 std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t result = 0) {
     if (!installed.load(std::memory_order_acquire)) return result;
     DWORD expected = 0;
@@ -1957,14 +1979,14 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                     fdkss_register_native(runtime, "game.script_lifetimes", program_lifetimes::info, nullptr);
                     fdkss_register_typed_native(runtime, "engine.vm_program_lifetime_self_test", program_lifetimes::self_test, nullptr);
                 }
-                fdkss_register_typed_native(runtime, "game.console_enqueue", developer_overlay::enqueue, nullptr);
+                fdkss_register_typed_native(runtime, "game.console_enqueue", enqueue_console, nullptr);
                 fdkss_register_typed_native(runtime, "game.console_result", developer_overlay::result, nullptr);
                 if (profile->driver != Driver::framework_frame) {
-                    fdkss_register_typed_native(runtime, "game.browser_request", developer_overlay::browser_request, nullptr);
+                    fdkss_register_typed_native(runtime, "game.browser_request", developer_overlay::browser_request, runtime);
                     fdkss_register_typed_native(runtime, "game.browser_info", developer_overlay::browser_info, nullptr);
                     fdkss_register_typed_native(runtime, "game.browser_result", developer_overlay::browser_result, nullptr);
-                    fdkss_register_typed_native(runtime, "game.browser_call", developer_overlay::browser_call, nullptr);
-                    fdkss_register_typed_native(runtime, "game.browser_watch", developer_overlay::browser_watch, nullptr);
+                    fdkss_register_typed_native(runtime, "game.browser_call", developer_overlay::browser_call, runtime);
+                    fdkss_register_typed_native(runtime, "game.browser_watch", developer_overlay::browser_watch, runtime);
                 }
                 fdkss_register_typed_native(runtime, "engine.hook_supported", hook_supported, nullptr);
                 if (profile->sky_extensions()) {
@@ -2187,7 +2209,18 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 },&actor,error,sizeof(error));
                 actor_hooks::service_probe(actor);
             }
-            fdkss_tick(runtime, delta);
+            // Collect frame controls before consuming a mod's pending request.
+            // Stop and detach outrank a full reload, which replaces each slot once.
+            DWORD foreground_pid = 0;
+            GetWindowThreadProcessId(GetForegroundWindow(), &foreground_pid);
+            const bool focused = foreground_pid == GetCurrentProcessId();
+            const bool down = focused && (GetAsyncKeyState(VK_F10) & 0x8000) != 0;
+            const bool stop = focused && (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
+            if (down && !reload_down) commands.fetch_or(command_reload);
+            if (stop && !stop_down) commands.fetch_or(command_stop);
+            reload_down = down;
+            stop_down = stop;
+            runtime_control::tick(runtime, delta, commands.load() == 0);
             if (profile->sky_extensions()) content_overlay::select_layers(assets_enabled, runtime, asset_exclusions);
             developer_overlay::service(runtime);
             if (profile->sky_extensions() && developer_overlay::needs_game_snapshot()) {
@@ -2224,25 +2257,9 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 developer_overlay::publish(snapshot);
             }
             if (profile->sky_extensions()) update_event("hook.application.update.post", delta, result);
-            // Reload enabled mods at a pump boundary, only while the game has focus.
-            DWORD foreground_pid = 0;
-            GetWindowThreadProcessId(GetForegroundWindow(), &foreground_pid);
-            const bool down = foreground_pid == GetCurrentProcessId() &&
-                              (GetAsyncKeyState(VK_F10) & 0x8000) != 0;
-            if (down && !reload_down) {
-                reload_mods();
-            }
-            reload_down = down;
-            const bool stop = foreground_pid == GetCurrentProcessId() &&
-                              (GetAsyncKeyState(VK_F11) & 0x8000) != 0;
-            if (stop && !stop_down) {
-                stop_scripts();
-            }
-            stop_down = stop;
-            if (runtime) {
+            if (!(commands.load() & (command_stop | command_detach))) {
                 static keyboard_input::State keyboard;
                 std::array<bool, 256> keys{};
-                const bool focused = foreground_pid == GetCurrentProcessId();
                 if (focused) for (int key = 8; key < 255; ++key) keys[key] = (GetAsyncKeyState(key) & 0x8000) != 0;
                 keyboard.sample(focused && !developer_overlay::captures_keyboard(), keys, [](int key, bool pressed, int modifiers) {
                     fdkss_value values[3]{};
@@ -2253,8 +2270,8 @@ std::uintptr_t run_scripts(double delta, bool wall_clock = false, std::uintptr_t
                 });
             }
         }
-        const unsigned requested = commands.exchange(0);
         live_console::pump(runtime);
+        const unsigned requested = commands.exchange(0);
         if (requested & command_detach) {
             if (stop_scripts()) restore_hook();
         } else if (requested & command_stop) stop_scripts();

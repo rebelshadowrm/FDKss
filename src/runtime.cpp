@@ -2,6 +2,8 @@
 #include "combat_observation.h"
 #include "fdkss/api.h"
 #include "plugin.h"
+#include "runtime_control.h"
+#include "mod_directories.h"
 #include "mod_data.h"
 #include "lua_json.h"
 #include "script_program.h"
@@ -28,6 +30,7 @@ extern "C" {
 #include <string_view>
 #include <thread>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -53,6 +56,7 @@ struct fdkss_runtime {
     std::thread::id owner = std::this_thread::get_id();
     bool busy = false;
     bool started = false;
+    bool changing_mods = false;
     std::uint64_t next_identity = 0;
     const Mod *native_caller = nullptr;
     std::string error;
@@ -84,6 +88,10 @@ struct Mod {
     std::int64_t next_token = 1;
     bool registering_plugin = false;
     bool committed = false;
+    // The pending action belongs to this instance. Replacing or unloading it
+    // destroys the request, even if a later mod has the same directory name.
+    enum class Reload { idle, queued, failed, stopping };
+    Reload reload = Reload::idle;
     std::unordered_map<std::string, Native> local_natives;
     std::unordered_map<std::string, TypedNative> local_typed_natives;
     struct Snapshot {
@@ -282,6 +290,25 @@ fdkss_status FDKSS_CALL plugin_invoke(void *context, const char *name, const fdk
 }
 Mod *context(lua_State *L) {
     return static_cast<Mod *>(lua_touserdata(L, lua_upvalueindex(1)));
+}
+int request_self_reload(lua_State *L) {
+    if (lua_gettop(L) != 0) return luaL_error(L, "request_self_reload expects no arguments");
+    auto &mod = *context(L);
+    if (!mod.committed || mod.reload == Mod::Reload::stopping)
+        return luaL_error(L, "request_self_reload requires a running mod");
+    const bool queued = mod.reload != Mod::Reload::queued;
+    mod.reload = Mod::Reload::queued;
+    lua_pushboolean(L, queued);
+    return 1;
+}
+int reload_status(lua_State *L) {
+    if (lua_gettop(L) != 0) return luaL_error(L, "reload_status expects no arguments");
+    const auto &mod = *context(L);
+    if (!mod.committed || mod.reload == Mod::Reload::stopping) lua_pushliteral(L, "inactive");
+    else if (mod.reload == Mod::Reload::queued) lua_pushliteral(L, "queued");
+    else if (mod.reload == Mod::Reload::failed) lua_pushliteral(L, "failed");
+    else lua_pushliteral(L, "idle");
+    return 1;
 }
 // Keep filesystem exception handling out of the Lua callback's longjmp frame.
 struct DataFileResult {
@@ -985,6 +1012,7 @@ void dispatch_filter(Mod &mod, const char *event, fdkss_value *values, size_t co
 }
 bool dispatch(Mod &mod, const char *event, const char *payload = nullptr,
               const double *delta = nullptr, const fdkss_value *values = nullptr, size_t count = 0) {
+    if (std::string_view(event) == "stop") mod.reload = Mod::Reload::stopping;
     bool ok = true;
     if (mod.plugin) {
         if (delta) ok = mod.plugin->update(*delta);
@@ -1017,8 +1045,8 @@ bool dispatch(Mod &mod, const char *event, const char *payload = nullptr,
     });
     return ok && lua_ok;
 }
-std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
-    auto mod = std::make_unique<Mod>(&runtime, directory.filename().string());
+std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory, const std::string &name) {
+    auto mod = std::make_unique<Mod>(&runtime, name);
     const auto native = directory / "Native" / "main.dll";
     if (fs::is_regular_file(native)) {
         fdkss_plugin_host host{};
@@ -1044,11 +1072,13 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
     lua_pushcclosure(L, print, 1);
     lua_setglobal(L, "print");
     lua_newtable(L);
-    for (const auto &binding : {std::pair{"on", on}, {"off", off}, {"log", log}, {"call", native_call},
+    using LuaBinding = std::pair<const char *, lua_CFunction>;
+    for (const auto &binding : {LuaBinding{"on", on}, {"off", off}, {"log", log}, {"call", native_call},
                                {"_on_command_capture", on_command_capture<>}, {"_on_command_completion", on_command_capture<true>},
                                {"invoke", typed_call}, {"binding_kind", native_binding_kind}, {"bindings", native_bindings},
                                {"binding_signature",native_binding_signature},
                                {"send_mod_event",send_mod_event},{"publish_mod_snapshot",publish_mod_snapshot},{"read_mod_snapshot",read_mod_snapshot},
+                               {"request_self_reload", request_self_reload}, {"reload_status", reload_status},
                                {"save_new_data", save_new_data}, {"read_data", read_data}, {"list_data", list_data}}) {
         lua_pushlightuserdata(L, mod.get());
         lua_pushcclosure(L, binding.second, 1);
@@ -5499,6 +5529,12 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory) {
     runtime.log(mod->name.c_str(), "loaded");
     return mod;
 }
+std::string folder_name(const fs::path &directory) {
+    // Invalid names still need a diagnostic on Windows code pages that
+    // cannot represent them. The loader accepts only ASCII identifiers.
+    const auto bytes = directory.filename().u8string();
+    return {reinterpret_cast<const char *>(bytes.data()), bytes.size()};
+}
 bool valid_name(const char *name) {
     if (!name || !*name) return false;
     for (const unsigned char *p = reinterpret_cast<const unsigned char *>(name); *p; ++p)
@@ -5526,6 +5562,57 @@ fdkss_status guarded(fdkss_runtime *runtime, Operation operation) noexcept {
 void require_started(fdkss_runtime *r) {
     if (!r->started) throw std::runtime_error("runtime has not started");
 }
+struct ModChange {
+    fdkss_runtime &runtime;
+    explicit ModChange(fdkss_runtime &r) : runtime(r) { runtime.changing_mods = true; }
+    ~ModChange() { runtime.changing_mods = false; }
+};
+std::string conflicting_name(const fdkss_runtime &runtime, const std::string &name) {
+    // An exact in-place replacement cannot create an extra slot. Another
+    // case-sensitive sibling may have disappeared since its own startup.
+    for (const auto &mod : runtime.mods)
+        if (mod->name == name) return {};
+    const auto key = mod_directories::folded(name);
+    for (const auto &mod : runtime.mods) {
+        if (key != mod_directories::folded(mod->name)) continue;
+        const auto other = runtime.root / mod->name;
+        if (!fs::is_directory(other) || fs::equivalent(runtime.root / name, other)) return mod->name;
+    }
+    return {};
+}
+// Mod identifiers are ASCII and case sensitive, even when filesystem lookup is not.
+// Enumerate the actual spelling before running *any* candidate code.
+fs::path reload_directory(const fdkss_runtime &runtime, const std::string &name) {
+    const auto directory = runtime.root / name;
+    if (!fs::is_regular_file(directory / "enabled.txt"))
+        throw std::runtime_error("mod is not enabled");
+    const auto enabled = mod_directories::enabled(runtime.root, directory);
+    if (std::find(enabled.begin(), enabled.end(), directory) == enabled.end())
+        throw std::runtime_error("use the exact mod folder spelling for reload");
+    const auto conflict = conflicting_name(runtime, name);
+    if (!conflict.empty())
+        throw std::runtime_error("unload " + conflict + " before reloading a case-only rename");
+    return directory;
+}
+std::unique_ptr<Mod> reload_candidate(fdkss_runtime &runtime, const std::string &name) {
+    const auto directory = reload_directory(runtime, name);
+    std::unique_ptr<Mod> candidate;
+    try { candidate = load(runtime, directory, name); }
+    catch (const std::exception &error) {
+        throw std::runtime_error(std::string("reload failed; previous mod retained: ") + error.what());
+    }
+    if (!candidate) throw std::runtime_error("reload failed; previous mod retained (see log)");
+    return candidate;
+}
+void replace_mod(std::unique_ptr<Mod> &active) {
+    // An explicit attempt also consumes a queued request for the same instance.
+    // Failure leaves the old state in place and never retries on a later tick.
+    active->reload = Mod::Reload::failed;
+    auto candidate = reload_candidate(*active->runtime, active->name);
+    dispatch(*active, "stop");
+    active = std::move(candidate);
+    active->committed = true;
+}
 fdkss_status copy_mod_snapshot(fdkss_runtime *r, const char *provider, const char *channel,
         uint32_t version, void *output, size_t capacity, size_t *size, uint64_t *instance, uint64_t *revision) {
     if (!size || !instance || !revision) return FDKSS_INVALID_ARGUMENT;
@@ -5548,6 +5635,39 @@ fdkss_status FDKSS_CALL plugin_read_snapshot(void *context, const char *provider
     if (!mod->committed || !mod->runtime->started) return FDKSS_ERROR;
     return copy_mod_snapshot(mod->runtime, provider, channel, version, output, capacity, size, instance, revision);
 }
+}
+
+bool runtime_control::changing_mods(const fdkss_runtime *r) {
+    return !r || r->owner != std::this_thread::get_id() || r->changing_mods;
+}
+std::uint64_t runtime_control::console_target(const fdkss_runtime *r, std::string_view name) {
+    if (changing_mods(r) || !fdkss_loaded_caller_name(r)) return 0;
+    for (const auto &mod : r->mods)
+        if (mod->name == name) return mod->identity;
+    return 0;
+}
+std::optional<std::vector<fs::path>> runtime_control::begin_refresh(fdkss_runtime &runtime) {
+    if (changing_mods(&runtime)) return std::nullopt;
+    // Full refresh owns all pending attempts, even if enumeration throws.
+    // A successful replacement starts idle. A retained instance never retries.
+    for (auto &mod : runtime.mods)
+        if (mod->reload == Mod::Reload::queued) mod->reload = Mod::Reload::failed;
+    auto folders = mod_directories::enabled(runtime.root);
+    // Refuse the entire refresh before any startup, unload or asset index
+    // publication. The old layers still use the running instance's snapshots.
+    bool allowed = true;
+    for (const auto &folder : folders) {
+        const auto name = folder_name(folder);
+        if (!valid_name(name.c_str())) continue;
+        const auto prior = conflicting_name(runtime, name);
+        if (prior.empty()) continue;
+        allowed = false;
+        runtime.log(prior.c_str(), "refresh refused: unload before a case-only rename");
+        for (auto &mod : runtime.mods)
+            if (mod->name == prior) mod->reload = Mod::Reload::failed;
+    }
+    if (!allowed) return std::nullopt;
+    return folders;
 }
 
 extern "C" {
@@ -5598,34 +5718,52 @@ fdkss_status FDKSS_CALL fdkss_register_typed_native_signature(fdkss_runtime *r, 
 fdkss_status FDKSS_CALL fdkss_start(fdkss_runtime *r) {
     return guarded(r, [&] {
         if (r->started) throw std::runtime_error("runtime already started");
-        std::vector<fs::path> directories;
-        for (const auto &entry : fs::directory_iterator(r->root)) {
-            if (entry.is_directory() && fs::is_regular_file(entry.path() / "enabled.txt")) {
-                const auto name = entry.path().filename().string();
-                if (valid_name(name.c_str())) directories.push_back(entry.path());
-                else r->log(name.c_str(), "skipped: use letters, digits, underscores or hyphens in mod names");
+        ModChange changing(*r);
+        // Finish discovery and name conversion before executing any startup
+        // code. A scan error leaves this runtime unstarted and retryable.
+        std::vector<std::pair<fs::path, std::string>> directories;
+        for (const auto &directory : mod_directories::enabled(r->root)) {
+            auto name = folder_name(directory);
+            if (!valid_name(name.c_str())) {
+                r->log(name.c_str(), "skipped: use letters, digits, underscores or hyphens in mod names");
+                continue;
             }
+            directories.emplace_back(directory, std::move(name));
         }
-        std::sort(directories.begin(), directories.end());
         r->mods.reserve(directories.size());
         r->started = true;
-        for (const auto &directory : directories) {
+        for (const auto &[directory, name] : directories) {
             try {
-                auto mod = load(*r, directory);
+                auto mod = load(*r, directory, name);
                 if (mod) {
                     r->mods.push_back(std::move(mod));
                     r->mods.back()->committed=true;
                 }
-            } catch (const std::exception &error) { r->log(directory.filename().string().c_str(), error.what()); }
-            catch (...) { r->log(directory.filename().string().c_str(), "mod load failed"); }
+            } catch (const std::exception &error) { r->log(name.c_str(), error.what()); }
+            catch (...) { r->log(name.c_str(), "mod load failed"); }
         }
         return FDKSS_OK;
     });
 }
 fdkss_status FDKSS_CALL fdkss_tick(fdkss_runtime *r, double delta) {
+    return runtime_control::tick(r, delta, true);
+}
+}
+fdkss_status runtime_control::tick(fdkss_runtime *r, double delta, bool process_self_reloads) {
     return guarded(r, [&] {
         if (!std::isfinite(delta) || delta < 0) return FDKSS_INVALID_ARGUMENT;
         require_started(r);
+        // Only replace existing slots here. No old callbacks are on the stack.
+        // Requests from this tick's handlers wait for the next valid tick.
+        if (process_self_reloads) {
+            ModChange changing(*r);
+            for (auto &mod : r->mods) {
+                if (mod->reload != Mod::Reload::queued) continue;
+                try { replace_mod(mod); }
+                catch (const std::exception &e) { r->log(mod->name.c_str(), e.what()); }
+                catch (...) { r->log(mod->name.c_str(), "self reload failed"); }
+            }
+        }
         // Freeze this batch before delivery. Replies and update publications wait for the next tick.
         std::vector<ModEvent> batch;
         batch.swap(r->pending_events);
@@ -5644,6 +5782,7 @@ fdkss_status FDKSS_CALL fdkss_tick(fdkss_runtime *r, double delta) {
         return FDKSS_OK;
     });
 }
+extern "C" {
 fdkss_status FDKSS_CALL fdkss_emit(fdkss_runtime *r, const char *event, const char *payload) {
     return guarded(r, [&] {
         if (!event || !*event || !payload) return FDKSS_INVALID_ARGUMENT;
@@ -5707,22 +5846,14 @@ fdkss_status FDKSS_CALL fdkss_reload(fdkss_runtime *r, const char *name) {
     return guarded(r, [&] {
         if (!valid_name(name)) return FDKSS_INVALID_ARGUMENT;
         require_started(r);
-        const auto directory = r->root / name;
-        if (!fs::is_regular_file(directory / "enabled.txt"))
-            throw std::runtime_error("mod is not enabled");
-        std::unique_ptr<Mod> candidate;
-        try { candidate = load(*r, directory); }
-        catch (const std::exception &error) { throw std::runtime_error(std::string("reload failed; previous mod retained: ") + error.what()); }
-        if (!candidate) throw std::runtime_error("reload failed; previous mod retained (see log)");
+        ModChange changing(*r);
         for (auto &mod : r->mods) {
             if (mod->name == name) {
-                dispatch(*mod, "stop");
-                mod = std::move(candidate);
-                mod->committed=true;
+                replace_mod(mod);
                 return FDKSS_OK;
             }
         }
-        r->mods.push_back(std::move(candidate));
+        r->mods.push_back(reload_candidate(*r, name));
         r->mods.back()->committed=true;
         return FDKSS_OK;
     });
@@ -5744,6 +5875,7 @@ fdkss_status FDKSS_CALL fdkss_unload(fdkss_runtime *r, const char *name) {
     return guarded(r, [&] {
         if (!valid_name(name)) return FDKSS_INVALID_ARGUMENT;
         require_started(r);
+        ModChange changing(*r);
         const auto it = std::find_if(r->mods.begin(), r->mods.end(), [&](const auto &mod) { return mod->name == name; });
         if (it == r->mods.end()) throw std::runtime_error("mod is not loaded");
         dispatch(**it, "stop");
@@ -5815,6 +5947,7 @@ const char *FDKSS_CALL fdkss_last_error(const fdkss_runtime *r) {
 fdkss_status FDKSS_CALL fdkss_destroy(fdkss_runtime *r) {
     if (!r) return FDKSS_INVALID_ARGUMENT;
     const auto status = guarded(r, [&] {
+        ModChange changing(*r);
         for (auto it = r->mods.rbegin(); it != r->mods.rend(); ++it) dispatch(**it, "stop");
         r->mods.clear();
         return FDKSS_OK;

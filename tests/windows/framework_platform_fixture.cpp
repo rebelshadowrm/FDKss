@@ -78,6 +78,7 @@ int wmain(int argc, wchar_t **argv) {
                 assert(not pcall(fdk.call, 'engine.actor_constructor_info'))
                 assert(not pcall(fdk.call, 'game.browser_info'))
                 assert(not pcall(fdk.call, 'game.overlay'))
+                assert(not pcall(fdk.call, 'game.request_reload'))
                 assert(not pcall(fdk.hook, 'application.update', 'pre', function() end))
                 fdk.log('core-start')
             end)
@@ -88,21 +89,135 @@ int wmain(int argc, wchar_t **argv) {
         using Command = DWORD (WINAPI *)(void *);
         const auto attach = reinterpret_cast<Command>(GetProcAddress(module, "FDKssAttach"));
         const auto reload = reinterpret_cast<Command>(GetProcAddress(module, "FDKssRequestReload"));
+        const auto stop = reinterpret_cast<Command>(GetProcAddress(module, "FDKssRequestStop"));
         const auto detach = reinterpret_cast<Command>(GetProcAddress(module, "FDKssRequestDetach"));
-        check(attach && reload && detach && attach(nullptr) == ERROR_SUCCESS);
+        check(attach && reload && stop && detach && attach(nullptr) == ERROR_SUCCESS);
         const auto contract = TestFrameworkProfile();
         const auto call = [] { check(native_frame(&object) == native_result.load()); };
         call(); call();
         std::thread foreign(call); foreign.join();
+        const auto invalid = directory / "Mods" / std::filesystem::path(u8"Z_\u6D4B\u8BD5");
+        check(std::filesystem::create_directory(invalid));
+        std::ofstream(invalid / "enabled.txt") << '1';
         check(reload(nullptr) == ERROR_SUCCESS); call(); call();
+        check(std::filesystem::remove(invalid / "enabled.txt") && std::filesystem::remove(invalid));
+
+        // Keep work in the adapter's queue while only CoreProbe changes instance.
+        const auto peer = directory / "Mods" / "QueuePeer";
+        std::filesystem::create_directories(peer / "Scripts");
+        std::ofstream(peer / "enabled.txt") << "1";
+        std::ofstream(peer / "Scripts" / "main.lua") << R"lua(
+            local submitted = false
+            fdk.on("update", function()
+                if not submitted and fdk.read_mod_snapshot("CoreProbe", "stage", 1) then
+                    submitted = true
+                    assert(fdk.invoke("game.console_enqueue","CoreProbe","print('expired target')") == 3)
+                end
+            end)
+        )lua";
+        const auto write = [&](const char *body) {
+            std::ofstream output(scripts / "main.lua");
+            output << body;
+            check(output.good());
+        };
+        write(R"lua(
+            fdk.on("update", function()
+                fdk.publish_mod_snapshot("stage",1,"ready")
+                assert(fdk.invoke("game.console_enqueue","CoreProbe","print('current job')") == 1)
+                assert(fdk.invoke("game.console_enqueue","QueuePeer","print('expired sender')") == 2)
+                assert(fdk.request_self_reload())
+            end)
+        )lua");
+        check(reload(nullptr) == ERROR_SUCCESS); call(); call();
+        write(R"lua(
+            local ticks = 0
+            fdk.on("update", function()
+                ticks = ticks + 1
+                if ticks ~= 3 then return end
+                for id=2,3 do
+                    local phase, status, message = fdk.invoke("game.console_result",id)
+                    assert(phase == 2 and status ~= 0 and message:find("instance"))
+                end
+                print("expired jobs cancelled")
+                assert(fdk.request_self_reload())
+            end)
+        )lua");
+        call(); call(); call();
+        // An external refresh already outstanding at the tick boundary wins.
+        write(R"lua(
+            print("overlap started")
+            local ticks = 0
+            fdk.on("update", function()
+                ticks = ticks + 1
+                if ticks == 5 then assert(fdk.reload_status() == "failed") end
+                if ticks == 1 or ticks == 5 then assert(fdk.request_self_reload()) end
+                if ticks == 3 then
+                    assert(fdk.reload_status() == "failed")
+                    print("failure retained")
+                    assert(fdk.request_self_reload())
+                end
+                if ticks == 4 then assert(fdk.reload_status() == "queued") end
+                if ticks == 6 then
+                    print("rename retained")
+                    assert(fdk.reload_status() == "queued")
+                end
+                if ticks == 7 then
+                    assert(fdk.reload_status() == "failed")
+                    print("discovery failure retained")
+                    assert(fdk.request_self_reload())
+                end
+            end)
+            fdk.on("stop", function()
+                assert(not pcall(fdk.call, "game.request_reload"))
+                assert(not pcall(fdk.invoke, "game.console_enqueue", "CoreProbe", "print('late')"))
+                print("overlap stopped")
+            end)
+        )lua");
+        check(reload(nullptr) == ERROR_SUCCESS); call(); call();
+        write("print('rejected once'); error('controlled candidate failure')");
+        check(reload(nullptr) == ERROR_SUCCESS); call(); call();
+        write("print('unexpected startup')");
+        const auto current = scripts.parent_path();
+        const auto temporary = current.parent_path() / "Renaming";
+        const auto renamed = current.parent_path() / "coreprobe";
+        check(!std::filesystem::exists(temporary));
+        std::filesystem::rename(current, temporary);
+        std::filesystem::rename(temporary, renamed);
+        // Even a different mod must not enter startup or publish an asset
+        // layer under a new spelling when this refresh is refused.
+        std::ofstream(peer / "Scripts" / "main.lua") << "print('unexpected peer startup')";
+        check(reload(nullptr) == ERROR_SUCCESS); call();
+        std::ofstream(peer / "Scripts" / "main.lua") << "-- idle fixture";
+        std::filesystem::rename(renamed, temporary);
+        std::filesystem::rename(temporary, current);
+        call();
+        // The fixture owns this isolated Mods directory. A refresh failure
+        // during enumeration must consume the pending self-reload as well.
+        const auto unavailable = directory / "Unavailable";
+        check(!std::filesystem::exists(unavailable));
+        std::filesystem::rename(directory / "Mods", unavailable);
+        const auto requested = reload(nullptr);
+        call();
+        std::filesystem::rename(unavailable, directory / "Mods");
+        check(requested == ERROR_SUCCESS);
+        call();
+        check(stop(nullptr) == ERROR_SUCCESS); call();
         check(detach(nullptr) == ERROR_SUCCESS); call(); call();
-        check(native_calls == 7);
+        check(native_calls == 21);
         check(!std::memcmp(reinterpret_cast<void *>(contract->image_base + contract->frame_rva),
                            contract->original_body.data(), contract->original_body.size()));
         std::ifstream log(directory / "FDKss.log");
         const std::string contents{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
         if (occurrences(contents, "core-start") != 2 || occurrences(contents, "core-stop") != 2 ||
-            occurrences(contents, "core-update") != 5 || contents.find("stack traceback") != contents.npos ||
+            occurrences(contents, "skipped: use letters, digits, underscores or hyphens in mod names") != 1 ||
+            occurrences(contents, "core-update") != 5 || occurrences(contents, "stack traceback") != 1 ||
+            occurrences(contents, "current job") != 1 || contents.find("expired sender") != contents.npos ||
+            contents.find("expired target") != contents.npos || occurrences(contents, "expired jobs cancelled") != 1 ||
+            occurrences(contents, "overlap started") != 1 || occurrences(contents, "overlap stopped") != 1 ||
+            occurrences(contents, "rejected once") != 1 || occurrences(contents, "[CoreProbe] failure retained") != 1 ||
+            occurrences(contents, "discovery failure retained") != 1 ||
+            occurrences(contents, "rename retained") != 1 || contents.find("unexpected startup") != contents.npos ||
+            contents.find("unexpected peer startup") != contents.npos ||
             contents.find("complete original body verified") == contents.npos) {
             std::cerr << contents; return 1;
         }

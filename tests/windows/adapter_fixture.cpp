@@ -50,6 +50,11 @@ int wmain(int argc, wchar_t **argv) {
     if (engine) {
         script << "local mutate = " << (mutate ? "true" : "false") << '\n';
         script << R"(
+        local frames = 0
+        fdk.on('update', function()
+            frames = frames + 1
+            if frames == 2 then assert(fdk.request_self_reload()) end
+        end)
         fdk.hook('application.update', 'pre', function(app, dt)
             assert(tostring(app) == 'FDK root: application' and dt == 0.25)
             fdk.log('fixture-pre')
@@ -105,7 +110,8 @@ int wmain(int argc, wchar_t **argv) {
     if (console) {
         client = std::thread([&] {
             const auto name = L"\\\\.\\pipe\\FDKss-" + std::to_wstring(GetCurrentProcessId());
-            for (const auto &query : {std::string("AdapterTest\nreturn 6 * 7"), std::string("AdapterTest\nerror('pipe-test-error')")}) {
+            for (const auto &query : {std::string("AdapterTest\nreturn 6 * 7"), std::string("AdapterTest\nerror('pipe-test-error')"),
+                    std::string("AdapterTest\nassert(fdk.request_self_reload()); return fdk.call('game.request_reload')")}) {
                 if (!WaitNamedPipeW(name.c_str(), 1000)) { console_error = "Console pipe unavailable"; break; }
                 HANDLE pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
                 if (pipe == INVALID_HANDLE_VALUE) { console_error = "Console pipe did not open"; break; }
@@ -118,8 +124,10 @@ int wmain(int argc, wchar_t **argv) {
                 ok = ok && ReadFile(pipe, response, sizeof(response), &received, nullptr);
                 CloseHandle(pipe);
                 const std::string text(response, received);
-                if (!ok || (query.find("6 * 7") != query.npos ? text != "OK\n42" :
-                    !text.starts_with("ERROR\n") || text.find("pipe-test-error") == text.npos)) {
+                const bool matched = query.find("6 * 7") != query.npos ? text == "OK\n42" :
+                    query.find("request_self_reload") != query.npos ? text == "OK\nqueued" :
+                    text.starts_with("ERROR\n") && text.find("pipe-test-error") != text.npos;
+                if (!ok || !matched) {
                     console_error = "Wrong console response: " + text; break;
                 }
             }
@@ -140,7 +148,11 @@ int wmain(int argc, wchar_t **argv) {
     if (engine) invoke_update(); else SteamAPI_RunCallbacks();
     std::ifstream log(root / "FDKss.log");
     const std::string contents{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
-    const auto start = contents.find("fixture-start");
+    const auto count = [&](const std::string &marker) {
+        size_t total = 0, offset = 0;
+        while ((offset = contents.find(marker, offset)) != contents.npos) { ++total; offset += marker.size(); }
+        return total;
+    };
     size_t updates = 0, cursor = 0;
     while ((cursor = contents.find("fixture-update", cursor)) != contents.npos) { ++updates; ++cursor; }
     if (engine) {
@@ -152,8 +164,8 @@ int wmain(int argc, wchar_t **argv) {
         }
     }
     if (contents.find("stack traceback") != std::string::npos ||
-        start == std::string::npos || updates != expected_updates ||
-        contents.find("fixture-stop") == std::string::npos ||
+        count("fixture-start") != (console ? 2u : 1u) || count("fixture-stop") != (console ? 2u : 1u) ||
+        updates != expected_updates ||
         contents.find("Hook detached") == std::string::npos) {
         std::cerr << "Wrong adapter lifecycle/update count:\n" << contents; return 1;
     }

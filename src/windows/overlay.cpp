@@ -298,9 +298,18 @@ void draw_console(ImGuiIO &io) {
         ImGui::BeginChild("property watches", ImVec2(0, 100), ImGuiChildFlags_Borders | ImGuiChildFlags_NavFlattened);
         ImGui::TextUnformatted("Live watches (4 samples/second; expired references pause)");
         for (const auto &watch : view.watches) {
+            ImGui::PushID(std::to_string(watch.owner).c_str());
             ImGui::PushID(watch.root.c_str()); ImGui::PushID(watch.field.c_str());
-            if (editing && ImGui::SmallButton("Remove")) submit({object_browser::Request::unwatch, watch.root, watch.field});
+            if (editing && ImGui::SmallButton("Remove")) {
+                object_browser::Request removal{object_browser::Request::unwatch, watch.root, watch.field};
+                removal.owner = watch.owner;
+                submit(std::move(removal));
+            }
             if (editing) ImGui::SameLine();
+            if (watch.owner) {
+                ImGui::Text("Mod #%llu", static_cast<unsigned long long>(watch.owner));
+                ImGui::SameLine();
+            }
             ImGui::Text("%s.%s:", watch.root.c_str(), watch.field.c_str()); ImGui::SameLine();
             if (watch.paused) ImGui::TextWrapped("Paused: %s", watch.error.c_str());
             else switch (watch.value.type) {
@@ -310,7 +319,7 @@ void draw_console(ImGuiIO &io) {
             case FDKSS_NUMBER: ImGui::Text("%.9g", watch.value.number); break;
             case FDKSS_STRING: ImGui::TextUnformatted(watch.value.text.c_str()); break;
             }
-            ImGui::PopID(); ImGui::PopID();
+            ImGui::PopID(); ImGui::PopID(); ImGui::PopID();
         }
         ImGui::EndChild();
         ImGui::EndTabItem();
@@ -540,26 +549,25 @@ void service(fdkss_runtime *runtime) {
     console_input::poll(focused, keys);
     if (console_input::take_close()) shown.store(false);
     if (shown.load(std::memory_order_relaxed)) refresh_panel(runtime);
+    browser.retire_missing([&](std::uint64_t owner) { return fdkss_mod_alive(runtime, owner) != 0; });
     browser.service();
     const auto job = jobs.take();
     if (!job) return;
     char output[16384]{};
-    const auto status = fdkss_execute(runtime, job->mod.c_str(), job->source.c_str(), output, sizeof(output));
+    const bool stale = job->sender &&
+        (!fdkss_mod_alive(runtime, job->sender) || !fdkss_mod_alive(runtime, job->target));
+    const auto status = stale ? FDKSS_ERROR :
+        fdkss_execute(runtime, job->mod.c_str(), job->source.c_str(), output, sizeof(output));
+    if (stale) std::snprintf(output, sizeof(output), "console request cancelled: mod instance retired");
     if (status != FDKSS_OK && !*output) std::snprintf(output, sizeof(output), "%s", fdkss_last_error(runtime));
     jobs.finish(job->id, status, output);
     std::lock_guard lock(mutex);
     history.push_back({job->id, job->mod, job->source.substr(0, 1024), std::string(output).substr(0, 4096), status});
     if (history.size() > 8) history.pop_front();
 }
-int FDKSS_CALL enqueue(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
-    if (count != 2 || args[0].type != FDKSS_STRING || args[1].type != FDKSS_STRING) {
-        std::snprintf(error, capacity, "expected target mod and Lua source strings"); return 1;
-    }
-    try {
-        fdkss_value value{}; value.type = FDKSS_INTEGER;
-        value.integer = jobs.submit(std::string(args[0].string, args[0].string_size), std::string(args[1].string, args[1].string_size));
-        return emit(sink, &value);
-    } catch (const std::exception &failure) { std::snprintf(error, capacity, "%s", failure.what()); return 1; }
+std::int64_t enqueue(std::string mod, std::string code, std::uint64_t sender, std::uint64_t target) {
+    if (!sender || !target) throw std::invalid_argument("console request needs two running mod instances");
+    return jobs.submit(std::move(mod), std::move(code), sender, target);
 }
 int FDKSS_CALL result(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if (count != 1 || args[0].type != FDKSS_INTEGER || args[0].integer <= 0) {
@@ -572,7 +580,14 @@ int FDKSS_CALL result(void *, const fdkss_value *args, std::size_t count, fdkss_
     value.integer = saved.status; if (emit(sink, &value)) return 1;
     value.type = FDKSS_STRING; value.string = saved.text.data(); value.string_size = saved.text.size(); return emit(sink, &value);
 }
-int FDKSS_CALL browser_request(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+static std::int64_t submit_browser(void *caller_runtime, object_browser::Request request) {
+    if (caller_runtime) {
+        request.owner = fdkss_native_caller(static_cast<fdkss_runtime *>(caller_runtime));
+        if (!request.owner) return 0;
+    }
+    return browser.submit(std::move(request));
+}
+int FDKSS_CALL browser_request(void *caller_runtime, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if ((count < 1 || count > 3) || args[0].type != FDKSS_STRING || args[0].string_size > 255 ||
         (!args[0].string && args[0].string_size) || (count == 2 && args[1].type != FDKSS_INTEGER) ||
         (count == 3 && (args[1].type != FDKSS_STRING || args[1].string_size > 255 ||
@@ -585,18 +600,18 @@ int FDKSS_CALL browser_request(void *, const fdkss_value *args, std::size_t coun
         if (args[1].string_size) request.field.assign(args[1].string, args[1].string_size);
         request.number = args[2].type == FDKSS_NUMBER ? args[2].number : static_cast<double>(args[2].integer);
     }
-    const auto id = browser.submit(std::move(request));
+    const auto id = submit_browser(caller_runtime, std::move(request));
     if (!id) { std::snprintf(error, capacity, "browser request queue is full or invalid"); return 1; }
     fdkss_value value{}; value.type = FDKSS_BOOLEAN; value.boolean = 1; if (emit(sink, &value)) return 1;
     value.type = FDKSS_INTEGER; value.integer = id; return emit(sink, &value);
 }
-int FDKSS_CALL browser_call(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+int FDKSS_CALL browser_call(void *caller_runtime, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if (count!=2 || args[0].type!=FDKSS_STRING || args[1].type!=FDKSS_STRING ||
         !args[0].string || !args[1].string || !args[0].string_size || !args[1].string_size ||
         args[0].string_size>255 || args[1].string_size>255) {
         std::snprintf(error,capacity,"expected object/root and verified getter name");return 1;
     }
-    const auto id=browser.submit({object_browser::Request::invoke,
+    const auto id=submit_browser(caller_runtime, {object_browser::Request::invoke,
         std::string(args[0].string,args[0].string_size),std::string(args[1].string,args[1].string_size)});
     if (!id) {std::snprintf(error,capacity,"browser queue full or getter unsupported");return 1;}
     fdkss_value value{};value.type=FDKSS_INTEGER;value.integer=id;return emit(sink,&value);
@@ -620,7 +635,7 @@ int FDKSS_CALL browser_result(void *, const fdkss_value *args, std::size_t count
     }
     return 0;
 }
-int FDKSS_CALL browser_watch(void *, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
+int FDKSS_CALL browser_watch(void *caller_runtime, const fdkss_value *args, std::size_t count, fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
     if ((count != 2 && count != 3) || args[0].type != FDKSS_STRING || args[1].type != FDKSS_STRING ||
         !args[0].string || !args[1].string || args[0].string_size == 0 || args[1].string_size == 0 ||
         args[0].string_size > 255 || args[1].string_size > 255 || (count == 3 && args[2].type != FDKSS_BOOLEAN)) {
@@ -629,7 +644,7 @@ int FDKSS_CALL browser_watch(void *, const fdkss_value *args, std::size_t count,
     const std::string root(args[0].string, args[0].string_size), field(args[1].string, args[1].string_size);
     fdkss_value value{};
     if (count == 3) {
-        const auto id = browser.submit({args[2].boolean ? object_browser::Request::watch : object_browser::Request::unwatch, root, field});
+        const auto id = submit_browser(caller_runtime, {args[2].boolean ? object_browser::Request::watch : object_browser::Request::unwatch, root, field});
         if (!id) {
             std::snprintf(error, capacity, "browser request queue is full or invalid"); return 1;
         }
@@ -637,7 +652,8 @@ int FDKSS_CALL browser_watch(void *, const fdkss_value *args, std::size_t count,
         value.type = FDKSS_INTEGER; value.integer = id; return emit(sink, &value);
     }
     const auto view = browser.snapshot();
-    for (const auto &watch : view.watches) if (watch.root == root && watch.field == field) {
+    const auto owner = fdkss_native_caller(static_cast<fdkss_runtime *>(caller_runtime));
+    for (const auto &watch : view.watches) if (watch.owner == owner && watch.root == root && watch.field == field) {
         value.type = FDKSS_INTEGER; value.integer = static_cast<std::int64_t>(watch.samples); if (emit(sink, &value)) return 1;
         value.type = FDKSS_BOOLEAN; value.boolean = watch.paused; if (emit(sink, &value)) return 1;
         value = {}; value.type = watch.value.type; value.integer = watch.value.integer;

@@ -256,6 +256,27 @@ int main() {
         const auto stopped_id = tracked.submit({object_browser::Request::write, "player", "position_x", 0, 100});
         tracked.close();
         check(tracked.lookup(stopped_id).phase == object_browser::Phase::cancelled && !tracked.service(3) && writes == 2 && x == 17);
+        using Request = object_browser::Request;
+        object_browser::Browser scoped;
+        scoped.bind(true, get, list, set);
+        Request watch{Request::watch, "player", "position_x"};
+        for (auto id : {0u, 10u, 11u}) {
+            watch.owner = id;
+            check(scoped.submit(watch) && scoped.service(1));
+        }
+        check(scoped.snapshot().watches.size() == 3);
+        Request stale{Request::write, "player", "position_x", 0, 99};
+        stale.owner = 10;
+        const auto stale_id = scoped.submit(stale);
+        check(stale_id && scoped.lookup(stale_id).phase == object_browser::Phase::pending);
+        scoped.retire_missing([](std::uint64_t id) { return id == 11; });
+        check(scoped.lookup(stale_id).phase == object_browser::Phase::cancelled);
+        check(scoped.service(2) && scoped.service(2) && !scoped.service(2));
+        const auto keep = scoped.snapshot().watches;
+        check(keep.size() == 2 && !keep[0].owner && keep[1].owner == 11 &&
+              keep[0].samples == 2 && keep[1].samples == 2 && x == 17 && writes == 2);
+        scoped.retire_missing([](std::uint64_t) { return false; });
+        check(scoped.snapshot().watches.size() == 1 && scoped.snapshot().watches.front().owner == 0);
         std::cout << "Browser owner boundary, copied values, stale/write guards, watch scheduling and limits passed\n";
         return 0;
     } catch (const std::exception &failure) { std::cerr << failure.what() << '\n'; return 1; }

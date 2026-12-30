@@ -1,10 +1,15 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.28).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.29).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+Use the exact folder name for `reload MyMod`. A running Lua or hybrid mod
+can [reload itself](docs/reference/lua-api.md#reload-one-running-mod)
+on the next tick. If startup fails, the previous instance keeps running.
+Other mods keep their own state.
 
 [Mod settings](docs/reference/lua-api.md#revisioned-mod-settings) stay readable
 when a new file would take the mod's Data directory past 4,096 entries.

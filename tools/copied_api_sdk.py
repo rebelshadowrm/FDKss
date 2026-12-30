@@ -21,7 +21,8 @@ NON_SKY=('ysx','ysxpn','daybreak1','daybreak2','horizon','kyoto')
 INTEGER_HEALTH=('daybreak1','daybreak2','horizon')
 RUNTIME_FIELDS = ('mod_name', 'version', 'json_null')
 RUNTIME_FUNCTIONS = (
-    'on', 'off', 'log', 'call', 'invoke', 'binding_kind', 'bindings', 'binding_signature',
+    'on', 'off', 'request_self_reload', 'reload_status',
+    'log', 'call', 'invoke', 'binding_kind', 'bindings', 'binding_signature',
     'bind_key', 'unbind_key', 'delay', 'every', 'cancel_timer',
     'combat_observation_capabilities', 'observe_combat', 'on_combat_resource_change',
     'save_new_data', 'read_data', 'list_data', 'decode_json', 'encode_json', 'json_array',
@@ -142,6 +143,10 @@ def runtime_declarations(data):
     if tuple(name for name, _ in fields) != expected or tuple(
             name for name, shape in fields if shape.startswith('fun(')) != RUNTIME_FUNCTIONS:
         raise ValueError('Runtime annotation fields differ from the shared Lua API')
+    declarations = {name: shape.partition(' # ')[0] for name, shape in fields}
+    if (declarations['request_self_reload'] != 'fun():boolean' or
+            declarations['reload_status'] != 'fun():"inactive"|"idle"|"queued"|"failed"'):
+        raise ValueError('Runtime reload signatures differ from the shared Lua API')
     return body
 
 

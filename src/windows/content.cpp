@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <MinHook.h>
 #include "content.h"
+#include "../mod_directories.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -133,18 +134,19 @@ std::vector<std::string> parse_exclusions(std::string_view bytes) {
     return keys;
 }
 bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void *context,
-             LayerExclusions layer_exclusions) {
+             LayerExclusions layer_exclusions, const std::vector<std::filesystem::path> *approved) {
     try {
+        // Startup callbacks can change the files between the runtime's
+        // discovery pass and indexing. Never apply a different layer name
+        // to the retained instance's suspension and exclusion snapshots.
+        const auto roots = mod_directories::enabled(mods);
+        if (approved && roots != *approved)
+            throw std::runtime_error("enabled mod folders changed during refresh");
         auto candidate = std::make_shared<Index>();
         auto selection = std::make_shared<Selection>();
         std::size_t indexed_files = 0;
-        std::vector<std::filesystem::path> roots;
-        for (const auto &entry : std::filesystem::directory_iterator(mods)) {
-            if (entry.is_directory() && std::filesystem::is_regular_file(entry.path() / "enabled.txt") &&
-                std::filesystem::is_directory(entry.path() / "Assets")) roots.push_back(entry.path());
-        }
-        std::sort(roots.begin(), roots.end());
         for (const auto &root : roots) {
+            if (!std::filesystem::is_directory(root / "Assets")) continue;
             const auto layer = candidate->layers.size();
             const auto name = utf8(root.filename());
             const auto assets = std::filesystem::canonical(root / "Assets");
@@ -169,6 +171,8 @@ bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void
                 entries.push_back({layer, destination});
             }
         }
+        if (mod_directories::enabled(mods) != roots)
+            throw std::runtime_error("enabled mod folders changed during indexing");
         selection->index = std::move(candidate);
         publish(std::move(selection));
         failure(""); return true;

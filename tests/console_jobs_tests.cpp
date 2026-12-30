@@ -14,6 +14,8 @@ template<class Work> void rejects(Work work) {
 int main() {
     try {
         console_jobs::Queue queue;
+        rejects([&] { queue.submit("Test", "return 1", 3, 0); });
+        rejects([&] { queue.submit("Test", "return 1", 0, 4); });
         rejects([&] { queue.submit("", "return 1"); });
         rejects([&] { queue.submit("Test", std::string(8193, 'x')); });
         rejects([&] { queue.submit("Test", std::string("return\0x", 8)); });
@@ -27,11 +29,16 @@ int main() {
         for (auto id : ids) {
             check(queue.lookup(id).phase == Phase::pending);
             const auto job = queue.take(); check(job && job->id == id && job->source == "return 1");
+            check(!job->sender && !job->target);
             check(!queue.take() && queue.lookup(id).phase == Phase::pending);
             rejects([&] { queue.finish(id + 1, 0, "wrong request"); });
             queue.finish(id, 0, "1");
             const auto result = queue.lookup(id); check(result.phase == Phase::complete && result.status == 0 && result.text == "1");
         }
+        const auto scoped = queue.submit("Test", "return 2", 3, 4);
+        const auto owned = queue.take();
+        check(owned && owned->id == scoped && owned->sender == 3 && owned->target == 4);
+        queue.finish(scoped, 0, "2");
         for (int i = 0; i < 16; ++i) {
             const auto id = queue.submit("Test", "return 3");
             check(queue.take()->id == id); queue.finish(id, 1, std::string(20000, 'x'));

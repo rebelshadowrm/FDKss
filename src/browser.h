@@ -28,6 +28,7 @@ struct Watch {
     double due = 0;
     std::uint64_t samples = 0;
     bool paused = false;
+    std::uint64_t owner = 0;
 };
 struct View {
     std::vector<Row> rows;
@@ -45,6 +46,7 @@ struct Request {
     std::int64_t offset = 0;
     double number = 0;
     std::int64_t id = 0; // Assigned by submit; zero is an automatic watch sample.
+    std::uint64_t owner = 0; // Zero denotes a request from the interactive UI.
 };
 enum class Phase { unknown, pending, succeeded, failed, cancelled, expired };
 struct Result { Phase phase = Phase::unknown; std::string error; std::vector<Value> values; };
@@ -187,6 +189,19 @@ public:
     View snapshot() const { std::lock_guard lock(mutex_); return view_; }
     void clear() { std::lock_guard lock(mutex_); cancel(); view_ = {}; }
     void close() { std::lock_guard lock(mutex_); closed_ = true; cancel(); view_ = {}; }
+    // The owner thread checks these IDs outside Lua before dispatch. The
+    // predicate only tests liveness. It must never call back into the browser.
+    template<class Alive> void retire_missing(Alive alive) {
+        std::lock_guard lock(mutex_);
+        std::erase_if(requests_, [&](const Request &request) {
+            if (!request.owner || alive(request.owner)) return false;
+            remember(request.id, {Phase::cancelled, "Browser requester retired before execution"});
+            return true;
+        });
+        if (std::erase_if(view_.watches, [&](const Watch &watch) {
+                return watch.owner && !alive(watch.owner);
+            })) ++view_.revision;
+    }
     // Called only on the adapter's verified engine thread, outside all GUI locks.
     bool service(double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count()) {
         if (!std::isfinite(now)) return false;
@@ -200,12 +215,13 @@ public:
                     if (!it->paused && it->due <= now && (next == view_.watches.end() || it->due < next->due)) next = it;
                 if (next == view_.watches.end()) return false;
                 request = {Request::watch, next->root, next->field};
+                request.owner = next->owner;
             } else { request = std::move(requests_.front()); requests_.pop_front(); running_ = request.id; }
         }
         View result = snapshot(); result.error.clear();
         if (request.kind == Request::watch || request.kind == Request::unwatch) {
             auto existing = std::find_if(result.watches.begin(), result.watches.end(), [&](const Watch &watch) {
-                return watch.root == request.root && watch.field == request.field;
+                return watch.owner == request.owner && watch.root == request.root && watch.field == request.field;
             });
             if (request.kind == Request::unwatch) {
                 if (existing != result.watches.end()) result.watches.erase(existing);
@@ -214,6 +230,7 @@ public:
                 else {
                     if (existing == result.watches.end()) {
                         result.watches.push_back({request.root, request.field}); existing = result.watches.end() - 1;
+                        existing->owner = request.owner;
                     }
                     existing->error.clear(); existing->value = {};
                     existing->paused = !read(existing->root, existing->field, existing->value, existing->error);

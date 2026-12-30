@@ -115,6 +115,8 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(stub, (ROOT / 'include/fdkss' / RUNTIME_ANNOTATION).read_bytes())
             self.assertEqual(hashlib.sha256(stub).hexdigest(), core['annotation_sha256'])
             self.assertEqual(core['lua_functions'], ['fdk.' + name for name in RUNTIME_FUNCTIONS])
+            self.assertIn('fdk.request_self_reload', core['lua_functions'])
+            self.assertIn('fdk.reload_status', core['lua_functions'])
             self.assertEqual(core['lua_fields'], ['fdk.' + name for name in RUNTIME_FIELDS])
             for field in ('native_properties','native_methods','native_calls'):self.assertEqual(report[field],[])
             self.assertFalse(report['runtime_support_inferred'])
@@ -304,6 +306,13 @@ class CatalogTests(unittest.TestCase):
                     self.assertEqual(full.count('---@field ' + field + ' '), 1)
         for malformed in (b'', b' ' * 65537, b'print("bad")\n' + data,
                           data.replace(b'---@field delay ', b'---@field misplaced '),
+                          data.replace(b'---@field request_self_reload ', b'---@field reload_status '),
+                          data.replace(b'request_self_reload fun():boolean', b'request_self_reload fun(name:string):boolean'),
+                          data.replace(b'request_self_reload fun():boolean', b'request_self_reload fun():integer'),
+                          data.replace(b'request_self_reload fun():boolean ', b'request_self_reload fun():boolean | nil '),
+                          data.replace(b'"queued"|"failed" ', b'"queued"|"failed" | "lost" '),
+                          data.replace(b'reload_status fun()', b'reload_status fun(name:string)'),
+                          data.replace(b'"queued"|"failed"', b'"queued"|"lost"'),
                           data.replace(b'fdk = fdk or {}', b'fdk = {}')):
             with self.assertRaises(ValueError):
                 runtime_declarations(malformed)

@@ -69,9 +69,37 @@ int main() {
             return true;
         };
         auto all = +[](const char *, void *) { return true; };
-        require(refresh(root, all, nullptr, exclusions) && status().files == 2);
+        const std::vector<fs::path> approved{root / "A", root / "Z"};
+        require(refresh(root, all, nullptr, exclusions, &approved) && status().files == 2);
         require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
         require(provider("script/scena/other.dat", provider_name) && provider_name == "Z");
+        // Change a later folder while collecting layer snapshots. Recheck
+        // the spelling before publishing any newly built selection.
+        auto rename_later = +[](const char *name, void *context) {
+            const auto &mods = *static_cast<const fs::path *>(context);
+            if (std::string_view(name) == "A") {
+                fs::rename(mods / "Z", mods / "Temporary");
+                fs::rename(mods / "Temporary", mods / "z");
+            }
+            return true;
+        };
+        auto directory = root;
+        if (refresh(root, rename_later, &directory, exclusions))
+            throw std::runtime_error("published a changed folder set");
+        require(error().find("during indexing") != std::string::npos);
+        // A rename during candidate startup precedes indexing. A different
+        // spelling has no exclusions and would appear active by default.
+        require(!refresh(root, all, nullptr, exclusions, &approved));
+        require(error().find("during refresh") != std::string::npos);
+        select_layers(all, nullptr, exclusions);
+        require(provider("script/scena/map.dat", provider_name) && provider_name == "A");
+        auto suspended = +[](const char *name, void *) { return std::string_view(name) != "Z"; };
+        select_layers(suspended, nullptr, exclusions);
+        require(!refresh(root, suspended, nullptr, exclusions, &approved));
+        select_layers(suspended, nullptr, exclusions);
+        require(provider("script/scena/other.dat", provider_name) && provider_name.empty());
+        fs::rename(root / "z", root / "Temporary");
+        fs::rename(root / "Temporary", root / "Z");
         select_layers(only, neither, exclusions);
         require(status().files == 0);
         select_layers(all, nullptr, exclusions);

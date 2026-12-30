@@ -9,7 +9,7 @@ Richer engine capabilities remain bounded to their accepted per-game packs.
 
 | Workflow | Implemented FDKss capability | Remaining limitation |
 | --- | --- | --- |
-| Lua scripting | Lua 5.4, isolated mod states, lifecycle, reload, timers, keybindings, binding discovery and persistent create-only per-mod data files with filename discovery. [Shared Lua editor declarations](copied-api-sdk.md) accompany all eight SDK bundles. | General gameplay script execution and unrestricted native calls are not implemented |
+| Lua scripting | Lua 5.4, isolated mod states, [single-mod reload](lua-api.md#reload-one-running-mod), timers, keybindings, binding discovery and persistent create-only per-mod data files with filename discovery. [Shared Lua editor declarations](copied-api-sdk.md) accompany all eight SDK bundles. | Startup side effects can survive a failed reload. General gameplay script execution and unrestricted native calls are not implemented. |
 | Console diagnostics | The [Windows client](tools.md#console-transfer-timeouts) identifies which transfer timed out or failed while waiting. The inspector uses the same client. | A canceled transfer cannot establish whether the game executed a command. |
 | C++ mods | Versioned C ABI, native/hybrid mods and shadow-copy reload | Engine calls remain limited to registered, verified operations |
 | Object search | [Guarded Sky Actor searches](engine-api.md#current-roots-and-scene-actors), copied Scene trees, class/name filters, RTTI inheritance, guarded Sky player selection and same-Scene proximity queries on the six non-Sky profiles | An observed lifetime change can interrupt Sky searches until the next update. Unobserved reuse remains possible. Copy-local indices expire with the snapshot. |

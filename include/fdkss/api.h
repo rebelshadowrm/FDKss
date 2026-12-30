@@ -89,7 +89,9 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_emit_mod_values(fdkss_runtime *, uint64_
    equal bounds leave integers unrestricted (existing raw-return hooks use 0,0). */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_filter_values(fdkss_runtime *, const char *event,
     fdkss_value *arguments, size_t count, size_t writable_index, double minimum, double maximum);
-/* Explicit hot reload at a frame boundary. Replaces only a successfully loaded mod. */
+/* Reload or load the exact enabled folder name, including case. A rejected
+   candidate leaves the previous instance running. An explicit attempt consumes
+   that instance's pending self-reload request, including on failure. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_reload(fdkss_runtime *, const char *mod_name);
 /* Stop/unload one loaded mod; does not edit its enabled marker or other mods. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_unload(fdkss_runtime *, const char *mod_name);

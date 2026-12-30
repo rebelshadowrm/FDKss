@@ -80,12 +80,13 @@
       "id": "P01.mod-identity.case-alias",
       "operation": "Reload a single mod by its exact name and preserve its peers",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
-      "states": "Windows standalone host on a case-insensitive volume and shared owner-thread mod lifecycle",
+      "states": "Exact folder names in the standalone host and single-mod requests on a running owner thread",
       "status": "partial",
-      "validation": ["installed-verified"],
+      "validation": ["synthetic-verified"],
       "release": "unshipped",
-      "evidence": ["DECISIONS.md#keep-a-single-active-instance-per-mod", "milestones/M01-installed-author-platform.md#reload-by-mod-name", "../reference/lua-api.md#mod-layout-and-lifecycle"],
-      "limits": "The installed result is a defect reproduction on RC27 and RC28. A case-only reload can leave two active instances for one folder. Exact replacement, failed reload and continued peer delivery need independent game checks."
+      "planned_candidate": "v0.8.0-rc.29",
+      "evidence": ["DECISIONS.md#keep-a-single-active-instance-per-mod", "milestones/M01-installed-author-platform.md#reload-by-mod-name", "milestones/M01-installed-author-platform.md#selective-replacement", "../reference/lua-api.md#reload-one-running-mod"],
+      "limits": "RC27 and RC28 accepted the wrong case on Windows. Test the new behavior in the installed host and each game separately. Startup effects can survive a failure. No dependency ordering or automatic file watching."
     },
     {
       "id": "P02.copied-scene-actor-discovery",

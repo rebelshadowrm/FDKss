@@ -174,9 +174,12 @@ runtime owner thread; borrowed arguments, result sinks, host and context must
 not outlive their documented callbacks/state. Never start engine work in DllMain.
 Stop must release state, join owned threads and tolerate partial startup.
 
-Native reload uses shadow copies so rebuilt source DLLs can be replaced. A failed
-candidate retains the previous mod; successful replacement shuts down the old
-state. Startup side effects are not automatically rolled back. An update/event
+Native reload uses shadow copies so rebuilt source DLLs can be replaced.
+Use the exact mod folder name. A hybrid mod can [queue its own replacement](lua-api.md#reload-one-running-mod)
+from Lua. Finish writing both components first. If one is absent, the
+loader may accept the other as a standalone mod. On failure the previous
+mod keeps running. A successful replacement shuts down the old state. Startup
+side effects are not automatically rolled back. An update/event
 failure disables the affected native component. C++ access does not expand the
 verified engine API: arbitrary receivers, lifetimes and signatures remain
 unsupported until independently established.

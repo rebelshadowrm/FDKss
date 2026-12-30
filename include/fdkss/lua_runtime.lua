@@ -90,6 +90,8 @@
 ---@field json_null userdata JSON null sentinel.
 ---@field on fun(event:string, callback:function):integer Subscribe to an event. Update receives elapsed engine seconds.
 ---@field off fun(token:integer):boolean Remove an event subscription.
+---@field request_self_reload fun():boolean # Request one replacement at the next valid owner tick. False if already queued.
+---@field reload_status fun():"inactive"|"idle"|"queued"|"failed" # Status of this mod instance. A successful replacement starts idle.
 ---@field log fun(message:string) Write to the mod log.
 ---@field call fun(name:string, input?:string):string Call an available string binding.
 ---@field invoke fun(name:string, ...:FDKScalar):...:FDKScalar Call an available typed binding and receive its scalar results.
