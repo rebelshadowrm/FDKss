@@ -394,6 +394,11 @@ Scene Actor paging can include a pinned base type and its descendants, with each
 
 The shared Lua runtime encodes compact deterministic JSON, including explicitly empty arrays, for mod-owned files and inter-mod data. [Lua calls and values](lua-api.md#calls-and-values)
 
+[Revisioned settings](lua-api.md#revisioned-mod-settings) use create-only
+files. Each write counts all entries in the mod's Data directory, including
+hidden staging files. Busy and full errors leave earlier revisions in place.
+Mods still need a policy for conflicting edits and save identity.
+
 Mods can observe the latest copied publication, including a value sent before the consumer started. [Lua snapshots](lua-api.md#share-the-latest-value-with-another-mod)
 
 QuartzNotebook can transfer loadout bytes between mods and installed tools while keeping named files create-only. [Transfer Quartz loadouts](engine-api.md#transfer-quartz-loadouts-between-mods-and-tools)

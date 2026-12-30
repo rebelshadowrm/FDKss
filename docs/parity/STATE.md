@@ -11,9 +11,11 @@ selects `P01.mod-data.directory-capacity` across all eight profiles.
 In the [installed reproduction](milestones/M01-installed-author-platform.md#data-directory-capacity)
 an interrupted staging folder used the last entry. The next settings
 commit reported success, then listing and configuration reads failed.
-Check the actual limit with another writer, interruptions and a restart.
-Keep existing revisions readable. Test the installed repair in the host
-and on all eight protected fields, starting with a non-Sky game.
+The [candidate repair](milestones/M01-installed-author-platform.md#rc28-candidate-checks)
+has passed two-process contention and interruption checks on Windows
+and Linux. Verify the integrated Windows package in the host and across
+all eight protected fields, starting with a non-Sky game. Repeat in
+fresh processes before promoting a runtime claim.
 
 ## Current scope
 

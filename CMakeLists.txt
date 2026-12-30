@@ -107,7 +107,7 @@ if(BUILD_TESTING)
     find_package(Threads REQUIRED)
     add_executable(fdkss_mod_configuration_tests tests/mod_configuration_tests.cpp)
     target_include_directories(fdkss_mod_configuration_tests PRIVATE src)
-    target_link_libraries(fdkss_mod_configuration_tests PRIVATE lua_runtime fdkss_json)
+    target_link_libraries(fdkss_mod_configuration_tests PRIVATE lua_runtime fdkss_json Threads::Threads)
     add_test(NAME fdk_mod_configuration COMMAND fdkss_mod_configuration_tests
         "${CMAKE_CURRENT_SOURCE_DIR}/include/fdkss/configuration.lua"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/mod_configuration_tests.lua"

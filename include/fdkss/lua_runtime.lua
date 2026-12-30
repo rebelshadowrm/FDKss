@@ -104,9 +104,9 @@
 ---@field combat_observation_capabilities fun():FDKCombatObservationCapabilities Discover registered observation sources.
 ---@field observe_combat fun(stream:'activity'|'resources'|'party_resources', seconds:number, callback:fun(row:FDKCombatActivityObservation|FDKCombatResourceObservation|FDKCombatPartyResourceObservation), party_id?:1|2):integer?, 'unsupported'? Supply party_id for party_resources. Cancel with fdk.cancel_timer.
 ---@field on_combat_resource_change fun(callback:fun(row:FDKCombatResourceChange), with_target_status?:boolean):integer?, 'unsupported'? Unsubscribe with fdk.off.
----@field save_new_data fun(filename:string, bytes:string):boolean Create a mod-owned file up to 64 KiB. False when the filename is taken.
+---@field save_new_data fun(filename:string, bytes:string):boolean Create up to 64 KiB. False for a taken name. A new name raises an error if busy or full (4096 entries).
 ---@field read_data fun(filename:string):string|nil Read a mod-owned file up to 64 KiB. Nil if absent.
----@field list_data fun():string[] Portable files in this mod's Data directory, in bytewise order.
+---@field list_data fun():string[] Portable files in bytewise order. Over 4096 entries including filtered names raises an error.
 ---@field decode_json fun(bytes:string):any Decode bounded UTF-8 JSON. Compare null with fdk.json_null.
 ---@field encode_json fun(value:any):string Encode up to 64 KiB of UTF-8 JSON with ordered object keys.
 ---@field json_array fun():table A new table that encodes as an array even when empty.

@@ -1,10 +1,14 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.27).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.28).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+[Mod settings](docs/reference/lua-api.md#revisioned-mod-settings) stay readable
+when a new file would take the mod's Data directory past 4,096 entries.
+The write raises a Lua error. Earlier revisions stay in place.
 
 In both Sky games, a lifetime notification can interrupt
 [Scene Actor searches](docs/reference/engine-api.md#current-roots-and-scene-actors).
