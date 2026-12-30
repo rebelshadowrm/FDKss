@@ -414,6 +414,28 @@
       "limits": "The protected archive verified the settled copies on all six profiles. Refusal across a same-identifier completion was verified synthetically. Unobserved changes and retained Actor lifetime remain open."
     },
     {
+      "id": "P03.kyoto.stock-character-release.order",
+      "operation": "Identify the stock character release and order it against deferred deletion and direct Scene membership",
+      "profiles": ["kyoto"],
+      "states": "Stock EV_01_18_04, event 1283, selector 1 on one Actor generation",
+      "status": "research",
+      "validation": [],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#defer-the-kyoto-classroom-route", "milestones/M04-ownership.md#kyoto-route-reassessment"],
+      "limits": "Classroom route deferred. Neither a caller candidate nor a matching selector establishes dispatch, generation continuity or retirement order."
+    },
+    {
+      "id": "P03.sky.cached-page.issuance",
+      "operation": "Refuse cached Actor selection after an observed lifetime change before the next owner update",
+      "profiles": ["sky1", "sky2"],
+      "states": "Guarded Scene Actor enumeration and selection in one update",
+      "status": "partial",
+      "validation": [],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#guard-cached-sky-actor-pages", "milestones/M04-ownership.md#sky-actor-page-issuance"],
+      "limits": "Synthetic tests of both adapters reproduced stale issuance. Corrected behavior, protected field comparisons and candidate checks remain pending."
+    },
+    {
       "id": "P03.sky1-guarded-selected-actor-reference",
       "operation": "Inspect an observed Sky 1 Actor reference and refuse an incompatible Scene epoch",
       "profiles": [

@@ -13,6 +13,12 @@ For parity work, start with the [charter](docs/parity/GOAL.md) and
 [current state](docs/parity/STATE.md). Follow the active milestone's evidence
 and release gates across all eight profiles. Reconcile the checkout, game builds
 and publication state on resume, and checkpoint before advancing the milestone.
+At resume, selection, queue restore, prerequisite completion, PR or release
+closeout and dispatch, check the parent in [decisions](docs/parity/DECISIONS.md)
+under charter §6.2. Preserve deferrals across aliases and successful child
+tasks. Only a superseding decision with new evidence can reopen a route.
+Reconcile pending actions before retrying. Apply §9.5 to the exiting work
+and keep private evidence and cleanup receipts outside Git.
 
 Read README.md, CONTRIBUTING.md and the relevant public guide before changing a
 capability. ROADMAP.md owns public priorities; docs/reference/supports.md and

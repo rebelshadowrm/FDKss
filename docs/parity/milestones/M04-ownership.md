@@ -1,5 +1,39 @@
 # M04 Native lifetime and general-object prerequisites
 
+## Sky Actor page issuance
+
+[Active decision](../DECISIONS.md#guard-cached-sky-actor-pages) ·
+`P03.sky.cached-page.issuance` · Sky 1 and Sky 2.
+
+December 30, 2026. The Windows profile fixture copied a one-Actor Scene
+and held the first reference. A worker then notified the lifetime registry
+of destruction after the fixture removed that Actor from the Scene. The
+memory remained readable. On both Sky adapters the first reference expired,
+but another page request in the same update issued a new reference with
+status `current`. A constructor notification at the same address also
+allowed a new reference from the old page.
+
+Require a stable collection through selection. Refuse the affected page
+without emitting a cursor or any references. At the next owner update,
+an empty collection must stay empty and a replacement must get a new
+reference. Neither result may restore the expired reference. The fixture
+uses synthetic memory and the two actual adapters. It does not establish
+how often that sequence occurs in a game.
+
+Compare unchanged, retired and same-address replacement cases before
+another update. Stop at the first stale or partial result and identify
+the first observable generation change the adapter missed. Preserve
+unaffected references. Check the cost of valid pages and keep lifetime
+callbacks bounded. If a protected field is unavailable, use the independent
+synthetic collection and direct-slot controls while recording the gap.
+
+Before shipping a fix, independently compare current selections on both
+pinned fields across reload, check stale-reference refusal and restoration,
+and run the eight-profile core regression on the exact candidate. Natural
+reuse, unobserved destruction paths and general ownership remain open.
+The [Kyoto deferral](../DECISIONS.md#defer-the-kyoto-classroom-route)
+applies at every handoff. Earlier proposals below are historical.
+
 ## Guarded Sky 1 reference reads
 
 Two fresh protected runs from the published RC5 package exercised the
@@ -1336,9 +1370,7 @@ copies. The runner verified that every original profile was restored.
 
 The barrier crossing above used a separate development build. The
 package tests establish field observations across reload. They cannot
-rule out a replacement between samples. The next lifetime check will
-compare character removal during `EV_01_18_04` with the deferred list
-and the Scene slot.
+rule out a replacement between samples.
 
 ### Bound slot poses across updates
 
@@ -1388,7 +1420,7 @@ Generated tests cover a changed Sky token at the same address, a Kyoto
 selector change with an unchanged slot count, changes during a read,
 failed loader completions and restored counts after refusal. The live
 tests cannot rule out reuse between calls or establish release order.
-The next lifetime check remains the later `EV_01_18_04` event.
+
 
 #### RC18 package checks
 
@@ -1417,8 +1449,7 @@ every original profile was restored.
 
 The separate [barrier crossing](#held-readers-at-the-kyoto-barrier)
 tested permanent refusal after a slot count change. Neither test rules
-out reuse between samples. The next step is to compare character release
-in `EV_01_18_04` with the deferred list and the Scene slot.
+out reuse between samples.
 
 ### Bound player locations
 
@@ -1475,8 +1506,7 @@ normal exit and restoration of the original save directory.
 This tests a destroyed Actor with a different replacement address. A switch
 and return between samples can escape detection. A matching locator and
 slot count on a controller build still leave continuous identity open.
-The next Kyoto test compares the stock `EV_01_18_04` release with the
-deferred list and the Scene slot.
+
 
 #### RC19 package checks
 
@@ -1517,9 +1547,7 @@ control watches, 26 unique lookups, missing and unavailable controls
 and 16 malformed requests. The other builds refused Kyoto lookups
 in all 14 checks.
 
-The Sky 1 test leaves same-address reuse open. The next Kyoto test
-compares character release in `EV_01_18_04` with the deferred list
-and the Scene slot.
+The Sky 1 test leaves same-address reuse open.
 
 ### Bound party inventory
 
@@ -1620,9 +1648,7 @@ updates after cancellation.
 Every accepted run verified restoration of the original profile and
 hooks, normal exit and no remaining owned process. These comparisons
 sample party stock. They cannot establish continuous inventory or
-Actor identity or detect every switch between reads. In Kyoto we still
-need to compare character release in `EV_01_18_04` with the deferred
-list and the Scene slot.
+Actor identity or detect every switch between reads.
 
 ## Kyoto after the Return prompt
 
@@ -1808,11 +1834,27 @@ hook restoration, normal exit and the original profile. The standard
 single-field report correctly refused the changed field. Keep these
 results separate.
 
-Verify both observed Close patterns offline before another copied run.
-Review the planner and each explanation separately. Stop before selecting
-a card, redrawing or starting class. Identify the actual event and caller
-before comparing a character's release with the deferred list and direct
-Scene slot.
+## Kyoto route reassessment
+
+December 30, 2026. Trials 85 through 107 all carried the same character
+release objective. Nine passed a narrower test. Trials 85 through 88
+omitted the release-order result. The remaining 19 reviewers explicitly
+reported it unconfirmed by design. These were route and observation checks.
+They could establish a new field, a load sequence or a transport result
+without identifying a character release.
+
+Trials 104 and 107 stopped at the illustrated redraw explanation. Trial
+105 stopped during a console read and trial 106 expired during review.
+On 107 the mirror observer tracked selector 43000. The later field checks
+considered events 1271, 1374 and 1375. Flag 12081 was clear after reload.
+Neither the flag nor the shared field identifies the caller of
+`chr_release(1)`. The two Close patterns passed offline checks.
+
+The [decision](../DECISIONS.md#defer-the-kyoto-classroom-route) defers
+`P03.kyoto.stock-character-release.order`, including trial 108.
+Any future navigation test still needs a fresh protected copy and separate
+review of each explanation. Stop before card selection, redraw, class or
+save. No live retirement or retained-reference claim follows from this work.
 
 ## RC26 package checks
 
