@@ -103,3 +103,23 @@ check the actual example against independent copies across Lua reload.
 The [two classroom timeouts](milestones/M04-ownership.md#kyoto-planner-and-release-callers)
 involved separate console reads. Verify that transport independently
 before resuming the character release investigation.
+
+## Identify which console transfer stopped
+
+December 29, 2026. Two read-only Kyoto checks reported the same console
+timeout. The old client used that message for every unsuccessful wait
+during the request, reply and acknowledgment. The
+[timed follow-up](milestones/M04-ownership.md#kyoto-console-observations)
+completed without an interruption. None of those records identifies the
+earlier wait result.
+
+Report the [transfer and outcome](../reference/tools.md#console-transfer-timeouts).
+Save the Windows error before requesting cancellation. Drain the pending
+operation before releasing its buffer or event. A late completion leaves
+the game command's outcome uncertain. Keep the existing exception for the
+initial read-only readiness query. A failed wait ends the check.
+
+The Windows tests exercise cancellation and reuse of a local pipe. A
+simulated peer covers each transfer, completion during cancellation and
+short writes. A new game run can establish the cause of an interruption
+only if it captures the failure itself.

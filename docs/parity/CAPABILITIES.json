@@ -543,6 +543,18 @@
       "limits": "Immediate local calls only. Links require exact declarations. No indirect calls, reachability, execution or object lifetime proof."
     },
     {
+      "id": "P09.console-wait-diagnostics",
+      "operation": "Identify a timeout or failed wait during a console request, reply or acknowledgment and preserve the Windows failure code.",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Windows client with a pending local pipe transfer. The shared runner has a bounded retry for the initial read-only state query.",
+      "status": "partial",
+      "validation": ["synthetic-verified"],
+      "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.26",
+      "evidence": ["../reference/tools.md#console-transfer-timeouts", "DECISIONS.md#identify-which-console-transfer-stopped", "milestones/M04-ownership.md#kyoto-console-observations"],
+      "limits": "Cancellation and recovery use a local test pipe. Failed waits and completion races are simulated. A transfer error cannot prove command execution or explain earlier interruptions."
+    },
+    {
       "id": "P12.typed-call-arguments",
       "operation": "Inspect immediate argument types and match stored floats in copied program and event call searches.",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],

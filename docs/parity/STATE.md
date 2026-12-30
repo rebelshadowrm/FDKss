@@ -520,10 +520,10 @@ follows the `chr_release` candidate at 124405 in file order.
 [PR #81](https://github.com/rebelshadowrm/FDKss/pull/81) recorded RC24 at
 `b9d8d97e68f4d6ea8ff838474cba2129be4b1e20`.
 
-In the latest [Kyoto route checks](milestones/M04-ownership.md#kyoto-planner-and-release-callers),
+In earlier [Kyoto route checks](milestones/M04-ownership.md#kyoto-planner-and-release-callers),
 one run reached the illustrated redraw explanation. The controller
-stopped before sending input there. Two read-only console timeouts
-left the lifecycle checks incomplete. Both runs closed normally and
+stopped before sending input there. Two read-only queries reported
+timeouts and left the lifecycle checks incomplete. Both runs closed normally and
 restored original data. The order of removal remains unresolved.
 
 [PR #82](https://github.com/rebelshadowrm/FDKss/pull/82) added
@@ -535,7 +535,17 @@ Six support the interruption callback. Both Sky builds refused the
 subscription and kept map ID access. Synthetic tests verified recovery
 after a read failure. No such failure occurred in the live runs.
 
-Diagnose the console timeouts before resuming on a fresh copy.
+[PR #83](https://github.com/rebelshadowrm/FDKss/pull/83) recorded RC25 at
+`b37e3a8c67372ef9e50bec02d3748a7923bec7b3`.
+
+In a later [Kyoto run](milestones/M04-ownership.md#kyoto-console-observations),
+all 1,348 timed reads completed. The earlier diagnostics could not
+distinguish a timeout from a failed Windows wait. The
+[console client](../reference/tools.md#console-transfer-timeouts) now reports
+the transfer and outcome. Verify the installed client and core lifecycle
+on all eight pinned builds for RC26.
+
+Check the two observed Close patterns offline before the next copied run.
 Review each explanation separately. Stop before choosing a card,
 redrawing or starting a class.
 Trace Kyoto's stock EV_01_18_04 dungeon event from a copied save, then compare its character release with the deferred list and the Scene slot.

@@ -1767,8 +1767,8 @@ planner and two explanations accepted one input each. The next
 explanation showed how to redraw. A second image check disagreed, so
 the controller stopped before sending input. Both journals recorded
 seven loads. The state trace survived Lua reload. The next console
-read timed out. The second run stopped during passive observation
-after load 2, `C0020`, when another read timed out. Neither run passed
+read reported a timeout. The second run stopped during passive observation
+after load 2, `C0020`, with the same message. Neither run passed
 the lifecycle check. Both released every input, restored the original
 hooks and profile, and exited normally. Flag 12081 remained clear.
 
@@ -1779,8 +1779,37 @@ microseconds. Both orders still fit the measurements. Even though both
 queue samples were empty, the gaps between samples leave room for a
 short-lived entry.
 
-Diagnose the console stall before resuming on a fresh copy. Verify
-the planner and each explanation separately. Stop before selecting
-a card, redrawing or starting class. A later observation must identify
-the actual event and caller before comparing a character's release
-with the deferred list and direct Scene slot.
+## Kyoto console observations
+
+December 29, 2026. On a fresh copied run, the first menu review expired
+before any field input. The next run recorded all three
+[console transfers](../../reference/tools.md#console-transfer-timeouts)
+on 1,336 passive queries and 12 queries after reload. The client waited
+for 1,345 replies. The longest observed wait was 199.5666 ms against a
+one-second limit. The request and acknowledgment writes completed without
+waiting. No query needed a retry. These timings cannot explain the two
+earlier failures.
+
+At the mirror, 8,223 pairs placed the copied address in managed entry 14
+and Scene slot 480. The next 1,788 pairs found it in neither list. The
+40.1275 ms gap between those groups could hide a deferred entry or
+either removal order. The address alone cannot establish identity.
+
+After leaving the training floor, 443 of 446 observation pairs agreed.
+Two transitions and one disagreement stayed excluded. The two load
+journals agreed on all seven loads, including consecutive visits to
+`E0020`. At `C0015`, the planner and two explanations each accepted one
+input. Two pixels in the Close control failed the image check on the
+illustrated redraw explanation. The controller stopped there. All 47
+field inputs were released. No card, redraw, class or save was selected.
+
+The route check verified the transition from `D0200` to `C0015`, reload,
+hook restoration, normal exit and the original profile. The standard
+single-field report correctly refused the changed field. Keep these
+results separate.
+
+Verify both observed Close patterns offline before another copied run.
+Review the planner and each explanation separately. Stop before selecting
+a card, redrawing or starting class. Identify the actual event and caller
+before comparing a character's release with the deferred list and direct
+Scene slot.
