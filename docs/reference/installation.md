@@ -36,8 +36,10 @@ can run without a game:
 .\build\Release\fdkss_host.exe .\examples\Mods
 ```
 
-Enter `tick`, `reload HelloFDK` or `quit`. Engine APIs are unavailable in this host;
-`emit map.loaded Rolent` simulates an event rather than observing a real map.
+Enter `tick`, `reload HelloFDK` or `quit`. Use the exact mod folder name,
+including case. A running mod can also [request its own reload](lua-api.md#reload-one-running-mod).
+Engine APIs are unavailable in this host. The command `emit map.loaded Rolent`
+simulates a map event.
 
 For an offline scenario, use the same host with an explicit tick duration
 and command input on stdin.

@@ -12,9 +12,25 @@ Mods/MyMod/Scripts/main.lua
 Mods/MyMod/Scripts/helper.lua
 ```
 
-Mod names use letters, digits, underscores and hyphens. The marker enables initial
-loading; deleting it does not unload an already running mod. Each Lua mod has its
-own state. Initial loading is alphabetical; shutdown is in reverse order.
+Mod names use ASCII letters, digits, underscores and hyphens. Before
+startup the loader logs and skips invalid names. If it cannot scan the
+Mods directory, no mod starts and the host can retry. Use the exact
+folder name, including case, even on Windows. With only `MyMod` installed,
+`reload mymod` fails before startup. Distinct directories on case-sensitive
+filesystems can have names that differ in case. Unload before renaming a mod.
+If two case variants link to the same directory, startup loads one copy.
+It prefers a real directory to a symlink, then the first name in lexical
+order. If a game refresh finds a case-only rename before startup, it keeps
+the old mods and asset index. A failed scan or ambiguous rename consumes
+pending self-reloads and reports `failed`. Restore the original spelling
+and request a fresh scan, or disable the renamed folder, refresh, then
+enable and refresh it again. If the enabled names change during startup
+or indexing, Sky keeps the previous asset index. Completed mod changes
+still stand. Finish editing the folders before refreshing.
+The marker enables initial loading. Deleting it leaves a running instance in
+place until it is unloaded or the game refreshes the enabled mods. Each Lua
+mod has its own state. Initial loading is alphabetical and shutdown runs in
+reverse order.
 
 ```lua
 local elapsed = 0
@@ -40,7 +56,56 @@ Standard Lua libraries are available; mods are trusted local code, not sandboxed
 Reload starts a replacement state before stopping the old one. A failed script or
 startup retains the previous state. Globals reset on successful reload; candidate
 startup side effects cannot be rolled back automatically. Handle overlap in mod
-startup/shutdown. Reload is explicit rather than filesystem watching.
+startup/shutdown. Request a reload explicitly after editing a script.
+
+### Reload one running mod
+
+Call `fdk.request_self_reload()` in a running mod's console or a callback.
+It returns true for a new request and false if the same instance already
+has one queued. It takes no arguments. The current callback can finish and
+other handlers still run. Startup and stop callbacks cannot queue a reload.
+
+For example, enter these commands in a host with `MyMod` enabled.
+
+```text
+exec MyMod return fdk.request_self_reload(), fdk.reload_status()
+tick 0.016
+exec MyMod return fdk.reload_status()
+```
+
+The first command returns `true` and `queued`. At the beginning of the
+next valid owner tick, before messages, snapshot watches and updates, the
+runtime tries one replacement in the same slot. On success the new state
+reports `idle` if it still has a script and has made no new request.
+Old timers, Lua callbacks, pending self-reload requests and undelivered
+messages from the old instance do not carry over. Other mods keep running.
+The loader uses the files currently present. Finish updating both files
+of a hybrid mod before reloading. Removing the DLL can leave a Lua-only
+mod, and removing the script can leave a native-only mod.
+
+A missing marker or failed candidate leaves the old instance running.
+`fdk.reload_status()` then reports `failed`. Check the log, fix the cause
+and request another attempt. There is no automatic retry. The status is
+`inactive` during startup and stop. Unloading discards a queued request.
+An explicit reload of the same name consumes the request even if it fails.
+In a game, `fdk.call("game.request_reload")` refreshes the full enabled
+set. The game rejects refresh requests during startup and stop. Stop and
+detach take priority over a refresh. A full refresh pending at the tick
+boundary takes priority over a self-reload. Requesting both together
+causes one refresh. An individual request does not refresh the asset overlay.
+
+`fdk.invoke("game.console_enqueue", name, source)` requires a running
+sender and target. If either instance retires before delivery, the
+request completes with an error and the source never runs. Check
+`fdk.invoke("game.console_result", id)` for phase, status and text.
+Commands entered directly in the developer console target the named
+mod when they run.
+
+On the next browser update, the Sky adapter cancels pending Lua browser
+requests from retired instances, including property writes and getter
+calls. It also drops their watches. Each instance owns its watches even
+when two mods watch the same field. Watches created directly in the UI
+remain separate. Reload cannot undo a write that already ran.
 
 ## Calls and values
 

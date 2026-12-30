@@ -18,7 +18,7 @@ struct Exclusions {
 using LayerExclusions = bool (*)(const char *mod_name, const Exclusions &prior, Exclusions &next, void *context);
 std::vector<std::string> parse_exclusions(std::string_view bytes);
 bool refresh(const std::filesystem::path &mods, LayerEnabled = nullptr, void *context = nullptr,
-             LayerExclusions = nullptr);
+             LayerExclusions = nullptr, const std::vector<std::filesystem::path> *approved = nullptr);
 // Owner-thread calls. Worker opens retain their selection until the original returns.
 void select_layers(LayerEnabled, void *context, LayerExclusions = nullptr);
 bool provider(std::string_view logical_path, std::string &name);

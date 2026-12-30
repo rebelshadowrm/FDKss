@@ -16,10 +16,10 @@ mod still running. Keep the wider dependency and save identity work open.
 
 ## Current scope
 
-- The release worktree starts from [`d77899a4`](https://github.com/rebelshadowrm/FDKss/commit/d77899a41c565370bdb61b03ff21cad5ef99a4aa).
-  Integrate the evidence on `parity/record-rc28` before implementing the
-  [single-mod change](DECISIONS.md#keep-a-single-active-instance-per-mod).
-  The release has no pending publication or restoration actions.
+- [PR #90](https://github.com/rebelshadowrm/FDKss/pull/90) integrated the
+  RC28 evidence. RC29 introduces [selective replacement](milestones/M01-installed-author-platform.md#selective-replacement).
+  Verify the installed examples and two fresh processes on each build
+  before promotion. Keep the previous package and its evidence intact.
 - [RC28](RELEASES.md#published-v080-rc28) shipped the
   [settings repair](milestones/M01-installed-author-platform.md#rc28-package-checks).
   Two fresh processes passed on each [pinned build](../reference/installation.md#pinned-game-builds).

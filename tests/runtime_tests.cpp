@@ -61,6 +61,274 @@ struct Fixture {
         return static_cast<size_t>(std::count(logs.begin(), logs.end(), message));
     }
 };
+void test_startup_names() {
+    for (const auto &invalid : {fs::path(u8"Z_\u6D4B\u8BD5"), fs::path(u8"A_\u6D4B\u8BD5"), fs::path("Z Bad")}) {
+        Fixture f;
+        f.script("Middle", "assert(fdk.save_new_data('first', 'once')); print('started')");
+        const auto bad = f.root / invalid;
+        fs::create_directories(bad / "Scripts");
+        std::ofstream(bad / "enabled.txt") << '1';
+        std::ofstream(bad / "Scripts" / "main.lua") << "print('unexpected startup')";
+        f.create();
+        require(fdkss_start(f.runtime) == FDKSS_OK, "invalid folder interrupted startup");
+        const auto bytes = invalid.u8string();
+        const std::string label(bytes.begin(), bytes.end());
+        const auto diagnostic = label + ":skipped: use letters, digits, underscores or hyphens in mod names";
+        size_t count{};
+        require(f.matches(diagnostic) == 1 && !f.logs.empty() && f.logs.front() == diagnostic &&
+                f.matches("Middle:started") == 1 && !f.matches(label + ":unexpected startup") &&
+                fdkss_mod_count(f.runtime, &count) == FDKSS_OK && count == 1,
+                "invalid folder was not diagnosed before the first valid startup");
+        fs::remove(f.root / "Middle" / "Data" / "first");
+        require(fdkss_reload(f.runtime, "Middle") == FDKSS_OK && f.matches("Middle:started") == 2,
+                "unrelated invalid name blocked a healthy reload");
+    }
+    // A real discovery failure leaves startup retryable, with no side effects.
+    Fixture f;
+    f.create();
+    require(fs::remove(f.root), "test root was not empty");
+    require(fdkss_start(f.runtime) == FDKSS_ERROR && fdkss_tick(f.runtime, .01) != FDKSS_OK,
+            "failed directory scan left a running runtime");
+    f.script("Healthy", "print('started')");
+    require(fdkss_start(f.runtime) == FDKSS_OK && f.matches("Healthy:started") == 1,
+            "failed directory scan prevented retry");
+}
+
+void test_exact_mod_name() {
+    Fixture f;
+    constexpr auto script = R"lua(
+        fdk.on('start', function() print('start') end)
+        fdk.on('update', function() print('tick') end)
+        fdk.on('stop', function() print('stop') end)
+    )lua";
+    f.script("Journal", script);
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK, "exact-name fixture");
+    size_t count{};
+    const auto active = [&] {
+        require(fdkss_mod_count(f.runtime, &count) == FDKSS_OK, "count loaded mods");
+        return count;
+    };
+    const auto alias = f.root / "journal";
+    const bool insensitive = fs::exists(alias);
+    require(fdkss_reload(f.runtime, "journal") == FDKSS_ERROR,
+            "a case alias started another copy of Journal");
+    if (insensitive)
+        require(std::strstr(fdkss_last_error(f.runtime), "exact") != nullptr, "missing spelling diagnostic");
+    require(active() == 1 && f.matches("Journal:start") == 1 && f.matches("journal:start") == 0 &&
+            f.matches("Journal:stop") == 0, "a refused name ran startup or stopped the original");
+    require(fdkss_tick(f.runtime, .01) == FDKSS_OK && f.matches("Journal:tick") == 1 &&
+            f.matches("journal:tick") == 0, "duplicate delivery after case refusal");
+    require(fdkss_reload(f.runtime, "Journal") == FDKSS_OK && active() == 1 &&
+            f.matches("Journal:start") == 2 && f.matches("Journal:stop") == 1, "exact replacement changed");
+    require(fdkss_unload(f.runtime, "Journal") == FDKSS_OK && active() == 0, "exact unload failed");
+    require(fdkss_reload(f.runtime, "journal") == FDKSS_ERROR && active() == 0 &&
+            f.matches("journal:start") == 0, "a case alias was admitted as a new mod");
+    require(fdkss_reload(f.runtime, "Journal") == FDKSS_OK && active() == 1, "exact fresh load");
+    if (insensitive) {
+        // A checked-out folder can change its spelling while the first instance is still alive.
+        fs::rename(f.root / "Journal", f.root / "Renaming");
+        fs::rename(f.root / "Renaming", alias);
+        require(fdkss_reload(f.runtime, "journal") == FDKSS_ERROR && active() == 1 &&
+                !f.matches("journal:start"), "case-only rename duplicated the loaded mod");
+        require(fdkss_unload(f.runtime, "Journal") == FDKSS_OK &&
+                fdkss_reload(f.runtime, "journal") == FDKSS_OK && active() == 1, "unload before rename");
+    } else {
+        f.script("journal", script);
+        require(!fs::equivalent(f.root / "Journal", alias) &&
+                fdkss_reload(f.runtime, "journal") == FDKSS_OK && active() == 2, "distinct case-sensitive mod rejected");
+        require(fdkss_tick(f.runtime, .01) == FDKSS_OK && f.matches("Journal:tick") == 2 &&
+                f.matches("journal:tick") == 1, "distinct mods did not both update");
+        const auto stops = f.matches("Journal:stop");
+        fs::rename(f.root / "Journal", f.root / "Absent");
+        require(fdkss_reload(f.runtime, "journal") == FDKSS_OK && active() == 2 &&
+                f.matches("journal:start") == 2 && f.matches("Journal:stop") == stops,
+                "missing sibling blocked the surviving case-sensitive name");
+    }
+}
+
+void test_case_link() {
+#if !defined(_WIN32)
+    Fixture f;
+    f.script("Journal", "print('started')");
+    if (fs::exists(f.root / "journal")) return;
+    fs::create_directory_symlink(f.root / "Journal", f.root / "journal");
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK, "linked folder fixture");
+    size_t count{};
+    require(fdkss_mod_count(f.runtime, &count) == FDKSS_OK && count == 1 &&
+            f.matches("Journal:started") == 1 && !f.matches("journal:started"), "linked alias duplicated startup");
+    require(fdkss_reload(f.runtime, "journal") == FDKSS_ERROR && !f.matches("journal:started"),
+            "linked alias entered startup during reload");
+    // A broken, unrelated directory must not enter selective discovery.
+    fs::create_directory_symlink("Loop", f.root / "Loop");
+    require(fdkss_reload(f.runtime, "Journal") == FDKSS_OK && f.matches("Journal:started") == 2,
+            "unrelated link blocked a healthy mod");
+#endif
+}
+
+void test_self_reload() {
+    Fixture f;
+    f.script("Journal", R"lua(
+        assert(fdk.reload_status() == 'inactive' and not pcall(fdk.request_self_reload))
+        ticks = 0
+        fdk.on('start', function()
+            assert(not pcall(fdk.request_self_reload))
+            fdk.publish_mod_snapshot('state', 1, 'prior')
+            print('old started')
+        end)
+        fdk.on('stop', function()
+            assert(fdk.reload_status() == 'inactive' and not pcall(fdk.request_self_reload))
+            print('old stopped')
+        end)
+        fdk.on('update', function()
+            ticks = ticks + 1
+            if ticks == 1 then
+                assert(fdk.request_self_reload())
+                assert(not fdk.request_self_reload())
+                fdk.send_mod_event('notice', 1, 'still current')
+                print('queued within update')
+            end
+        end)
+        fdk.on('update', function() print('old update finished') end)
+    )lua");
+    f.script("Peer", R"lua(
+        fdk.on('start', function() print('peer started') end)
+        fdk.on('stop', function() print('peer stopped') end)
+        fdk.on('update', function() print('peer tick') end)
+        fdk.on('mod.Journal.notice.1', function(payload) print(payload) end)
+    )lua");
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK, "reload fixture");
+    const auto query = [&](const char *source) {
+        char result[256]{};
+        require(fdkss_execute(f.runtime, "Journal", source, result, sizeof(result)) == FDKSS_OK, "self-reload query");
+        return std::string(result);
+    };
+    const auto sample = [&] {
+        require(fdkss_tick(f.runtime, .1) == FDKSS_OK, "self-reload tick");
+    };
+    const auto identity = [&] {
+        return query("local _,_,id=fdk.read_mod_snapshot('Journal','state',1); assert(id); return id");
+    };
+    const auto old = identity();
+    const auto old_id = std::stoull(old);
+    require(fdkss_mod_alive(f.runtime, old_id), "no initial owner");
+    require(query("return fdk.reload_status(), pcall(fdk.request_self_reload, 'Peer') and 1 or 0") == "idle\t0" &&
+            query("return pcall(fdk.reload_status, true) and 1 or 0") == "0", "argument validation");
+    sample();
+    require(f.matches("Journal:queued within update") == 1 && f.matches("Journal:old update finished") == 1 &&
+            query("return fdk.reload_status()") == "queued", "request ran during callback");
+    require(fdkss_tick(f.runtime, -1) == FDKSS_INVALID_ARGUMENT && query("return fdk.reload_status()") == "queued",
+            "invalid tick consumed pending request");
+    f.script("Journal", R"lua(
+        fdk.on('start', function()
+            print('candidate starting')
+            error('deliberate replacement failure')
+        end)
+        fdk.on('stop', function() print('candidate stopped') end)
+    )lua");
+    sample();
+    require(query("return fdk.reload_status(), ticks") == "failed\t2" && identity() == old &&
+            fdkss_mod_alive(f.runtime, old_id) &&
+            f.matches("Journal:old stopped") == 0 && f.matches("Journal:candidate stopped") == 1 &&
+            f.matches("Peer:still current") == 1, "failed replacement lost old state or messages");
+    sample();
+    require(f.matches("Journal:candidate starting") == 1 && query("return ticks") == "3",
+            "failed replacement automatically retried");
+    require(query("fdk.delay(.01, function() print('expired timer') end); "
+                  "fdk.send_mod_event('notice',1,'expired event'); return fdk.request_self_reload()") == "true",
+            "could not queue corrected replacement");
+    f.script("Journal", R"lua(
+        fdk.on('start', function()
+            fdk.publish_mod_snapshot('state',1,'new')
+            print('new started')
+        end)
+        fdk.on('update', function() print('new tick') end)
+        fdk.on('stop', function() print('new stopped') end)
+    )lua");
+    sample();
+    require(query("return fdk.reload_status(), ticks == nil") == "idle\ttrue" && identity() != old &&
+            f.matches("Journal:old stopped") == 1 && f.matches("Journal:new started") == 1 &&
+            f.matches("Journal:new tick") == 1 && f.matches("Peer:expired event") == 0 &&
+            f.matches("Journal:expired timer") == 0, "replaced instance leaked into its successor");
+    const auto fresh_id = std::stoull(identity());
+    require(!fdkss_mod_alive(f.runtime, old_id) && fdkss_mod_alive(f.runtime, fresh_id) &&
+            fdkss_emit_mod_values(f.runtime, old_id, "late", nullptr, 0) == FDKSS_INVALID_ARGUMENT &&
+            fdkss_emit_mod_values(f.runtime, fresh_id, "late", nullptr, 0) == FDKSS_OK,
+            "directed work reached a retired owner");
+    require(query("return fdk.request_self_reload()") == "true" && fdkss_reload(f.runtime, "Journal") == FDKSS_OK,
+            "explicit replacement of queued instance");
+    sample();
+    require(f.matches("Journal:new started") == 2 && f.matches("Journal:new stopped") == 1,
+            "queued operation reached explicit replacement");
+    require(!fdkss_mod_alive(f.runtime, fresh_id), "explicit replacement kept an old owner");
+    require(query("return fdk.request_self_reload()") == "true", "request before disable");
+    fs::remove(f.root / "Journal/enabled.txt");
+    sample();
+    require(query("return fdk.reload_status()") == "failed" && f.matches("Journal:new started") == 2,
+            "disabled marker admitted candidate");
+    require(query("return fdk.request_self_reload()") == "true" && fdkss_unload(f.runtime, "Journal") == FDKSS_OK,
+            "unload pending instance");
+    sample();
+    require(f.matches("Journal:new stopped") == 2 && f.matches("Journal:new started") == 2 &&
+            f.matches("Peer:peer started") == 1 && !f.matches("Peer:peer stopped") &&
+            f.matches("Peer:peer tick") == 7, "self-reload disrupted peer or survived unload");
+}
+
+void test_reload_boundaries() {
+    Fixture f;
+    constexpr auto initial = R"lua(
+        fdk.on('start', function() print('original start') end)
+        fdk.on('stop', function() print('original stop') end)
+        fdk.on('swap', function()
+            assert(fdk.request_self_reload())
+            print('queued')
+        end)
+    )lua";
+    f.script("A", initial);
+    f.script("B", initial);
+    f.create();
+    require(fdkss_start(f.runtime) == FDKSS_OK, "simultaneous reload fixture");
+    const auto request = [&] {
+        require(fdkss_emit(f.runtime, "swap", "") == FDKSS_OK, "emit shared request");
+    };
+    const auto tick = [&] {
+        require(fdkss_tick(f.runtime, 0) == FDKSS_OK, "pending reload tick");
+    };
+    request();
+    require(f.matches("A:queued") == 1 && f.matches("B:queued") == 1, "requests not independent");
+    fdkss_status status = FDKSS_OK;
+    std::thread other([&] { status = fdkss_tick(f.runtime, .25); });
+    other.join();
+    require(status == FDKSS_WRONG_THREAD, "foreign owner consumed reload");
+    f.script("A", "print('rejected'); error('stop here')");
+    require(fdkss_reload(f.runtime, "A") == FDKSS_ERROR &&
+            std::strstr(fdkss_last_error(f.runtime), "previous mod retained") != nullptr,
+            "explicit failure was hidden");
+    f.script("A", initial);
+    tick();
+    char response[128]{};
+    require(fdkss_execute(f.runtime, "A", "return fdk.reload_status()", response, sizeof(response)) == FDKSS_OK &&
+            std::string(response) == "failed" && f.matches("A:rejected") == 1 &&
+            f.matches("A:original start") == 1 && f.matches("A:original stop") == 0 &&
+            f.matches("B:original start") == 2 && f.matches("B:original stop") == 1,
+            "explicit failure consumed a peer request or automatically retried");
+    request();
+    f.script("B", "print('rejected'); error('invalid B')");
+    tick();
+    tick();
+    require(f.matches("A:original start") == 2 && f.matches("A:original stop") == 1 &&
+            f.matches("B:original start") == 2 && f.matches("B:original stop") == 1 &&
+            f.matches("B:rejected") == 1 && f.matches("B:reload failed; previous mod retained (see log)") == 1,
+            "same tick attempts did not isolate a failed candidate");
+    request();
+    require(fdkss_destroy(f.runtime) == FDKSS_OK, "shutdown with pending requests");
+    f.runtime = nullptr;
+    require(f.matches("A:original stop") == 2 && f.matches("B:original stop") == 2 &&
+            f.matches("A:original start") == 2 && f.matches("B:rejected") == 1, "work ran at shutdown");
+}
+
 void test_mod_data() {
     Fixture f;
     f.script("First", "");
@@ -7487,6 +7755,11 @@ void test_native_caller_identity() {
 }
 int main() {
     try {
+        test_startup_names();
+        test_exact_mod_name();
+        test_case_link();
+        test_self_reload();
+        test_reload_boundaries();
         test_mod_data();
         test_mod_snapshots();
         test_mod_events();

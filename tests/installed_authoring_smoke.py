@@ -26,7 +26,7 @@ function capture_initial_instance()
 end
 
 function verify_reloaded_instance()
-    assert(verify_clock(1) ~= initial_instance)
+    assert(initial_instance and verify_clock(1) ~= initial_instance)
 end
 """
 
@@ -43,6 +43,15 @@ exec AuthorProbe assert(fdk.read_mod_snapshot("NativeClock", "update_counts", 1)
 tick 0.25
 exec AuthorProbe verify_reloaded_instance()
 exec NativeClock local seconds, frames = fdk.invoke("native.clock"); assert(seconds == 0.25 and frames == 1)
+exec AuthorProbe prior = verify_clock(1)
+exec NativeClock assert(fdk.request_self_reload()); assert(not fdk.request_self_reload()); assert(fdk.reload_status() == "queued")
+exec AuthorProbe assert(verify_clock(1) == prior)
+tick 0.25
+exec AuthorProbe assert(prior and verify_clock(1) ~= prior)
+exec RuntimeDiagnostics local row = fdk.decode_json(diagnostics_snapshot()); assert(row.updates == 4 and row.samples == 4)
+exec AuthorProbe assert(fdk.request_self_reload())
+tick 0.25
+exec AuthorProbe assert(prior == nil and fdk.reload_status() == "idle"); verify_clock(2)
 reload AuthorProbe
 exec AuthorProbe assert(fdk.read_data("author-probe.txt") == "owned"); assert(not fdk.save_new_data("author-probe.txt", "overwrite"))
 """
@@ -52,11 +61,18 @@ FAILED_RELOAD_COMMANDS = """\
 exec ClockSettings assert(set_clock_sample_frames(1))
 tick 0.25
 exec AuthorProbe saved_instance = verify_clock(1)
+reload nativeclock
 exec NativeClock assert(fdk.save_new_data("reject-reload.txt", "yes"))
 reload NativeClock
 tick 0.25
 exec AuthorProbe assert(verify_clock(2) == saved_instance); return "working NativeClock instance retained"
 exec RuntimeDiagnostics local row = fdk.decode_json(diagnostics_snapshot()); assert(row.updates == 2 and row.samples == 2); return "other mod still ticking"
+exec NativeClock assert(fdk.request_self_reload())
+tick 0.25
+exec NativeClock assert(fdk.reload_status() == "failed")
+tick 0.25
+exec AuthorProbe assert(verify_clock(4) == saved_instance); return "failed self reload retained the same instance"
+exec RuntimeDiagnostics local row = fdk.decode_json(diagnostics_snapshot()); assert(row.updates == 4 and row.samples == 4)
 quit
 """
 
@@ -76,12 +92,15 @@ def check_failed_reload(host, mods, output):
     (output / "failed-reload.stderr.log").write_text(run.stderr, encoding="utf-8")
     lines = run.stdout.splitlines()
     errors = [line for line in run.stderr.splitlines() if line.startswith("Status ")]
-    diagnostic = any(line.startswith("[NativeClock] ") and line.endswith("controlled installed reload failure")
-                     for line in lines)
-    if (len(errors) != 1 or "previous mod retained" not in errors[0] or not diagnostic or
+    diagnostics = sum(line.startswith("[NativeClock] ") and line.endswith("controlled installed reload failure")
+                      for line in lines)
+    alias_error = "exact" if (failure_mods / "nativeclock").exists() else "not enabled"
+    if (len(errors) != 2 or alias_error not in errors[0] or "previous mod retained" not in errors[1] or
+            diagnostics != 2 or any(line.startswith("[nativeclock] ") for line in lines) or
             "working NativeClock instance retained" not in lines or "other mod still ticking" not in lines or
-            lines.count("[NativeClock] NativeClock started") != 2 or
-            lines.count("[NativeClock] NativeClock stopped") != 2):
+            "failed self reload retained the same instance" not in lines or
+            lines.count("[NativeClock] NativeClock started") != 3 or
+            lines.count("[NativeClock] NativeClock stopped") != 3):
         raise RuntimeError(f"Failed replacement did not preserve both installed mods: {run.stderr.strip()}")
 
 
@@ -187,8 +206,8 @@ def check_authoring(stage, output, cmake):
     )
     log = (scenario / "stdout.log").read_text(encoding="utf-8").splitlines()
     for line, expected in (
-        ("[NativeClock] NativeClock started", 2),
-        ("[NativeClock] NativeClock stopped", 2),
+        ("[NativeClock] NativeClock started", 3),
+        ("[NativeClock] NativeClock stopped", 3),
         ("[RuntimeDiagnostics] RuntimeDiagnostics start standalone", 1),
         ("[RuntimeDiagnostics] RuntimeDiagnostics stop standalone", 1),
     ):

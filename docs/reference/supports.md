@@ -1,7 +1,13 @@
 # Supports
 
-Updated December 29, 2026. Support is per capability and exact build. Build hashes are recorded in
+Updated December 30, 2026. Support is per capability and exact build. Build hashes are recorded in
 [installation](installation.md).
+
+The shared runtime checks the exact mod folder name and supports
+[single-mod reload](lua-api.md#reload-one-running-mod) for Lua and hybrid
+mods. A failed attempt leaves the old instance running. See the
+[reload checks](../parity/milestones/M01-installed-author-platform.md#selective-replacement)
+for the distinction between host checks and installed game coverage.
 
 All eight profiles use the same [Windows console client](tools.md#console-transfer-timeouts).
 It distinguishes a transfer timeout from a failed Windows wait. The

@@ -40,6 +40,10 @@ void panel_owners() {
     fdkss_runtime *runtime=nullptr;
     check(fdkss_create(root.string().c_str(),nullptr,nullptr,&runtime)==FDKSS_OK);
     check(fdkss_register_typed_native(runtime,"game.mod_panel",developer_overlay::mod_panel,runtime)==FDKSS_OK);
+    check(fdkss_register_typed_native(runtime,"game.browser_request",developer_overlay::browser_request,runtime)==FDKSS_OK);
+    check(fdkss_register_typed_native(runtime,"game.browser_call",developer_overlay::browser_call,runtime)==FDKSS_OK);
+    check(fdkss_register_typed_native(runtime,"game.browser_watch",developer_overlay::browser_watch,runtime)==FDKSS_OK);
+    check(fdkss_register_typed_native(runtime,"game.browser_result",developer_overlay::browser_result,runtime)==FDKSS_OK);
     check(fdkss_start(runtime)==FDKSS_OK);
     const auto selected=[&](const char *name,const char *operation) {
         const auto source=std::string("return fdk.mod_panel('")+operation+"')";
@@ -50,13 +54,29 @@ void panel_owners() {
     check(selected("First","open") && selected("First","selected") && !selected("Second","close"));
     check(selected("Second","open") && !selected("First","selected") && !selected("First","close"));
     check(selected("Second","selected") && !developer_overlay::captures_keyboard());
+    const auto run = [&](const char *code) {
+        char result[256]{};
+        check(fdkss_execute(runtime,"Second",code,result,sizeof(result))==FDKSS_OK);
+        return std::string(result);
+    };
+    const auto write = "local _, id = fdk.invoke('game.browser_request','player','position_x',12); return id";
+    const auto first = run(write);
     const auto script_directory=root/"Second"/"Scripts";
     fs::create_directory(script_directory);
     {std::ofstream(script_directory/"main.lua") << "fdk.mod_panel('open')"; }
     check(fdkss_reload(runtime,"Second")==FDKSS_ERROR && selected("Second","selected"));
+    developer_overlay::service(runtime);
+    const auto phase = [&](const std::string &id) {
+        return run(("local phase=fdk.invoke('game.browser_result'," + id + "); return phase").c_str());
+    };
+    check(phase(first)=="failed"); // Still owned. The fixture has no engine binding.
+    const auto queued = run(write);
+    const auto getter = run("return fdk.invoke('game.browser_call','player','type_name')");
+    const auto watch = run("local _, id=fdk.invoke('game.browser_watch','player','position_x',true); return id");
     {std::ofstream(script_directory/"main.lua") << "-- successful replacement"; }
     check(fdkss_reload(runtime,"Second")==FDKSS_OK && !selected("Second","selected"));
     developer_overlay::service(runtime);
+    check(phase(queued)=="cancelled" && phase(getter)=="cancelled" && phase(watch)=="cancelled");
     char status[512]{};
     check(!developer_overlay::command(nullptr,"",status,sizeof(status)) && std::strstr(status,"\"visible\":false"));
     check(fdkss_destroy(runtime)==FDKSS_OK);
