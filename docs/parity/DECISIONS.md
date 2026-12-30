@@ -123,3 +123,41 @@ The Windows tests exercise cancellation and reuse of a local pipe. A
 simulated peer covers each transfer, completion during cancellation and
 short writes. A new game run can establish the cause of an interruption
 only if it captures the failure itself.
+
+## Defer the Kyoto classroom route
+
+**P03.kyoto.stock-character-release.order** is deferred and unresolved.
+This includes trial 108, renamed continuations of the classroom route
+and its navigation prerequisites. Ordinary Kyoto coverage, package checks
+and independent operations remain eligible.
+
+December 30, 2026. The [M04 review](milestones/M04-ownership.md#kyoto-route-reassessment)
+found that the release handoff kept restoring a navigation test as the
+next lifetime experiment. Two attempts reached the same redraw explanation.
+A second Close pattern could help identify the screen. Neither pattern
+identifies a running event or orders character removal.
+
+Keep the copied route, load journals, caller candidates and screen checks
+for later use. Reopening requires a written decision that supersedes
+this one, links new evidence, distinguishes the possible outcomes and
+sets a new stopping point. Establish separately that the protected
+trial is ready. Show that stock dispatch is reachable. Distinguish event 1283
+from 1280 and 1405. The test must associate selector 1 with a specific
+Actor generation and compare its release, deferred list and direct Scene
+slot in order across the transition. A different stock removal path needs
+its own evidence and review.
+
+## Guard cached Sky Actor pages
+
+**P03.sky.cached-page.issuance** is active for both Sky builds.
+The [profile regression](milestones/M04-ownership.md#sky-actor-page-issuance)
+showed that a cached page could issue a reference after retirement.
+Controlled retirement and address reuse reproduce the gap between
+collection and selection in both adapters. Closing that gap protects
+consumers that select an Actor before reading its properties. Kyoto
+retained references remain open.
+
+At each handoff, apply [the reassessment rule](GOAL.md#62-adapt-the-route-while-preserving-the-result)
+to the blocked operation. Record what changed, which outcomes the next
+test can distinguish and when to stop. A passed prerequisite does not
+automatically put the previous experiment back in the queue.

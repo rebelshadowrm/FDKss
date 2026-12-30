@@ -1,6 +1,6 @@
 # FDKss: one durable goal for functional UE4SS 4.0 parity
 
-**Goal charter, revision 1 — December 7, 2026**
+**Goal charter, revision 2 — December 29, 2026**
 
 **Intended repository:** https://github.com/rebelshadowrm/FDKss  
 **Intended installed path:** docs/parity/GOAL.md  
@@ -181,7 +181,7 @@ Install this charter as docs/parity/GOAL.md. Integrate a short pointer into the 
 |---|---|
 | docs/parity/GOAL.md | Stable objective, scope, gates, authority, and final acceptance. |
 | docs/parity/STATE.md | Current milestone, symbolic worktree/branch/commit, last verified release, next action, blockers, and sanitized pending-action summaries. |
-| docs/parity/CAPABILITIES.yaml | Canonical operation-by-game/build status and evidence links. A comparable existing machine-readable format is acceptable. |
+| docs/parity/CAPABILITIES.json | Canonical operation-by-game/build status and evidence links. A comparable existing machine-readable format is acceptable. |
 | docs/parity/milestones/Mxx-name.md | One living execution plan per coherent milestone or major slice. |
 | docs/parity/DECISIONS.md | Material discoveries, failed hypotheses, order changes, and return conditions. |
 | docs/parity/RELEASES.md | Candidate commit, selected version, gate manifest, publication state, artifacts, and actual release URL. |
@@ -202,7 +202,7 @@ At the start of every resumed session:
 4. Reconcile incomplete external actions. A tool timeout does not prove a mutation, push, upload, or publication failed.
 5. Confirm whether a previous game process, mod, hook, timer, background worker, or test save remains active. Follow existing cleanup procedures before starting conflicting work.
 6. Reuse still-valid evidence. Invalidate only evidence affected by changed dependencies, builds, artifacts, or assumptions.
-7. Choose the highest-value unblocked next action under Section 6 and begin work.
+7. Resolve active deferrals and open operations before trusting a saved next action. Apply §6.2 to the parent question, including any private return instruction. Reconcile interrupted cleanup under §9.5 and start the highest-value eligible work. Never let a stale public or private queue entry override a validated deferral.
 
 If the previous thread is unavailable, reconstruct the same state from repository records and private receipts. Do not re-audit every historical subsystem, re-ask whether all games are installed, or start again at Sky2.
 
@@ -215,6 +215,14 @@ Write checkpoints atomically where practical. Record explicit pending versus com
 Use a short native Goal pointing to this charter when the interface supports /goal. Codex's documented CLI objective limit is 4,000 characters; the full program belongs in files. Goal state is associated with a thread, and continuation depends on its lifecycle, available budget, environment, and permissions. A paused or budget-limited goal is not a completed project. [C1–C3]
 
 The user may resume the goal whenever time and resources are available. Do not create scheduled automations, increase budgets, change model access, or reconfigure approval policy merely because this is long-term work.
+
+At activation and after an interruption, inspect the native Goal objective and status when available. Report the observed status separately from project progress. If unavailable, say “Goal status unverified”. A long conversation, successful PR, or checkpoint cannot prove a Goal was active. Keep one coordinator for the project. When changing threads, recover the project from disk and establish the objective in the new thread under user direction. Never silently replace an unrelated Goal or restart a competing worker.
+
+### 5.4 One current decision per unresolved question
+
+Keep the current decision and any superseding decision linked in DECISIONS.md. Keep exactly one primary next action in STATE.md with the decision it depends on. Move superseded instructions to clearly labeled history. Keep detailed paths and execution state private. The active plan and private queue reference the same decision. They cannot independently promote deferred work. Prefer the existing records over a new database.
+
+When records disagree, preserve both, compare their evidence and repair the narrow discrepancy. Treat affected work as deferred until resolved and choose eligible independent work. Neither file order nor a newer timestamp authorizes reactivation. Recheck the current decision immediately before dispatch, including after a worker returns, a branch changes, or an interrupted write is recovered.
 
 ## 6. Prioritization, dependencies, and avoiding wasted effort
 
@@ -246,11 +254,34 @@ Before changing direction, record:
 - The acceptance condition for returning to the blocked work.
 - Work and evidence that remain reusable.
 
-After repeated attempts yield no new information, stop repeating the same experiment. As a working default, reassess after two substantially similar failed attempts or one investigation block with no new discriminating evidence. This is a checkpoint trigger, not a ban on difficult research. Continue only with a new hypothesis, a more decisive experiment, or a justified longer analysis.
+#### Count progress against the acceptance question
 
-If an operation depends on receiver lifetime, implement the necessary lifetime contract before generalizing calls. If a VM failure depends on cancellation semantics, fix scheduling/cancellation first. If an asset loader depends on unresolved ownership, advance the relevant resource lifecycle instead of repeatedly trying new file inputs.
+Give each unresolved question a stable key derived from capability, profile or family, operation and missing observable. Reuse the key across route names, builds, scripts, threads, workers, worktrees, PRs and releases while the question remains the same. Link every supporting task to its parent. Record a distinct acceptance condition if a prerequisite has independent value.
 
-Do not let prerequisite research become an indefinite detour. Establish the narrow reusable contract needed for the blocked operation, prove it, and return.
+Before a trial, state the competing outcomes, the observation that separates them and what would change the next decision. If the checker returns the same verdict for every possible outcome, reject it as a test of that claim. A narrower test can still be useful under its own contract. For a new acceptance checker, use representative positive and negative fixtures to show that its verdict can change. Keep insufficient evidence separate from evidence against the claim.
+
+Count a result as progress for the parent only if it verifies part of its acceptance condition, rules out a plausible explanation, or resolves a specifically named uncertainty in that condition. Record the before/after difference and evidence. A negative result may qualify. Passing navigation, a diagnostic improvement, a larger sample, a successful prerequisite or a release does not by itself reset the parent's count. Preserve useful child results separately.
+
+| When | Required action |
+|---|---|
+| Before investigation | Predeclare one bounded block with a question, stop point and evidence expected. At the first meaningful result or within 30–60 minutes of active investigation, whichever comes first, assess the parent. Carry elapsed work and attempts across interruptions. Waiting for CI and routine implementation are outside this investigation clock. |
+| Two substantially similar failures **or** one block without discriminating parent evidence, whichever comes first | End the attempt safely. Record the remaining uncertainty, accumulated attempts, reusable evidence, blocker and concrete reopening condition. Defer the route, clear every active return instruction and immediately select an eligible alternative. A renamed experiment or fresh session cannot restart the budget. |
+| A prerequisite would help | Name the fact it can establish, its own stopping point and its independent value or direct connection to a reopening condition. Limit it to one bounded investigation before reassessing. Count dependent detours against the parent. Never chain speculative prerequisites to avoid deferral. |
+| New evidence is available | Compare it to the recorded reopening condition. Reopen only by a superseding decision linking the new evidence, the now-decisive test, its distinguishable outcomes and a fresh limit. Re-rank it against current work. Time, changed wording and completion of another milestone cannot reopen it. |
+| No active candidate qualifies | Check independent coverage gaps, partial capabilities and useful prerequisites across the eight profiles. If all useful work is genuinely blocked, checkpoint the missing external input rather than polling deferred work. |
+
+Keep the outstanding capability partial or blocked until its own gates pass. Scope deferrals narrowly so unrelated work on the same game can proceed. If an operation depends on receiver lifetime, implement the necessary lifetime contract before generalizing calls. If a VM failure depends on cancellation semantics, fix scheduling/cancellation first. If an asset loader depends on unresolved ownership, advance the relevant resource lifecycle instead of repeatedly trying new file inputs.
+
+#### Enforce selection at every handoff
+
+Use the same eligibility check at resume, selection, queue restoration, prerequisite completion, PR integration, release closeout and dispatch. Read the current decision, match the parent by meaning and key, and reject a stale or missing decision reference for affected work. When the decision changes during a write, discard the pending selection and select again. Repeated closeout of the same PR or release must be harmless. Keep release bookkeeping separate from work selection. No unconditional return, stack pop, saved prose or default profile may bypass this check.
+
+Use the existing tooling. Test the real selection and write paths offline with temporary state before trusting a change. Where a handoff is manual, record the equivalent check in the checkpoint. Require all of the following.
+
+- A deferred item remains ineligible after restart, aliasing, a successful child, stale queue restore, duplicate closeout and a late result from another worker. Independent work survives.
+- A legacy closeout that attempts to restore an obsolete instruction cannot change the selected item or the decision.
+- Missing or contradictory evidence blocks only the affected question. An explicit qualifying decision permits fresh prioritization. Unrelated work on the same game remains eligible.
+- A failed or interrupted write leaves a recoverable decision. Reconciliation never repeats an external side effect solely to reconstruct the queue.
 
 ### 6.3 Prevent Sky2 from becoming the default
 
@@ -685,6 +716,43 @@ A better comparison method is allowed when the old one is invalid. Explain the d
 
 Treat “not present,” “not ready,” “zero,” “stale,” “unsupported,” “interrupted,” and “failed” as different outcomes. Idle values and missing controllers must not masquerade as gameplay readiness or successful hooks.
 
+### 9.5 Development storage and retention
+
+Keep development storage bounded through its lifecycle. Separate this from game restoration, process cleanup and release integrity. Those gates still apply independently. Use the installed maintenance workflow after inspecting its actual code, roots, dry run and receipts. Extend it in place if it misses the rules below. Do not infer execution from installation. Keep private paths and inventories outside published artifacts and Git.
+
+#### Measure the same scope
+
+At recovery establish a baseline across the known project-owned cache, temporary test outputs, staging, builds and worktree outputs. Record the owning checkout, roots, timestamp, free space by volume, counts and bytes. Resolve overlapping roots once. Report logical bytes and allocated bytes separately when supported, with consistent GiB units. Count shared file identities once for space accounting where possible. Label estimates and unknowns. Show cache alone and project-wide totals separately. Compare like scopes and report newly visible or newly inaccessible paths separately.
+
+Group by producer, run or PR, purpose, age, extension and retention reason. Show the largest directories and PNG-producing runs first, plus bytes in each category. Verify the denominator before stating a percentage. For inaccessible entries, keep the private path, exact operation, error code/message, last success and a specific retry condition. Distinguish a link deliberately skipped from an access denial, missing path, lock or enumeration failure only when supported by the observed result. Unknown bytes stay unknown. Skip affected subtrees. Never force access or change permissions for a cleanup.
+
+#### Classify by ownership and evidence
+
+| Class | Policy |
+|---|---|
+| Protected | Preserve user files, dirty or untracked work of uncertain origin, Git data, installations, games, saves and backups, unrelated mods, active or interrupted jobs, rollback material, unpublished artifacts, required private inputs, sole copies, and anything linked by retained evidence or necessary to reproduce or audit it. Include local scripts, checkpoints, decisions, receipts and their dependencies. |
+| Required evidence | Preserve complete private matrix trees required by the test guides, including snapshots, stages, generation probes and referenced captures. A hash, contact sheet or summary cannot replace required files. Preserve unresolved failures and their necessary context. Never prune inside a protected tree. |
+| Temporary retention | Name the consumer, exact reason, size and release condition for each retained group. Recheck when that event occurs. A generic “under review” must lead to a bounded reference check and a specific result or named uncertainty at the next handoff. An expired hold prompts review only. |
+| Disposable | Only positively identified, project-generated, closed and unreferenced scratch within approved project-owned output roots. Examples include superseded build intermediates, spent staging copies after verification and optional captures whose consumers have finished. Verify reproducibility or redundancy as appropriate, ownership, and the absence of evidence and recovery needs. Ignored status, age, extension, size and duplicate content alone grant no authority. |
+| Unknown | Preserve and record exactly what prevents classification and which change would resolve it. If the evidence index is incomplete, hold any outputs it could reference. Continue independently safe work. |
+
+**Capture at the source.** For optional images, prefer a bounded rolling buffer or change-triggered capture. Keep necessary before/after frames, transitions, failures and distinct diagnostic states. Set a per-run byte or frame limit for optional captures before launch and report truncation. Stop optional recording at that limit. Preserve required evidence at full fidelity. If required capture cannot fit, defer that run before starting and switch to useful lower-storage work. Avoid saving identical idle frames repeatedly. Identify which producer needs changing when storage grows after each pass.
+
+#### When to run
+
+- Before switching branches, checking out a PR or retiring a worktree, reconcile ownership and pending jobs, save recovery state, and sweep only the exiting task's eligible outputs. Use Git's worktree checks. Never force-remove a worktree. Preserve dirty, locked, shared and unresolved lanes.
+- At task end, after push, after merge and following release verification, process only newly eligible groups. A push alone never proves merge, package integrity or rollback readiness. Keep pending CI and release inputs pinned until their consumers finish. At pause or resume reconcile incomplete cleanup. Coalesce duplicate triggers using the worktree, job and commit or release identity.
+- Reuse incremental inventories between checkpoints. At each release reconcile the full scoped totals. If comparable retained size grows across two releases or a large category remains unexplained across two handoffs, spend one bounded review on the largest producer and adjust its output policy when safe. Record the resulting change or specific constraint. No repeated scan without a changed input. Never delete to reach an arbitrary quota.
+
+#### Safe execution and verification
+
+1. Build a private dry-run manifest from the retention rules and current references. Include root, file identity, size, modification time, owning run, eligibility reason and excluded groups. Require positive ownership. Serialize against concurrent writers. Exclude links, junctions, reparse points, unexpected volume crossings, shared hard links and path escapes. Avoid wildcard tree deletion, broad Git cleaning and shared caches.
+2. Apply only the proven disposable subset under the standing cleanup request. Revalidate containment, identity, references and inactive ownership immediately before removal. Skip changed, ambiguous or locked entries. If reliable checks are unavailable, leave those items in place. Journal progress and recover by checking actual state. A failed delete is never a saving.
+3. Rescan the same scope. Verify relevant saved-evidence and rollback checks still pass. Halt suspect cleanup if an audit regresses. Record before and after, verified removed files and bytes, newly generated bytes where known, net change, free-space change, retained bytes by reason, unknowns and the next release condition. Distinguish gross deletions from net change and physical space reclaimed. If scope or concurrent writes obscure attribution, say so.
+4. Test revisions on disposable fixtures first. Cover a stale build, optional PNG burst, referenced PNG, complete protected matrix, untracked user file, active output, stale identity, inaccessible folder, link escape, interrupted pass and repeat pass. Verify exact survivors and totals. The unchanged second pass removes nothing. Run a real dry run, then verify the first safe application and report what was actually measured.
+
+Keep one compact private receipt per meaningful sweep or coalesced checkpoint. Retain necessary audit history. Never make completion of an unrelated storage investigation a release gate. Missing required evidence, unresolved game cleanup or an unsafe working environment still blocks the affected operation.
+
 ## 10. Release policy: finish, verify, publish, continue
 
 ### 10.1 Release states and triggers
@@ -779,7 +847,7 @@ Perform these steps:
 7. Create or update the intended unpublished draft during preparation if needed, attach validated assets, and publish with the correct prerelease/stable status.
 8. Read back GitHub state. Verify tag target, release URL/ID, release status, notes, asset names/sizes/hashes or equivalent downloaded integrity checks.
 9. Mark publication complete only after that verification. Record first-shipped versions in the capability ledger.
-10. Report the release URL, exact improvements, supported game/build scope, and remaining partials. Proceed to the next highest-value milestone.
+10. Report the release URL, exact improvements, supported game/build scope, and remaining partials. Reconcile post-release storage under §9.5. Apply §6.2 to select fresh eligible work. Proceed immediately. A ledger-only PR, private cleanup or workflow correction by itself does not require a new RC.
 
 Keep the tested code/artifact identity clear if the post-publication ledger is committed afterward. A bookkeeping commit must not retroactively change which source was built or tagged.
 
@@ -837,7 +905,8 @@ For each meaningful work block, report:
 - Evidence gained or a blocker eliminated.
 - Release gates still outstanding.
 - Any dependency/order change and its reason.
-- The next concrete action.
+- The next eligible action, its parent decision and what it can establish.
+- At handoff, the last storage result, net change, largest retained categories and unresolved exclusions. At recovery, include observable native Goal status.
 
 Give concise conversational progress updates at the cadence required by the active host, including its shorter update interval when specified. In addition, write a durable work-block summary after a meaningful result or roughly 30–60 minutes of sustained investigation. State what was learned or why the current approach is being changed. These are active-session responsibilities, not scheduled notifications while the goal is paused.
 
@@ -952,7 +1021,12 @@ Reason selected: <dependency or near-complete user workflow>
 - <capability ID, game/build, result, evidence link>
 
 ## Next executable action
-<one concrete command or discriminating experiment and expected outcome>
+<one eligible action, parent key, decision reference and distinct outcomes>
+<attempts and block used, last parent evidence, stop point and fallback>
+
+## Deferred work and storage
+<current deferrals, latest evidence and reopening conditions, no queued returns>
+<private sweep reference, comparable net change, holds and next trigger>
 
 ## Pending external state
 Private local checkpoint: <symbolic reference; do not publish its machine path>
@@ -1065,7 +1139,7 @@ Changed assumptions, failed approaches, prerequisite switches and return conditi
 Candidate SHA/version, gates passed/pending, artifacts, publication state.
 
 ## Next action
-One immediately executable step.
+One eligible step under §6.2, parent decision, stop point and fallback.
 ~~~
 
 ### 15.4 Evidence manifest
