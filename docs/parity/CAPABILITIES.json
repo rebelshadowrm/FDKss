@@ -642,12 +642,23 @@
       "operation": "Display a mod's status and change a setting through the installed inspector",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "External Windows inspector, a loaded provider and a separate peer on a pinned build",
-      "status": "partial",
-      "validation": ["synthetic-verified"],
-      "release": "candidate",
-      "evidence": ["DECISIONS.md#control-a-mod-from-the-installed-inspector", "CROSSWALK.md#inspector-mod-panels", "../reference/lua-api.md#publish-status-and-settings", "../reference/tools.md#inspect-a-mod-panel"],
-      "limits": "Copied status and boolean settings in a separate window. Host and synthetic controls checked. Independent authoring, interactive focus and protected live lifecycle checks are required before promotion. No in-game widgets or general edits.",
-      "planned_candidate": "v0.8.0-rc.33"
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "evidence": ["DECISIONS.md#control-a-mod-from-the-installed-inspector", "CROSSWALK.md#inspector-mod-panels", "../reference/lua-api.md#publish-status-and-settings", "../reference/tools.md#inspect-a-mod-panel", "milestones/M01-installed-author-platform.md#rc33-package-checks", "RELEASES.md#published-v080-rc33"],
+      "limits": "External Windows inspector with copied status and up to six boolean settings per mod. Persistence belongs to the provider. No in-game widget, general edit or controller support.",
+      "present_in": "v0.8.0-rc.33"
+    },
+    {
+      "id": "P09.inspector.copied-slot-selection",
+      "operation": "Select an exported direct Actor slot in the inspector and check the current occupant",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Saved direct-slot export and a current protected field on the same pinned build",
+      "status": "research",
+      "validation": [],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#inspect-a-saved-slot-by-export-ordinal", "CROSSWALK.md#inspector-console-and-input-coverage", "../reference/actor-export-query.md#export-and-filter-direct-actor-slots"],
+      "limits": "The installed command accepts original export ordinals. An inspector picker and stale selection checks remain open. A match cannot establish persistent identity."
     },
     {
       "id": "P09.console-wait-diagnostics",

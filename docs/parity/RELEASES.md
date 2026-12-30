@@ -888,3 +888,37 @@ workflow, 221 installed checks and six console cases.
 Its SHA-256 is `5ce185a0787c043044929079e3abea8a0f47b73bb73325e43e1740721555b521`.
 The `package.json` SHA-256 is `2e3974fa957f98dbd5cf2bea6f948356917677a1a7e030428e1119a281d47275`.
 Draft and public downloads matched both files.
+
+## Published v0.8.0-rc.33
+
+[RC33](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.33) shipped on 2026-12-30 from
+[`c07998aa`](https://github.com/rebelshadowrm/FDKss/commit/c07998aaca4b01fe56b05e017d7984e0320bd003) after
+[PR #99](https://github.com/rebelshadowrm/FDKss/pull/99). The prerelease ID
+is `504427547`.
+
+The [Windows inspector](../reference/tools.md#inspect-a-mod-panel)
+can show a Lua mod's status and change up to six boolean settings.
+Try `SceneDisplay` to add the identifier type to a Scene label.
+[Authors](../reference/lua-api.md#publish-status-and-settings) choose
+the controls, apply changes and decide what to save. A control is
+valid only for the current provider and revision. After a lost
+reply, check the actual value before making another change.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52814141222)
+passed [installed panel checks](milestones/M01-installed-author-platform.md#rc33-package-checks)
+with an independently authored display and a companion on the
+[eight pinned builds](../reference/installation.md#pinned-game-builds).
+The test pair is separate from the bundled example. This release
+covers an external window. The native ABI remains at 1.
+
+All 216 public and 216 opt-in CTest groups passed, along with 14
+paired catalog tests. The local and downloaded distributions each
+passed installed authoring, 221 regression checks, six console cases
+and the panel tests. Sixteen fresh game processes passed. One
+earlier Kyoto run was excluded after a checker rejected a valid
+reminder. The new run used the same package and mods.
+
+`FDKss-windows-x64-c07998aaca4b01fe.zip` contains 976 files in 3,436,900 bytes.
+Its SHA-256 is `f20993db75c7c4ba659b5cc3e18b3871cdcaf1589e811a6e7c175154324fcbd3`.
+The `package.json` SHA-256 is `7a6732156ec1518ad57feb70cca2bdf3cb4eba47d6326ea5c6ba27f8d565d9e3`.
+Draft and public downloads matched both files.
