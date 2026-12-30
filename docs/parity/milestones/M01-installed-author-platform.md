@@ -245,7 +245,7 @@ and revision on update.
 
 ## Declared dependencies
 
-The RC30 candidate adds [`fdkss.requires`](../../reference/lua-api.md#require-another-mod).
+RC30 adds [`fdkss.requires`](../../reference/lua-api.md#require-another-mod).
 An author can put `ZuluService` in the client's declaration and keep both
 folder names. The loader checks the entire enabled set before startup.
 It also checks proposed replacements against the running set. Stopping
@@ -261,7 +261,47 @@ The previous Windows package entered client code in six negative controls.
 The Windows runtime tests also exercise a failed provider replacement,
 reversed declarations and both orders of simultaneous requests.
 
-Keep installed and game acceptance separate. Exercise the built hybrid
-plugin with a Lua provider and client, disable and restore the provider,
-and repeat on each supported build. Check retained state, reverse stops,
-asset ownership where available and cleanup before publication.
+## RC30 package checks
+
+[RC30](../RELEASES.md#published-v080-rc30) established required mod
+ordering on the [eight pinned builds](../../reference/installation.md#pinned-game-builds).
+Each downloaded-package process ran a native hybrid, a Lua provider,
+a client whose folder sorted first, and independent witnesses.
+The provider and client requested replacement together. After a
+provider failure both old instances kept running. On success the
+new client saw the new provider. An unrelated native clock advanced.
+
+A full refresh disabled the first provider, changed a client's
+requirement and restored a waiting client. The affected clients
+stopped before the outgoing provider. Cycles and an incorrectly
+spelled requirement stayed blocked. On both Sky titles an independent
+layer supplied the asset during refresh before the recovered owner
+took priority. These checks cover ordering and layer ownership.
+They give no guarantee about service compatibility or external effects.
+
+Two fresh processes per build passed. Independent files and logs
+confirmed startup, replacement, reverse shutdown and final cleanup.
+The checks covered both lifecycle generations, normal process exit,
+hook restoration and preserved saves, settings and display state.
+Kyoto used the copied scene and kept the
+[stock release deferral](../DECISIONS.md#defer-the-kyoto-classroom-route).
+
+Two additional Horizon starts were excluded. The display monitor
+exhausted its sample count after a slow diagnostic handoff. The
+runner terminated the first process without proof of hook restoration
+or a normal stop. The next process closed normally when the startup
+guard refused attachment. Both restored original data and display
+settings. The two accepted processes used a fixed diagnostic backup
+and prebuilt mod inputs. Both met the 10-second attachment cutoff
+and the original 30-second field budget.
+
+## Save journal baseline
+
+The RC29 and RC30 Windows hosts ran a synthetic example with two
+save labels. After A wrote `receipt`, B read A's value and its first
+write failed with a revision conflict. This follows the
+[mod-global settings contract](../../reference/lua-api.md#revisioned-mod-settings).
+With `a_receipt` and `b_receipt` both writes succeeded. The two values
+and a common setting survived mod reload and process restart.
+A stale write still failed. These tests supplied the labels. They
+did not identify a game save or grant a reward.

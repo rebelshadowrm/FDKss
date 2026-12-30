@@ -201,7 +201,7 @@ per build for a new live claim. Retain the independent Kyoto deferral.
 
 ## Resolve declared mod requirements
 
-**P01.mod-order.requirements** is active for all eight profiles.
+**P01.mod-order.requirements** shipped on all eight profiles in [RC30](RELEASES.md#published-v080-rc30).
 [The installed hosts](milestones/M01-installed-author-platform.md#provider-startup-order)
 show that changing only the folder order changes whether a consumer
 finds its provider at startup. With [individual replacement](#keep-a-single-active-instance-per-mod)
@@ -217,3 +217,26 @@ mods and reverse shutdown. Exercise replacement of a provider, edits to
 a declaration, disable and recovery. When both mods queue replacements,
 start the new provider first in either request order. Keep the separate
 Kyoto deferral.
+
+## Separate save journals from global settings
+
+**P01.persistence.explicit-context** is active for all eight profiles.
+The [installed host comparison](milestones/M01-installed-author-platform.md#save-journal-baseline)
+showed that reusing a settings key for two saves joins their revision
+histories. [Ordering](#resolve-declared-mod-requirements) cannot separate
+those histories. A common API can preserve existing global keys and
+let authors keep independent records without designing their own file
+naming schemes. This supports P01 and the
+[local bridge](GOAL.md#141-local-progressionitem-bridge) under
+[§6.1](GOAL.md#61-select-work-by-what-it-unlocks).
+
+Use an explicit author-supplied context. Require a distinct namespace
+and independent revisions even for identical keys. Test stale and
+interrupted writes, invalid inputs, directory limits, settings
+compatibility and recovery through reload and restart on all builds.
+Preserve existing saves. Keep the Kyoto deferral.
+
+Return to the bridge with this storage contract and the existing
+journal tests. A label alone cannot identify the current game save.
+Require separate evidence for save identity and rollback before
+relying on receipts to prevent duplicate gameplay effects.
