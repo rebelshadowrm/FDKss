@@ -4,20 +4,21 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Start declared providers before their consumers and diagnose missing or cyclic requirements.
+Separate save journals from global mod settings using an explicit context.
 
-[The P01 decision](DECISIONS.md#resolve-declared-mod-requirements)
-selects `P01.mod-order.requirements`. The [host comparison](milestones/M01-installed-author-platform.md#provider-startup-order)
-shows when a consumer misses a publication because its folder sorts
-first. Keep undeclared mods compatible. Check startup, failure,
-replacement, removal and reverse shutdown in the host and game adapters.
+[The P01 decision](DECISIONS.md#separate-save-journals-from-global-settings)
+selects `P01.persistence.explicit-context`. The [host comparison](milestones/M01-installed-author-platform.md#save-journal-baseline)
+shows why two contexts need independent revisions. Preserve existing
+settings, refuse ambiguous or missing identities and test isolation
+through reload and restart. Discovering which game save is active
+and reconciling a reward after rollback remain separate work.
 
 ## Current scope
 
-- [PR #92](https://github.com/rebelshadowrm/FDKss/pull/92) integrated the
-  RC29 evidence. RC30 introduces [declared dependencies](milestones/M01-installed-author-platform.md#declared-dependencies).
-  Keep the candidate partial until installed checks and two fresh
-  processes per pinned build verify lifecycle behavior and cleanup.
+- [RC30](RELEASES.md#published-v080-rc30) shipped
+  [required mod ordering](milestones/M01-installed-author-platform.md#rc30-package-checks).
+  Two fresh processes on each build verified provider replacement,
+  client recovery, independent peers and reverse shutdown.
 - [RC29](RELEASES.md#published-v080-rc29) shipped
   [selective replacement](milestones/M01-installed-author-platform.md#rc29-package-checks).
   A retained mod keeps its identity after rejection. A retired mod

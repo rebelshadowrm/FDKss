@@ -800,3 +800,30 @@ and six console cases.
 Its SHA-256 is `d078982a531eaf496f4d610777595561db856f3b402af2d9e8ff41c02207376b`.
 The `package.json` SHA-256 is `5ffb262f59e5090f7ccb1fc0dd8e6ff55c04cdc5eab19b2abd82100eb8335705`.
 The draft and public downloads matched both verified files.
+
+## Published v0.8.0-rc.30
+
+[RC30](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.30) shipped on 2026-12-30 from
+[`b48ef098`](https://github.com/rebelshadowrm/FDKss/commit/b48ef098d134b6b50253e04346e38fa32e27cabb) after
+[PR #93](https://github.com/rebelshadowrm/FDKss/pull/93). GitHub assigned
+release ID `503951344`.
+
+Authors can [declare required mods](../reference/lua-api.md#require-another-mod)
+in `fdkss.requires`. Providers start before their clients and stop after
+them. Missing, failed or cyclic requirements block dependent mods while
+independent mods can run. If a queued provider replacement fails, its
+working instance stays active and the waiting client skips replacement.
+Requirements establish order. Authors still check service versions
+and handle effects outside the loader.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52750643275) produced the package
+used for [16 protected runs](milestones/M01-installed-author-platform.md#rc30-package-checks).
+Both Sky adapters also showed layer fallback during refresh. All 214
+public and 214 opt-in CTest groups passed, plus 14 paired catalog checks.
+Both installations passed Lua and native authoring, 221 installed checks
+and six console cases.
+
+`FDKss-windows-x64-b48ef098d134b6b5.zip` contains 970 files in 3,406,542 bytes.
+Its SHA-256 is `b4252a34e2a3b4b2b9e51875c93cf036daedb7a40025a27fe97817fa49d3a539`.
+The `package.json` SHA-256 is `a68c1cb651f74bc1dc6a01c7e154fc6e88566298e84fbe991dbf5e9cceaae7d4`.
+Draft and public downloads matched both verified files.

@@ -93,12 +93,23 @@
       "operation": "Resolve declared mod requirements before startup and retain valid order across lifecycle changes",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Shared mod loader, Windows standalone host and game adapter lifecycle",
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.30",
+      "evidence": ["DECISIONS.md#resolve-declared-mod-requirements", "milestones/M01-installed-author-platform.md#provider-startup-order", "milestones/M01-installed-author-platform.md#declared-dependencies", "milestones/M01-installed-author-platform.md#rc30-package-checks", "../reference/lua-api.md#require-another-mod", "RELEASES.md#published-v080-rc30"],
+      "limits": "Exact folder names, provider order and reverse lifecycle cleanup. Authors must check service versions and handle external effects."
+    },
+    {
+      "id": "P01.persistence.explicit-context",
+      "operation": "Store independent journal revisions for explicit save contexts alongside shared mod settings",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Installed Lua configuration module and mod-owned data across reload and restart",
       "status": "partial",
-      "validation": ["implemented", "synthetic-verified"],
+      "validation": ["installed-verified"],
       "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.30",
-      "evidence": ["DECISIONS.md#resolve-declared-mod-requirements", "milestones/M01-installed-author-platform.md#provider-startup-order", "milestones/M01-installed-author-platform.md#declared-dependencies", "../reference/lua-api.md#require-another-mod"],
-      "limits": "Candidate tests cover declarations, ordering, failure isolation, replacement and shutdown. Requires separate installed and game acceptance. Folder requirements cannot guarantee a service version or roll back startup side effects."
+      "evidence": ["DECISIONS.md#separate-save-journals-from-global-settings", "milestones/M01-installed-author-platform.md#save-journal-baseline", "../reference/lua-api.md#revisioned-mod-settings"],
+      "limits": "Installed hosts verified the global-key baseline. Explicit contexts need separate acceptance. Actual save identification, reconciliation and item delivery remain open."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
