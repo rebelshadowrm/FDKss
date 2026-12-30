@@ -1,10 +1,13 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.31).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.32).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+Check the loaded release with [`fdk.version`](docs/reference/lua-api.md#runtime-version).
+RC31 reported an outdated value. Native ABI versions stay at 1.
 
 List [required mods](docs/reference/lua-api.md#require-another-mod) in
 `fdkss.requires` beside `enabled.txt`. The loader starts providers before
@@ -13,7 +16,9 @@ clients and reports missing names and cycles before starting affected mods.
 Use the exact folder name for `reload MyMod`. A running Lua or hybrid mod
 can [reload itself](docs/reference/lua-api.md#reload-one-running-mod)
 on the next tick. If startup fails, the previous instance keeps running.
-Other mods keep their own state.
+Other mods keep their own state. In the [standalone host](docs/reference/installation.md#run-the-standalone-host),
+`unload MyMod` stops one mod without editing its enable marker.
+Unload clients before their providers.
 
 Use [mod settings](docs/reference/lua-api.md#revisioned-mod-settings)
 for shared preferences. Use [save journals](docs/reference/lua-api.md#keep-one-journal-per-save)

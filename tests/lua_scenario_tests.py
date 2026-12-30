@@ -93,3 +93,64 @@ with tempfile.TemporaryDirectory() as directory:
     archived.write_text("error('modified')",encoding='utf8')
     tampered = invoke('report',fail_out/'result.json')
     assert tampered.returncode==2 and 'Mods input differs' in tampered.stderr,tampered
+
+
+with tempfile.TemporaryDirectory() as directory:
+    mods = Path(directory) / 'Mods'
+    for name in ('Client', 'Provider'):
+        mod = mods / name
+        (mod / 'Scripts').mkdir(parents=True)
+        (mod / 'enabled.txt').write_bytes(b'keep')
+        (mod / 'Scripts/main.lua').write_text(SCRIPT, encoding='utf8')
+    (mods / 'Client/fdkss.requires').write_text('Provider\n', encoding='ascii')
+
+    def run_host(commands, *, batch=False):
+        args = [str(HOST), *(['--batch'] if batch else []), str(mods)]
+        return subprocess.run(args, input=commands, capture_output=True, text=True, timeout=10)
+
+    commands = """\
+tick 0.25
+exec Client assert(fdk.request_self_reload())
+unload Client
+tick 0.50
+exec Provider assert(elapsed()==0.75); return 'provider continued'
+unload Provider
+tick 1
+reload Provider
+reload Client
+exec Client assert(elapsed()==0)
+exec Provider assert(elapsed()==0)
+quit
+"""
+    for batch in (False, True):
+        run = run_host(commands, batch=batch)
+        assert run.returncode == 0 and not run.stderr, run
+        lines = [line for line in run.stdout.splitlines() if line.endswith(('loaded', 'fixture stopped', 'continued'))]
+        assert lines == [
+            '[Provider] loaded', '[Client] loaded', '[Client] fixture stopped',
+            'provider continued', '[Provider] fixture stopped',
+            '[Provider] loaded', '[Client] loaded', '[Client] fixture stopped', '[Provider] fixture stopped',
+        ], run.stdout
+        assert all((mods / name / 'enabled.txt').read_bytes() == b'keep' for name in ('Provider', 'Client'))
+
+    for bad, message in [
+        ('unload Provider', 'Provider is required by Client'),
+        ('unload client', 'mod is not loaded'),
+        ('unload Missing', 'mod is not loaded'),
+        ('unload', 'Usage: unload'),
+        ('unload ', 'Usage: unload'),
+        ('unload ../Client', 'Usage: unload'),
+        ('unload Client extra', 'Usage: unload'),
+        ('unload Client\0extra', 'command contains NUL'),
+    ]:
+        commands = f"tick 0.25\n{bad}\ntick 0.25\nexec Client assert(elapsed()==0.5); return 'still active'\nquit\n"
+        for batch in (False, True):
+            run = run_host(commands, batch=batch)
+            assert run.returncode == int(batch) and message in run.stderr, run
+            assert ('Batch stopped at line 2' in run.stderr) == batch, run
+            assert ('still active' in run.stdout.splitlines()) == (not batch), run
+            assert run.stdout.count('fixture stopped') == 2, run
+
+    twice = run_host("unload Client\nunload Client\nquit\n", batch=True)
+    assert twice.returncode == 1 and 'mod is not loaded' in twice.stderr, twice
+    assert 'Batch stopped at line 2' in twice.stderr and twice.stdout.count('fixture stopped') == 2, twice

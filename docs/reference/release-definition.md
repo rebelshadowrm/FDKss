@@ -58,7 +58,8 @@ toward practical modding workflows; Details/logging/loadout tools remain consume
 ## Stage a Windows candidate
 
 Before building a candidate, put its version in the opening paragraph of
-the [README](../../README.md) and set `planned_candidate` on the relevant
+the [README](../../README.md) and in `FDKSS_SDK_VERSION` in
+[api.h](../../include/fdkss/api.h). Set `planned_candidate` on the relevant
 [capability records](../parity/CAPABILITIES.json). For example, the README
 version `0.8.0-rc.12` corresponds to the tag `v0.8.0-rc.12`.
 
@@ -70,8 +71,10 @@ The workflow checks the commit, runs a clean Release build and public
 CTest, and archives the files in the fresh CMake install manifest. It
 checks that the installed and archived README identify the requested
 version and that at least one operation in the ledger targets that tag.
-It extracts the ZIP and tests Lua and native authoring before uploading
-the ZIP and its identity receipt.
+It extracts the ZIP and tests Lua and native mod authoring. Those
+checks compare the README and SDK header with the running Lua version
+before and after reloading an example. The workflow uploads the ZIP
+and its identity receipt only after the checks pass.
 
 For a local rehearsal, build and install with the [documented toolchain](../../CONTRIBUTING.md#build-and-verification)
 from a clean checkout. Use a fresh `dist` and fresh output directories.

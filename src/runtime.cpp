@@ -1088,7 +1088,7 @@ std::unique_ptr<Mod> load(fdkss_runtime &runtime, const fs::path &directory, con
     }
     lua_json::install(L);
     lua_pushstring(L, mod->name.c_str()); lua_setfield(L, -2, "mod_name");
-    lua_pushstring(L, "0.3.0"); lua_setfield(L, -2, "version");
+    lua_pushstring(L, FDKSS_SDK_VERSION); lua_setfield(L, -2, "version");
     lua_setglobal(L, "fdk");
     // Root references resolve on every access; they never cache engine pointers.
     constexpr char object_api[] = R"lua(

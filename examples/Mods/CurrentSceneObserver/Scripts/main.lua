@@ -1,4 +1,4 @@
-local capabilities = fdk.call and fdk.call("game.capabilities") or ""
+local capabilities = fdk.binding_kind("game.capabilities") == "string" and fdk.call("game.capabilities") or ""
 if not capabilities:find('"current_scene":true', 1, true) then
     print("CurrentSceneObserver: stored scene fields unavailable")
     return

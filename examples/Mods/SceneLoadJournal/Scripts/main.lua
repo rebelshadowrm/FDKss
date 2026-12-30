@@ -1,4 +1,4 @@
-local capabilities = fdk.call and fdk.call("game.capabilities") or ""
+local capabilities = fdk.binding_kind("game.capabilities") == "string" and fdk.call("game.capabilities") or ""
 if not capabilities:find('"scene_loads":true', 1, true) then
     print("SceneLoadJournal: scene load observation unavailable on this attachment")
     return

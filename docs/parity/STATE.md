@@ -7,13 +7,19 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 Build a local command receiver and a native peer from the installed SDK and test them together on all eight profiles.
 
 [The P01 decision](DECISIONS.md#test-the-installed-author-workflow-with-local-commands)
-selects `P01.installed-author-workflow`. Have an independent author use
-[RC31](RELEASES.md#published-v080-rc31) to test the receipt portion of
-the [local bridge](GOAL.md#141-local-progressionitem-bridge).
-Start in the standalone host. Verify the
+selects `P01.installed-author-workflow`. An independent author built
+the receipt portion of the [local bridge](GOAL.md#141-local-progressionitem-bridge)
+with [RC31](RELEASES.md#published-v080-rc31). Repeat the standalone checks
+on the corrected candidate. Verify the
 [paired mods](milestones/M01-installed-author-platform.md#independent-command-receiver)
 and their failure and cleanup paths on each pinned build. Save detection,
 rollback and actual reward delivery still need their own evidence.
+
+The [standalone host check](milestones/M01-installed-author-platform.md#stop-one-mod-in-the-standalone-host)
+found that RC31 can stop a single mod through its C API, but the command
+host lacks that operation. Check the RC32 host, default examples and
+[reported version](milestones/M01-installed-author-platform.md#runtime-version-check)
+from the installed package.
 
 ## Current scope
 

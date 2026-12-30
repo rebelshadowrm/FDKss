@@ -86,7 +86,7 @@
 
 ---@class FDKLuaRuntime
 ---@field mod_name string Name of the calling mod.
----@field version string FDKss runtime version.
+---@field version string FDKss runtime release, including any prerelease suffix, without the leading v.
 ---@field json_null userdata JSON null sentinel.
 ---@field on fun(event:string, callback:function):integer Subscribe to an event. Update receives elapsed engine seconds.
 ---@field off fun(token:integer):boolean Remove an event subscription.

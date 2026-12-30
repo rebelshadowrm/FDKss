@@ -4,6 +4,11 @@ Native Windows x64 mods use `Mods/<Name>/Native/main.dll` and the same `enabled.
 marker as Lua mods. Lua is optional; in a hybrid mod, native startup registers
 bindings before `Scripts/main.lua` executes.
 
+`FDKSS_SDK_VERSION` in [api.h](../../include/fdkss/api.h) names the
+headers used at compile time. The [Lua runtime version](lua-api.md#runtime-version)
+comes from the loaded library, which may be a different release. Keep
+using the ABI version and table capacity checks during plugin negotiation.
+
 Native and hybrid mods can [require providers](lua-api.md#require-another-mod)
 by exact folder name. The loader checks `fdkss.requires` before loading
 `Native/main.dll`. It starts providers first, updates them before their
@@ -42,7 +47,7 @@ cmake --build build-native --config Release
 In an isolated Mods directory, create `NativeClock/enabled.txt`, place
 `build-native/Release/main.dll` in `NativeClock/Native`, and copy the
 installed `bin/Mods/NativeClock/Scripts` directory into `NativeClock`.
-The [standalone host](installation.md#build-from-source) can load this example
+The [standalone host](installation.md#run-the-standalone-host) can load this example
 alongside Lua mods and execute its native clock binding without a game process.
 See the [release checks](release-definition.md#stage-a-windows-candidate) for
 the reproducible installed-package scenario.

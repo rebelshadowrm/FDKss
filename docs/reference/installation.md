@@ -29,31 +29,55 @@ explicitly skips local original-byte research checks; see the
 Public tests do not provide fresh live game acceptance.
 
 The install includes binaries and examples in `dist/bin`, native headers, tools,
-the README and these public reference guides. A standalone lifecycle test host
-can run without a game:
+the README and these public reference guides.
+
+## Run the standalone host
+
+From the extracted package directory, start the host without a game.
 
 ```powershell
-.\build\Release\fdkss_host.exe .\examples\Mods
+.\bin\fdkss_host.exe .\bin\Mods
 ```
 
-Enter `tick`, `reload HelloFDK` or `quit`. Use the exact mod folder name,
-including case. A running mod can also [request its own reload](lua-api.md#reload-one-running-mod).
+From a source build, use `.\build\Release\fdkss_host.exe .\examples\Mods`.
+With the supplied HelloFDK and RuntimeDiagnostics examples enabled,
+enter these commands in a fresh host.
+
+```text
+tick 0.25
+unload HelloFDK
+tick 0.25
+exec RuntimeDiagnostics return fdk.decode_json(diagnostics_snapshot()).updates
+reload HelloFDK
+quit
+```
+
+HelloFDK prints `Goodbye!` when it stops. RuntimeDiagnostics reports `2`
+updates because it kept running. The `unload` command leaves `enabled.txt`
+in place, so `reload` can start a fresh instance. The final `quit` stops
+all remaining mods. These commands also work in batch mode.
+
+Use the exact mod folder name, including case. Unload clients before
+their required providers. A refused unload leaves the running mods
+intact. Interactive mode accepts another command after a refusal.
+A running mod can also [request its own reload](lua-api.md#reload-one-running-mod).
 If a mod needs another mod at startup, list that provider in
 [`fdkss.requires`](lua-api.md#require-another-mod) and enable both folders.
 Check the host log for missing or cyclic requirements.
 Engine APIs are unavailable in this host. The command `emit map.loaded Rolent`
 simulates a map event.
 
-For an offline scenario, use the same host with an explicit tick duration
-and command input on stdin.
+For an offline scenario, use an explicit tick duration and command input
+on stdin. Run this example from the extracted package directory.
 
 ```powershell
 @'
 tick 0.016
 exec HelloFDK assert(fdk.call('host.echo', 'ready') == 'ready')
-'@ | .\build\Release\fdkss_host.exe --batch .\examples\Mods
+'@ | .\bin\fdkss_host.exe --batch .\bin\Mods
 ```
 
+Commands containing a NUL byte are rejected in both modes.
 Batch mode stops at the first invalid command or failed runtime operation.
 It reports the line number, runs the runtime's stop handlers and returns
 a failing process exit code. Use `exec` with Lua assertions to verify mod
@@ -61,11 +85,14 @@ state after a tick, simulated event or reload.
 
 Use the scenario runner to preserve the command stream, original mod
 fixtures, logs and exit status in one output directory. It runs the host in
-a separate working copy and stops the owned host on timeout.
+a separate working copy and stops the owned host on timeout. Save the two
+commands from the batch example above in `commands.txt`, one per line.
+Run the following commands from the package directory. Choose a new
+output directory for each run.
 
 ```powershell
-python .\dist\tools\run_lua_scenario.py run --host .\dist\bin\fdkss_host.exe --mods .\dist\bin\Mods --commands .\commands.txt --output .\captures\lua-scenario
-python .\dist\tools\run_lua_scenario.py report .\captures\lua-scenario\result.json
+python .\tools\run_lua_scenario.py run --host .\bin\fdkss_host.exe --mods .\bin\Mods --commands .\commands.txt --output .\captures\lua-scenario
+python .\tools\run_lua_scenario.py report .\captures\lua-scenario\result.json
 ```
 
 Save the command file as UTF-8. The runner accepts a UTF-8 byte order mark and

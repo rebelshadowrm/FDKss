@@ -9,6 +9,15 @@ mods. A failed attempt leaves the old instance running. See the
 [reload checks](../parity/milestones/M01-installed-author-platform.md#selective-replacement)
 for the distinction between host checks and installed game coverage.
 
+The [Lua version field](lua-api.md#runtime-version) uses the SDK version
+compiled into the runtime. Both ABI version numbers remain at 1.
+
+In the [standalone host](installation.md#run-the-standalone-host),
+`unload MyMod` stops one running instance without deleting `enabled.txt`.
+Both interactive and batch mode enforce provider requirements.
+CurrentSceneObserver and SceneLoadJournal report unavailable scene
+bindings when running outside a game.
+
 The RC30 loader resolves [declared requirements](lua-api.md#require-another-mod)
 on startup and replacement. The [provider order checks](../parity/milestones/M01-installed-author-platform.md#provider-startup-order)
 distinguish the older alphabetical behavior from the new candidate.

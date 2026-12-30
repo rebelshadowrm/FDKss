@@ -2110,6 +2110,7 @@ void test_content_only_mod() {
     char result[64]{};
     require(fdkss_execute(f.runtime, "AssetsOnly", "return fdk.version", result, sizeof(result)) == FDKSS_OK,
         "content-only mod has no console state");
+    require(std::strcmp(result, FDKSS_SDK_VERSION) == 0, "Lua version differs from the SDK");
     require(fdkss_reload(f.runtime, "AssetsOnly") == FDKSS_OK, "content-only reload failed");
 }
 int FDKSS_CALL script_fixture(void *user, const fdkss_value *args, size_t count,
