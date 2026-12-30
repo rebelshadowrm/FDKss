@@ -773,3 +773,30 @@ The draft and public downloads matched the checked package.
 
 For explicit host reload, use the [exact folder spelling](milestones/M01-installed-author-platform.md#reload-by-mod-name).
 An alternate capitalization can start a second instance in RC27 and RC28.
+
+## Published v0.8.0-rc.29
+
+[RC29](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.29) shipped on 2026-12-30 from
+[`f3c11d0d`](https://github.com/rebelshadowrm/FDKss/commit/f3c11d0d4adf96014184ac78686fb2d531688f4b)
+after [PR #91](https://github.com/rebelshadowrm/FDKss/pull/91).
+GitHub assigned release ID `503810539`.
+
+A running Lua mod can [reload itself](../reference/lua-api.md#reload-one-running-mod)
+at the next valid owner update. A failed candidate keeps its predecessor
+running. The Windows host rejects a different spelling of the same
+directory before startup. Pending console work expires with either
+instance. On Sky, browser requests and watches belong to the script
+that submitted them. Updating files and game effects remain the author's
+responsibility.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52733207149) produced the package
+used for [16 protected runs](milestones/M01-installed-author-platform.md#rc29-package-checks).
+Two independent processes passed on each pinned build. All 214 public
+and 214 opt-in CTest groups passed, plus 14 copied catalog tests. Both
+installations passed native and Lua authoring, 221 installed checks
+and six console cases.
+
+`FDKss-windows-x64-f3c11d0d4adf9601.zip` contains 970 files in 3,387,624 bytes.
+Its SHA-256 is `d078982a531eaf496f4d610777595561db856f3b402af2d9e8ff41c02207376b`.
+The `package.json` SHA-256 is `5ffb262f59e5090f7ccb1fc0dd8e6ff55c04cdc5eab19b2abd82100eb8335705`.
+The draft and public downloads matched both verified files.
