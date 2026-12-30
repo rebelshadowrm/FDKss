@@ -106,6 +106,20 @@ int contracts() {
                 out.slots[0].name[3]==0 && out.observed==std::vector<std::uintptr_t>{first,0});
         const auto before=out;
         require(page(root,3,1) && out.slots.empty() && out.next_slot==4);
+        // Both copies can be identical even when a filtered Actor retires
+        // during the last pass. The final root and membership check decides.
+        const auto filtered=out;
+        unsigned passes=0;
+        const auto repeated=[&](auto &copy){++passes;copy=filtered;return true;};
+        const auto stable=[](auto &scene){scene=Fixture::main;return true;};
+        require(sky_actor_locations::consistent_selection(out,repeated,stable) && passes==2);
+        passes=0;
+        require(!sky_actor_locations::consistent_selection(out,repeated,[&](auto &scene) {
+            scene=Fixture::main;return passes<2;
+        }) && passes==2);
+        require(!sky_actor_locations::consistent_selection(out,repeated,[](auto &scene) {
+            scene=Fixture::child;return true;
+        }));
         require(page(root,4,64) && out.slots.size()==1 && out.slots[0].slot==4 && !out.next_slot);
         require(page(root,5,64) && out.available && out.slots.empty() && !out.next_slot);
         require(page(std::array<std::uint32_t,2>{1,2},1,1) && !out.available);

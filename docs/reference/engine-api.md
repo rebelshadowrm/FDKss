@@ -44,6 +44,26 @@ generation and class checks and may expire. Selected destruction hooks do not
 prove every nonvirtual or same-address reuse route. Address strings are diagnostic
 values, not callable pointers. Writes are limited to verified properties.
 
+On Sky 1 and Sky 2, a search uses the Scene collection for one owner
+update. If the adapter observes an Actor construction or destruction
+after the update begins, it refuses further enumeration until the next
+update. The same rule applies to a reset of the lifetime registry and
+to direct-slot selection. Even an unrelated Actor can interrupt a search.
+The adapter checks a page before returning its cursor and references.
+An error on any page invalidates the search. Discard earlier pages and
+restart from the beginning on a later update. Avoid retrying in a loop
+inside the same callback.
+
+```lua
+-- Run inside an update callback. Keep the complete result only on success.
+local ok, actors = pcall(fdk.find_objects, "Actor")
+if not ok then
+    print("Scene search stopped", actors)
+    return
+end
+print("Current matches", #actors)
+```
+
 `fdk.current_player_actor()` selects the guarded Scene Actor corresponding
 to the current Sky player. A missing player, missing Scene or player outside
 the supported Scene collection yields nil. The call checks the current Scene
@@ -56,7 +76,10 @@ returns `current` if the adapter still resolves the reference, `expired` if the
 Scene epoch or observed lifetime stamp changed, and `not_member` if the current
 covered collection excludes the Actor. A different observed vtable yields
 `type_changed`. An unreadable collection, vtable or unverified member type
-yields `unavailable`. Sky2 filters its collection by supported Actor type, so a
+yields `unavailable`. A change elsewhere in the collection can also yield
+`unavailable` for the rest of this update. Check the held Actor again on
+a later update. An expired reference stays expired even if a new Actor
+uses the same address. Sky2 filters its collection by supported Actor type, so a
 type change can also remove a member. Each operation validates its receiver
 again. An observed lifetime change during the Scene collection or vtable
 check reports `expired` before the next receiver read. A successful status
