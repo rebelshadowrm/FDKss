@@ -67,8 +67,10 @@ Check the host log for missing or cyclic requirements.
 Engine APIs are unavailable in this host. The command `emit map.loaded Rolent`
 simulates a map event.
 
-For an offline scenario, use an explicit tick duration and command input
-on stdin. Run this example from the extracted package directory.
+For an offline scenario, send commands on stdin. Each `tick` takes a
+finite number of seconds from 0 through 60. Split longer intervals
+across several ticks. Each tick dispatches its own update. Run this
+example from the extracted package directory.
 
 ```powershell
 @'

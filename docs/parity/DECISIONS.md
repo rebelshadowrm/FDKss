@@ -250,19 +250,31 @@ still needs a verified reward path, save identity and rollback handling.
 
 ## Control a mod from the installed inspector
 
-**P09.inspector.mod-panel** is active for all eight profiles.
-The [Sky overlay](../reference/lua-api.md#display-mod-text-in-the-sky-overlay)
-shows mod text. The [inspector](../reference/tools.md#shared-autonomous-tests)
-has Sky controls and a read-only runtime view on six other builds.
-An author needs a way to show state and change their own settings
-across all eight without a separate renderer for each game.
+**P09.inspector.mod-panel** passed the
+[RC33 installed checks](milestones/M01-installed-author-platform.md#rc33-package-checks)
+on all eight builds. An independent author built two mods with
+the public Lua helper. An operator changed a setting in the
+installed window, verified it after restart and confirmed that an
+expired view could no longer change it. The companion kept running
+through replacement. Both mods withdrew their panels on disable. The
+[Sky overlay](../reference/lua-api.md#display-mod-text-in-the-sky-overlay)
+remains a separate text display.
 
-Use the existing inspector and
-[copied publications](../reference/lua-api.md#share-the-latest-value-with-another-mod).
-This can cover [a practical UI mod](GOAL.md#142-quality-of-life--ui-mod)
-without waiting for a gameplay write or a new native receiver contract.
-Test a control against the current owner and again after replacement.
-Only the current request may change the setting. If the client loses
-the reply, resolve the outcome before another change. Require the
-[panel checks](CROSSWALK.md#inspector-mod-panels) before promotion.
-Keep the [Kyoto deferral](#defer-the-kyoto-classroom-route).
+## Inspect a saved slot by export ordinal
+
+**P09.inspector.copied-slot-selection** is active for all eight profiles.
+The [export tools](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+already preserve duplicate names and can inspect a record by ordinal.
+The external inspector has no corresponding selector. Use the
+existing checked command as the comparison for a read-only view.
+This addresses [object navigation](CROSSWALK.md#inspector-console-and-input-coverage)
+with an existing copied read on every build.
+
+Start with equal names in different slots and distinguish the export
+ordinal from the Scene's slot number. Confirm the current position and
+class independently. Clear the displayed values on a missing or empty
+slot, changed process, module or Scene, or a changed observed load
+where that guard exists. A matching locator can describe a replacement.
+A repeat visit to a Sky map can have the same identifier. Require a new
+export after a known departure. Keep the
+[Kyoto deferral](#defer-the-kyoto-classroom-route).

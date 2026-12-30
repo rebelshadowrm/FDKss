@@ -467,3 +467,76 @@ This establishes installed authoring, version reporting and the
 standalone unload command within their stated scopes. The command
 stream and catalog were synthetic. Verifying receipt bytes leaves
 automatic save recognition, rollback handling and reward delivery open.
+
+## RC33 package checks
+
+An independent author built two Lua mods from the
+[RC33 package](../RELEASES.md#published-v080-rc33), its public
+[panel helper](../../reference/lua-api.md#publish-status-and-settings)
+and the configuration API. ShareShade starts with a hidden location.
+Its switch shows the kind and value of the stored identifier with
+a warning that a sample cannot confirm a load. StretchCue shows a
+break reminder and an update count. The two test mods are separate
+from the bundled [SceneDisplay example](../../reference/tools.md#inspect-a-mod-panel).
+
+Authoring took 19 minutes and 6 seconds on Windows x64 with Python
+3.13.6, including discovery, setup, testing and operator notes.
+The author's staging check caught a documentation hash in the game
+profile table. After correcting the table, the author also found
+that the host rejected a 290-second tick. Splitting the interval into
+steps of at most 60 seconds worked. A 61-second test reproduced the
+limit. The
+[host guide](../../reference/installation.md#run-the-standalone-host)
+now gives the limit. No SDK or runtime change was needed.
+
+The author's 72 standalone batches covered all eight profiles.
+Sixteen ran unchanged scripts. The other 56 used disposable test
+adapters for synthetic samples, conflicts and errors. A separate
+operator reproduced the untouched host case against both installations
+and checked two fresh host processes per profile in each installation
+with a synthetic game source. A missing sample cleared the identifier.
+A stale request was refused. The companion continued after the display
+unloaded. No game ran during these checks.
+
+The downloaded runtime and unmodified author scripts then passed two
+fresh protected field processes per [pinned build](../../reference/installation.md#pinned-game-builds).
+The first process used a focused mouse click to reveal the location.
+The second opened with the saved preference and used Space to hide it.
+The [inspector](../../reference/tools.md#inspect-a-mod-panel) ran on an
+isolated desktop. The operator checked the visible setting and text
+against an independent read of the field, the published snapshot and
+the saved bytes.
+A competing client held an expired view. Inactive controls and the
+competing request left the setting unchanged.
+
+Each process rejected a broken replacement and kept the original
+provider working. A successful replacement restored the preference
+and rejected the old control. The operator switched the companion
+interval from 20 to 5 minutes around replacement, then restored 20.
+The same companion instance advanced by at least 219 updates
+in every process. The saved preferences matched both interval changes.
+Disabling both mods and refreshing the enabled set removed both
+publications. All 32 runtime generations stopped. The games closed
+normally and checks verified hooks, saves, settings and display
+restoration. The longest measured inspector session took 1.88
+seconds and peak process commit reached 38.2 MiB. These figures
+describe this test workload.
+
+We excluded an earlier Kyoto run. The checker expected a countdown
+when StretchCue was showing its one-minute break reminder. The
+game closed normally. We verified the original profile, hooks,
+display settings and process exits. We then tested the checker
+through the countdown, reminder and rollover for both intervals
+on both installed hosts. A fresh process passed with unchanged
+mod and runtime files. We measured progress by the update counter
+on the same instance because the timer repeats.
+
+The Sky builds passed 16 independent page samples. The other six
+passed 72 current Scene observations. Both Horizon runs passed backup
+checks. Kyoto used the ordinary copied scene under the
+[existing deferral](../DECISIONS.md#defer-the-kyoto-classroom-route).
+
+This demonstrates an [external UI change](../GOAL.md#142-quality-of-life--ui-mod).
+The unavailable and lost-reply cases used controlled inputs. It does
+not establish gameplay effects, in-game widgets, gamepad handling or
+privacy across separate windows that still display older samples.

@@ -16,7 +16,7 @@ mod-authoring workflow.
 | P06 Hooks and events | [RegisterHook][hook], [object notifications][objects] | Frame, VM and selected engine observations. Prove positive natural delivery, ordering, supported interception and cleanup. |
 | P07 Scheduling | [Lua mod callback implementation][lua] | Owner-thread callbacks, timers and jobs. Prove completion, refusal and cancellation, including reload and transition. |
 | P08 Debugger | [Lua debugger][debugger] | FDKss has logs and evaluation. Add and exercise breakpoint, step, inspection and resume workflows across reloads. |
-| P09 Inspector and UI | [Live View][live], [Console mods][assets] | Inspector, [console transfer diagnostics](../reference/tools.md#console-transfer-timeouts) and keybindings. Verify [interactive mod panels](#inspector-mod-panels), keyboard and controller handling, and supported editing controls. |
+| P09 Inspector and UI | [Live View][live], [Console mods][assets] | Inspector, [console transfer diagnostics](../reference/tools.md#console-transfer-timeouts) and keybindings. [Interactive mod panels](#inspector-mod-panels) passed on all eight builds. Verify object selection, controller handling and supported edits. |
 | P10 Metadata and SDK | [SDK generator][sdk], [v4 release][upstream] | Copied declarations, metadata and verified Sky prefixes. Prove accurate known layouts and opaque regions via independent consumers. |
 | P11 Logic and content | [Packaged logic mods][assets], [asset loading][load], [object construction][construct] | Bytecode authoring, overlays and bounded VM work. Prove engine-owned creation, loaded use, failure and release. |
 | P12 Assets and scenes | [Dumpers][dumpers], [Actor dumper][assets] | Archive, table, model and scene tooling. The [event index](milestones/M12-offline-assets.md#event-index) joins copied declarations across eight games. The [local call search](milestones/M12-offline-assets.md#local-call-candidates) locates immediate arguments. The [event call search](milestones/M12-offline-assets.md#event-call-search) links exact callers to rows. Both searches [distinguish argument types](milestones/M12-offline-assets.md#typed-call-arguments) and filter stored floats. Prove remaining round trips and scene consumer usage. |
@@ -63,16 +63,16 @@ Each row applies to the [eight pinned Windows builds](../reference/installation.
 The checks describe the remaining work. The linked operations retain
 their narrower evidence. No profile is exempt.
 
-| Modder workflow in UE4SS 4.0 | FDKss coverage at RC32 | Check on each build |
+| Modder workflow in UE4SS 4.0 | FDKss coverage at RC33 | Check on each build |
 | --- | --- | --- |
-| [Search and navigate][view-search] an object hierarchy | `P02.scene-scoped-slot-inspection` can [reopen a locator](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene). The inspector exposes different views by build. | Find a type by name, disambiguate two objects, follow a relationship and reacquire after a Scene change. Refuse the old selection. |
+| [Search and navigate][view-search] an object hierarchy | `P02.scene-scoped-slot-inspection` can [reopen a locator](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene). The [inspector selection](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal) remains open. | Find a type by name, disambiguate two objects, follow a relationship and reacquire after a Scene change. Refuse the old selection. |
 | [Watch values and calls][view-watch] and [restore watches][view-restore] | `P04.stored-scene-recovery` covers [selected Scene observers](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery). The [hook catalog](../reference/engine-api.md#discover-and-observe-native-hooks) is a separate API. | Show a real change and a real call with independently checked arguments. Restore a watch by reacquiring its target. Stop delivery on removal. |
 | [Copy, edit and navigate a property][view-edit] | P04 includes a [conditional Sky scale edit](../reference/engine-api.md#conditional-sky-time-scale-edit). Readable state alone gives no write permission. | Display the declared type and access, apply one permitted edit, verify its effect independently, reject stale input and verify restoration. |
 | Discover and call a method via the [object API][object] and [Lua call path][object-call] | P05 has [Sky Actor method declarations](../reference/engine-api.md#actor-method-declarations). `P12.typed-call-arguments` describes stored script calls. | Expose a supported signature in the inspector. Verify a live call and result, then reject wrong arguments and a stale receiver. |
 | [Export a selected object][view-export] | `P02.protected-direct-slot-export` passed the [installed export](milestones/M02-copied-discovery.md#installed-direct-slot-export) on all eight. | Export from the inspector, match the visible selection and its build and Scene identity, and refuse an expired selection. |
 | Dispatch [local][console-local] and [global commands][console-global] with [pre][console-pre] and [post][console-post] handling | The [4.0 handlers][console-code] route named commands. FDKss offers Lua evaluation and `P09.console-wait-diagnostics` [transfer evidence](../reference/tools.md#console-transfer-timeouts). | Route quoted arguments to the intended mod, check output and handler order, resolve a name conflict, test rejection, and remove handlers on unload. |
 | [Bind a key][key-api], [check a conflict][key-check] and [unregister on reload][key-cleanup] | FDKss has [modifier-aware subscriptions][fdk-keys] and [focus checks][fdk-focus]. The [4.0 input API][key-code] also registers asynchronous callbacks. | Test a chord, held keys, focus loss, conflicts, reserved keys and cancellation during reload. Verify dispatch timing and no duplicate callbacks. Test controller input separately. |
-| Provide a [mod-owned tab][owned-tab] and remove it with the mod | `P09.inspector.mod-panel` builds on [read-only Sky text](../reference/lua-api.md#display-mod-text-in-the-sky-overlay) and the external inspector. | Run the [panel checks](#inspector-mod-panels), including independent authoring and two providers. |
+| Provide a [mod-owned tab][owned-tab] and remove it with the mod | `P09.inspector.mod-panel` passed the [external panel checks](#inspector-mod-panels) with two providers. | Keep the external window distinct from an in-game tab. Verify any new rendering or input path separately. |
 
 [view-search]: https://github.com/UE4SS-RE/RE-UE4SS/blob/30afe5fff94a94c2313e220b2002059a080da9a0/UE4SS/src/GUI/LiveView.cpp#L1036-L1108
 [view-watch]: https://github.com/UE4SS-RE/RE-UE4SS/blob/30afe5fff94a94c2313e220b2002059a080da9a0/UE4SS/src/GUI/LiveView.cpp#L591-L654
@@ -96,17 +96,21 @@ their narrower evidence. No profile is exempt.
 ## Inspector mod panels
 
 The [P09 operation](DECISIONS.md#control-a-mod-from-the-installed-inspector)
-covers an external, mod-authored display with a setting. The
-[Lua helper](../reference/lua-api.md#publish-status-and-settings)
-publishes a copied view for the [inspector](../reference/tools.md#inspect-a-mod-panel).
-It uses the same mod instance and revision as a snapshot reader.
-The Sky text overlay remains a separate display.
+covers external controls. The [Lua helper](../reference/lua-api.md#publish-status-and-settings)
+publishes copied status and up to six boolean controls for the
+[installed inspector](../reference/tools.md#inspect-a-mod-panel).
+A control binds to a single mod instance, revision and one-use ticket.
+A second view must refresh after a change. The inspector leaves an
+unconfirmed command for the user to reconcile.
 
-The command host tests exercise single-use controls, a failed and
-a successful replacement, two readers, withdrawal and unload. The
-Windows tests use a hidden Tk window, simulated focus and synthetic
-process identities. They also run generated commands in the host.
-Check the installed candidate separately on each pinned build.
+[RC33](milestones/M01-installed-author-platform.md#rc33-package-checks)
+verified a display change by mouse and keyboard on all eight pinned
+builds. A companion continued updating during primary replacement.
+The two mods withdrew their publications on disable. Separate host
+checks exercised unavailable context and single-mod removal. Synthetic
+tests covered malformed and missing replies.
+
+For changes to this feature, repeat the following checks.
 
 - Use the released API to show meaningful status and a control.
   Show when context is unavailable. Independently verify a visible
@@ -123,5 +127,7 @@ Check the installed candidate separately on each pinned build.
   [independent author](GOAL.md#144-independent-author-protocol)
   working from the public distribution.
 
-Object editing, function invocation, gamepad input and in-game
-rendering have separate acceptance requirements.
+The
+[Sky text overlay](../reference/lua-api.md#display-mod-text-in-the-sky-overlay),
+in-game rendering, controller input, object edits and method calls
+have separate acceptance requirements.

@@ -4,20 +4,34 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Expose a mod's status and settings in the installed inspector and verify independent controls on all eight profiles.
+Choose a saved direct slot in the installed inspector and verify the current occupant on each pinned build.
 
-[The P09 decision](DECISIONS.md#control-a-mod-from-the-installed-inspector)
-selects `P09.inspector.mod-panel`. Test the
-[candidate inspector](../reference/tools.md#inspect-a-mod-panel)
-and [Lua helper](../reference/lua-api.md#publish-status-and-settings)
-from the installed package. Check a second mod,
-focus, unavailable context, stale controls, reload and cleanup
-against the [panel contract](CROSSWALK.md#inspector-mod-panels).
-Use the [independent author protocol](GOAL.md#144-independent-author-protocol)
-for the [UI example](GOAL.md#142-quality-of-life--ui-mod).
+[The P09 decision](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal)
+selects `P09.inspector.copied-slot-selection`. On resume, start with a
+[direct-slot export](../reference/actor-export-query.md#export-and-filter-direct-actor-slots).
+Use two equal names with different export ordinals. Check the
+original ordinal against `inspect_exported_actor_slot.py`, then
+compare the inspector result. A slot number can differ from the
+ordinal. A current match cannot prove continuity of the Actor.
+
+## Pause checkpoint
+
+The `platform` worktree used
+[`c07998aa`](https://github.com/rebelshadowrm/FDKss/commit/c07998aaca4b01fe56b05e017d7984e0320bd003) to build and verify
+[RC33](RELEASES.md#published-v080-rc33). The documentation branch
+`parity/record-rc33` records the results separately. Check its
+integration on `main` before resuming. Publication and cleanup are
+complete. No game action or upload is pending. The inspector still
+needs a way to select a saved slot.
 
 ## Current scope
 
+- [RC33](RELEASES.md#published-v080-rc33) shipped interactive
+  [mod panels](CROSSWALK.md#inspector-mod-panels). A separate
+  [author's display and companion](milestones/M01-installed-author-platform.md#rc33-package-checks)
+  passed two protected processes per pinned build. A focused
+  control changed the displayed location and saved the preference.
+  Editing game objects and handling gamepad input remain open.
 - [RC32](RELEASES.md#published-v080-rc32) shipped single-mod unload
   in the command host and fixed the Lua release label. The
   [independent pair](milestones/M01-installed-author-platform.md#rc32-package-checks)
