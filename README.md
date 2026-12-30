@@ -1,10 +1,14 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.26).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.27).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+In both Sky games, a lifetime notification can interrupt
+[Scene Actor searches](docs/reference/engine-api.md#current-roots-and-scene-actors).
+Discard the interrupted search and start again on a later update.
 
 Use the [offline event index](docs/reference/offline-assets.md#find-event-functions-in-copied-scripts)
 to find a scenario declaration in any of the eight games. Search copied

@@ -3,6 +3,7 @@
 #include <windows.h>
 #include "sky2.h"
 #include "sky1.h"
+#include "lifetimes.h"
 #include "scripts.h"
 #include "script_registrations.h"
 #include "resources.h"
@@ -69,6 +70,160 @@ void test_registration_copy() {
 int FDKSS_CALL capture_text(void *out, const fdkss_value *value) {
     auto &rows = *static_cast<std::vector<std::string> *>(out);
     rows.push_back(value->type == FDKSS_STRING ? std::string(value->string, value->string_size) : std::to_string(value->integer)); return 0;
+}
+// The update owns the cached Scene list. A worker can still retire an Actor
+// before the next page, while the allocation and its old vtable remain readable.
+void test_cached_actor_pages(std::uintptr_t base, std::uintptr_t fw, auto &object) {
+    const auto actor = base + 0x10000;
+    const auto count = base + 0xb160;
+    store(base + 0xa108, base + 0xb000);
+    store(base + 0xb178, std::uint64_t{0});
+    store(base + 0xe000, actor);
+    auto exercise = [&](const char *game, auto refresh, auto list, auto status, auto get, std::uintptr_t later) {
+        fdkss_value page[]{ {}, {}, string("") };
+        page[0].type = page[1].type = FDKSS_INTEGER;
+        page[1].integer = 1;
+        std::vector<std::string> rows;
+        char error[256]{};
+        auto enumerate = [&] {
+            rows.clear();
+            return list(nullptr, page, 3, capture_text, &rows, error, sizeof(error));
+        };
+        auto state = [&](const std::string &token) {
+            const auto argument = string(token.c_str());
+            std::vector<std::string> out;
+            check(!status(nullptr, &argument, 1, capture_text, &out, error, sizeof(error)) && out.size() == 1);
+            return out.front();
+        };
+        store(count, std::uint64_t{1});
+        refresh();
+        check(!enumerate() && rows.size() == 2 && rows.front() == "-1");
+        const auto original = rows.back();
+        auto read_original = [&] {
+            const fdkss_value arguments[]{string(original.c_str()), string("class")};
+            rows.clear();
+            error[0] = 0;
+            return get(nullptr, arguments, 2, capture_text, &rows, error, sizeof(error));
+        };
+        check(state(original) == "current");
+        check(!enumerate() && rows.size() == 2 && rows.back() == original);
+
+        rows.clear();
+        check(list(nullptr, nullptr, 3, capture_text, &rows, error, sizeof(error)) != 0 && rows.empty());
+        check(list(nullptr, page, 3, nullptr, &rows, error, sizeof(error)) != 0 && rows.empty());
+        page[2].string = nullptr;
+        page[2].string_size = 1;
+        check(enumerate() != 0 && rows.empty());
+        page[2].string_size = 0;
+        check(!enumerate() && rows.size() == 2 && rows.back() == original);
+        page[2] = string("absent-class");
+        check(!enumerate() && rows == std::vector<std::string>{"-1"});
+        page[2] = string("");
+
+        bool foreign_refused = false;
+        std::thread foreign([&] {
+            foreign_refused = enumerate() != 0 && rows.empty() && std::strstr(error, "update thread") &&
+                              read_original() != 0 && rows.empty();
+        });
+        foreign.join();
+        check(foreign_refused && std::strstr(error, "update thread"));
+
+        // The collection covers the whole page sequence, including addresses
+        // not yet stamped. A different notification must not expire this Actor.
+        actor_lifetimes::destructing(base + 0x88000, "Other");
+        check(enumerate() != 0 && rows.empty() && state(original) == "unavailable");
+        check(read_original() != 0 && rows.empty() && std::strstr(error, "unavailable"));
+        refresh();
+        check(!enumerate() && rows.size() == 2 && rows.back() == original);
+        check(state(original) == "current");
+        check(!read_original() && rows == std::vector<std::string>{".?AVActor@chara@sora@@"});
+
+        store(count, std::uint64_t{0});
+        std::thread worker([&] { actor_lifetimes::destructing(actor, "Actor"); });
+        worker.join();
+        check(state(original) == "expired");
+        check(read_original() != 0 && rows.empty() && std::strstr(error, "expired"));
+        const bool refused = enumerate() != 0 && rows.empty();
+        if (!refused && rows.size() == 2)
+            std::fprintf(stderr, "%s removed Actor, fresh page reports %s\n", game, state(rows.back()).c_str());
+
+        refresh();
+        check(!enumerate() && rows == std::vector<std::string>{"-1"});
+        actor_lifetimes::constructing(actor);
+        store(count, std::uint64_t{1});
+        refresh();
+        check(!enumerate() && rows.size() == 2 && rows.back() != original);
+        const auto replacement = rows.back();
+        check(state(replacement) == "current" && state(original) == "expired");
+
+        // A constructor can invalidate the previous generation without a destructor notification.
+        actor_lifetimes::constructing(actor);
+        check(state(replacement) == "expired");
+        const bool refused_reuse = enumerate() != 0 && rows.empty();
+        if (!refused_reuse && rows.size() == 2)
+            std::fprintf(stderr, "%s reused address, cached page reports %s\n", game, state(rows.back()).c_str());
+        refresh();
+        check(!enumerate() && rows.size() == 2 && rows.back() != replacement && state(rows.back()) == "current");
+        check(state(replacement) == "expired" && state(original) == "expired");
+        // Do not start a fresh generation from a still-readable slot after
+        // retirement between the owner boundary and the first enumeration.
+        const auto held = rows.back();
+        refresh();
+        actor_lifetimes::destructing(actor, "Actor");
+        const bool first_refused = enumerate() != 0 && rows.empty();
+        const bool retry_refused = enumerate() != 0 && rows.empty();
+        if (!first_refused || !retry_refused)
+            std::fprintf(stderr, "%s accepted a retired Actor before the first page or on retry\n", game);
+        check(state(held) == "expired");
+
+        // A failed vector copy must not let a same-update retry adopt a
+        // revision recorded after an address was reused.
+        store(count, std::uint64_t{3});
+        refresh();
+        check(enumerate() != 0 && rows.empty());
+        store(count, std::uint64_t{1});
+        actor_lifetimes::constructing(actor);
+        const bool failed_copy_refused = enumerate() != 0 && rows.empty();
+        if (!failed_copy_refused)
+            std::fprintf(stderr, "%s reacquired a new generation after a failed copy\n", game);
+        refresh();
+        check(!enumerate() && rows.size() == 2 && rows.back() != held);
+        check(state(rows.back()) == "current" && state(held) == "expired");
+
+        // The next page may contain a member never issued by the registry.
+        // Its retirement must also refuse a fully filtered continuation.
+        const auto first = rows.back();
+        std::memcpy(reinterpret_cast<void *>(later), reinterpret_cast<void *>(actor), sizeof(std::uintptr_t));
+        store(base + 0xe008, later);
+        store(count, std::uint64_t{2});
+        refresh();
+        page[2] = string("Actor");
+        check(!enumerate() && rows.size() == 2 && rows.front() == "1" && rows.back() == first);
+        page[0].integer = 1;
+        actor_lifetimes::destructing(later, "Actor");
+        check(enumerate() != 0 && rows.empty());
+        page[2] = string("absent-class");
+        check(enumerate() != 0 && rows.empty());
+        actor_lifetimes::constructing(later);
+        refresh();
+        page[2] = string("Actor");
+        check(!enumerate() && rows.size() == 2 && rows.front() == "-1" && rows.back() != first);
+        check(state(rows.back()) == "current" && state(first) == "current");
+        store(count, std::uint64_t{1});
+        store(base + 0xe008, std::uintptr_t{});
+        return refused && refused_reuse && first_refused && retry_refused && failed_copy_refused;
+    };
+
+    const bool second = exercise("Sky 2", sky2::refresh_scene, sky2::list_objects, sky2::actor_reference_status,
+                                 sky2::get_property, base + 0x87000);
+    // Share the single root fixture, but provide Sky 1's manager slot and framework owner layout.
+    store(base + 0x8fef78, base + 0xa000);
+    object(fw, 0x8ff030, 0x802d80, 0x1e00, 0x2e00, ".?AVFramework@fdk@@");
+    object(actor, 0x9018, 0x7eb7d0, 0x1600, 0x2600, ".?AVActor@chara@sora@@");
+    store(fw + 0x68, GetCurrentThreadId());
+    const bool first = exercise("Sky 1", sky1::refresh_scene, sky1::list_objects, sky1::actor_reference_status,
+                                sky1::get_property, base + 0x86000);
+    check(first && second);
 }
 }
 std::uintptr_t sky2_test_base() { return reinterpret_cast<std::uintptr_t>(image.get()); }
@@ -804,6 +959,7 @@ int main() {
         // A cyclic child graph fails instead of recursing indefinitely.
         store(base + 0xc170, base + 0xf000); store(base + 0xc178, std::uint64_t{1}); store(base + 0xc180, std::uint64_t{1}); sky2::refresh_scene(); rows.clear();
         check(sky2::list_objects(nullptr, page, 3, capture_text, &rows, error, sizeof(error)) != 0 && rows.empty());
+        test_cached_actor_pages(base, fw, object);
         std::puts("Sky 2 layout, thread guards, write validation and restoration passed"); return 0;
     } catch (const std::exception &error) { std::fprintf(stderr, "%s\n", error.what()); return 1; }
 }

@@ -21,6 +21,56 @@ void *__fastcall other(void *object, unsigned flags) {
     return reinterpret_cast<void *>(reinterpret_cast<std::uintptr_t>(object) ^ flags);
 }
 
+int FDKSS_CALL count_result(void *sink, const fdkss_value *) {
+    ++*static_cast<unsigned *>(sink);
+    return 0;
+}
+
+void test_issuance_during_retirement() {
+    require(actor_reference::issue(0, {0, 0}, 0, 0) == "@0:0:0:0:0");
+    require(actor_reference::issue(UINT64_MAX, {UINT64_MAX, UINT64_MAX}, UINTPTR_MAX, UINTPTR_MAX) ==
+            "@18446744073709551615:18446744073709551615:18446744073709551615:ffffffffffffffff:ffffffffffffffff");
+    constexpr std::uintptr_t actors[]{0x4100, 0x4200};
+    constexpr std::uintptr_t table = 0x4300;
+    unsigned emitted = 0, table_reads = 0, matches = 0;
+    char error[128]{};
+    const auto page = begin_collection();
+    const auto select = [&](std::uintptr_t address) {
+        ++matches;
+        if (address == actors[1]) destructing(address, "Unseen");
+        return true;
+    };
+    const auto read_table = [&](std::uintptr_t) { ++table_reads; return table; };
+    require(actor_reference::page(actors, 1, page, 0, 2, select, read_table,
+                                  count_result, &emitted, error, sizeof(error)) != 0);
+    require(!page.current() && !page.observe(actors[1]) && matches == 2 && table_reads == 1 && emitted == 0);
+    require(drain().destroyed.empty() && !page.current());
+    require(actor_reference::issue_from_collection(1, page, actors[0], read_table).empty());
+    require(table_reads == 1);
+
+    const auto filtered = begin_collection();
+    const auto skip = [&](std::uintptr_t address) { constructing(address); return false; };
+    require(actor_reference::page(actors, 1, filtered, 1, 1, skip, read_table,
+                                  count_result, &emitted, error, sizeof(error)) != 0);
+    require(emitted == 0 && table_reads == 1);
+
+    const auto first = observe(actors[0]);
+    const auto reading = begin_collection();
+    const auto during_table = [&](std::uintptr_t address) {
+        ++table_reads;
+        std::thread worker([=] { destructing(address, "Actor"); });
+        worker.join();
+        return table;
+    };
+    require(actor_reference::issue_from_collection(1, reading, actors[0], during_table).empty());
+    require(table_reads == 2 && !valid(actors[0], first) && drain().destroyed.size() == 1);
+    const auto fresh = begin_collection();
+    const auto token = actor_reference::issue_from_collection(1, fresh, actors[0], read_table);
+    require(!token.empty() && fresh.current() && table_reads == 3 && !valid(actors[0], first));
+    require(actor_reference::issue_from_collection(1, fresh, actors[0],
+        [](std::uintptr_t) { return std::uintptr_t{0}; }).empty());
+}
+
 void test_reference_invalidation_between_reads() {
     constexpr std::uint64_t scene_epoch = 1;
     constexpr std::uintptr_t address = 0x1000, table = 0x2000;
@@ -33,6 +83,15 @@ void test_reference_invalidation_between_reads() {
     const auto current = actor_reference::inspect(token, scene_epoch, members, refreshed, read_table, read_type);
     require(std::string_view(current.state) == "current" && current.address == address);
     require(pointer_reads == 1 && type_reads == 1);
+
+    const auto collection = begin_collection();
+    const auto changed = actor_reference::inspect(token, scene_epoch, members, [&] { return collection.current(); },
+        read_table, [&](std::uintptr_t) {
+            destructing(address + 1, "Other");
+            return true;
+        });
+    require(std::string_view(changed.state) == "unavailable" && !changed.address);
+    require(actor_reference::inspect(token, scene_epoch, members, refreshed, read_table, read_type).address == address);
 
     pointer_reads = type_reads = 0;
     const auto retired_during_refresh = actor_reference::inspect(token, scene_epoch, members, [&] {
@@ -68,6 +127,7 @@ int main() {
         require(!install(std::span(&bad, 1)) && slot == reinterpret_cast<void *>(&original));
         Hook hooks[]{{&slot, &original, "Actor"}, {&second, &other, "OtherActor"}};
         require(install(hooks));
+        test_issuance_during_retirement();
         test_reference_invalidation_between_reads();
         auto thunk = reinterpret_cast<Destructor>(slot);
         auto second_thunk = reinterpret_cast<Destructor>(second);
@@ -81,8 +141,10 @@ int main() {
         require(events.destroyed.size() == 1 && events.destroyed[0].address == address &&
             std::string(events.destroyed[0].class_name) == "Actor" && !events.dropped);
         const auto reused = observe(address);
+        const auto before_thunk = begin_collection();
         require(valid(address, reused) && !valid(address, old));
         std::thread worker([&] { second_thunk(object, 7); }); worker.join();
+        require(!before_thunk.current() && !before_thunk.observe(address));
         require(!valid(address, reused) && calls == 2 && last_flags == 7);
         require(second_thunk(object, 3) == reinterpret_cast<void *>(address ^ 3));
         drain();
@@ -131,11 +193,14 @@ int main() {
             require(events.destroyed[index].address==0x30000000000ull+index*16);
         // Bounded address history invalidates every previous stamp on capacity rollover.
         const auto before_capacity = observe(address);
+        const auto capacity_view = begin_collection();
         for (std::uintptr_t index = 1; index <= 65536; ++index) observe(index * 16);
-        require(!valid(address, before_capacity));
+        require(!valid(address, before_capacity) && !capacity_view.current() && !capacity_view.observe(address));
         // Respect another hook's replacement and preserve cached call-through thunks.
         second = reinterpret_cast<void *>(&original);
+        const auto before_stop = begin_collection();
         require(stop() && slot == reinterpret_cast<void *>(&original) && second == reinterpret_cast<void *>(&original));
+        require(!before_stop.current() && !before_stop.observe(address));
         queue=queue_info();require(queue.pending==0 && queue.peak==0 && queue.pending_dropped==0 && queue.total_dropped==0);
         require(thunk(object, 42) == object && last_flags == 42);
         require(drain().destroyed.empty() && !install(hooks));

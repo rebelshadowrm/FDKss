@@ -267,6 +267,16 @@ bool read_locator_page(LocatorPage &result,std::span<const std::uint32_t> path,u
     return true;
 }
 
+// The last actor may be filtered, or the page may contain only empty
+// slots. Equal rows alone cannot detect a retirement during the second read.
+template<class Copy,class Read,class Resolve>
+bool consistent_selection(Copy &before,Read read,Resolve resolve) {
+    Copy after;
+    std::uintptr_t root=0;
+    return read(before) && read(after) && before==after &&
+           resolve(root) && root==before.scenes.front();
+}
+
 template<class Resolve,class Scene,class Class>
 int locator_page(std::uintptr_t base,const application_state::Pin &pin,bool owner,Resolve resolve,Scene validate_scene,
     Class actor_class,const fdkss_value *args,std::size_t count,fdkss_result_fn emit,void *sink,
@@ -286,8 +296,8 @@ int locator_page(std::uintptr_t base,const application_state::Pin &pin,bool owne
             return read_locator_page(result,path,static_cast<unsigned>(args[1].integer),static_cast<unsigned>(args[2].integer),
                 application_state::read,resolve,validate_scene,actor_class);
         };
-        LocatorPage before,after;
-        if(!read(before) || !read(after) || before!=after)return fail("Scene page changed or could not be validated");
+        LocatorPage before;
+        if(!consistent_selection(before,read,resolve))return fail("Scene page changed or could not be validated");
         fdkss_value value{};
         if(!before.available)return emit(sink,&value);
         value.type=FDKSS_INTEGER;
@@ -329,8 +339,8 @@ int lookup(std::uintptr_t base,const application_state::Pin &pin,bool owner,Reso
             return read_slot(selected,path,static_cast<unsigned>(args[1].integer),type,name,
                 application_state::read,resolve,validate_scene,actor_class);
         };
-        Slot before,after;
-        if(!read(before) || !read(after) || before!=after)return fail("Scene slot changed or could not be validated");
+        Slot before;
+        if(!consistent_selection(before,read,resolve))return fail("Scene slot changed or could not be validated");
         fdkss_value value{};
         if(!before.actor)return emit(sink,&value);
         const std::string token=issue(before.actor);

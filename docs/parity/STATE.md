@@ -8,15 +8,16 @@ Reject cached Sky Actor pages after an observed lifetime change and verify fresh
 
 [P03.sky.cached-page.issuance](DECISIONS.md#guard-cached-sky-actor-pages)
 is the active [M04 operation](milestones/M04-ownership.md#sky-actor-page-issuance).
-Both adapters reproduced the defect offline. Compare unchanged, retired
-and replaced Actors in the same update. A stale result or partial page
-blocks the fix. Verify current selections on both protected fields
-across reload and run all eight core profiles on the exact candidate.
+Both adapters reproduced the defect offline. RC27 checks the collection
+through selection and refuses an interrupted page before returning its
+cursor. A stale result or partial selection blocks publication. Verify current
+selections on both protected fields across reload and run all eight core
+profiles on the exact candidate.
 
 ## Current scope
 
-- The release worktree branch `parity/reassess-kyoto-retirement` starts
-  at `5c4efd3e252fb7c794e6116ffe06beb677e8feff` ([PR #85](https://github.com/rebelshadowrm/FDKss/pull/85)).
+- The release worktree branch `parity/sky-actor-page-issuance` starts
+  at `03eb7b877172e0fdbc2625be288b0fab68f4b414` ([PR #86](https://github.com/rebelshadowrm/FDKss/pull/86)).
   Preserve the separate development checkout and unpublished work.
 - [RC26](RELEASES.md#published-v080-rc26) shipped
   [console wait diagnostics](../reference/tools.md#console-transfer-timeouts)
@@ -29,7 +30,8 @@ across reload and run all eight core profiles on the exact candidate.
   found no proof of stock dispatch or ordered removal in 23 trials.
   Two Close patterns passed offline. Neither reopens the route.
   Ordinary Kyoto coverage continues.
-- No live trial, save operation or publication is pending. Before dispatch
+- The [RC27 scope](CAPABILITIES.json) awaits integrated package checks.
+  Before dispatch
   check the current parent decision and reconcile private recovery and
   storage records under [§§5–6 and 9.5](GOAL.md#52-resume-protocol).
   Keep the active worktree, required test trees and release inputs.

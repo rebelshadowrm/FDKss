@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 namespace actor_lifetimes {
@@ -18,6 +19,14 @@ QueueInfo queue_info();
 bool install(std::span<const Hook> hooks);
 bool stop();
 Stamp observe(std::uintptr_t address);
+// Capture once at the owner boundary. A notification can concern an Actor
+// on a later page that has never been observed individually.
+struct CollectionStamp {
+    std::uint64_t revision;
+    bool current() const;
+    std::optional<Stamp> observe(std::uintptr_t address) const;
+};
+CollectionStamp begin_collection();
 // Invalidate an existing stamp before a constructor can reuse the address.
 // Does not allocate or create a registry entry on an engine constructor thread.
 void constructing(std::uintptr_t address);

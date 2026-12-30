@@ -63,6 +63,7 @@ std::string tracked_map;
 bool scene_changed = false;
 std::string previous_map;
 bool collection_cached = false;
+actor_lifetimes::CollectionStamp collection_stamp{};
 std::vector<std::uintptr_t> cached_actors;
 std::unordered_set<std::uintptr_t> cached_members;
 
@@ -195,22 +196,23 @@ bool property_arguments(const fdkss_value *args, std::size_t count,
     return true;
 }
 bool actor_collection() {
+    if (!collection_stamp.current()) return false;
     if (collection_cached) return true;
     const auto scene = root_object("scene");
     struct Collection { std::uintptr_t data, count, capacity; } collection{};
     cached_actors.clear(); cached_members.clear();
-    if (!scene) { collection_cached = true; return true; }
+    if (!scene) { collection_cached = true; return collection_stamp.current(); }
     if (!read(scene + 0x158, collection) || collection.count > collection.capacity ||
         collection.capacity > 16384 || (collection.count && !collection.data)) return false;
     cached_actors.resize(static_cast<std::size_t>(collection.count));
-    if (cached_actors.empty()) { collection_cached = true; return true; }
+    if (cached_actors.empty()) { collection_cached = true; return collection_stamp.current(); }
     SIZE_T bytes = 0;
     if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<const void *>(collection.data),
         cached_actors.data(), cached_actors.size() * sizeof(std::uintptr_t), &bytes) ||
         bytes != cached_actors.size() * sizeof(std::uintptr_t)) return false;
     cached_members.insert(cached_actors.begin(), cached_actors.end());
     collection_cached = true;
-    return true;
+    return collection_stamp.current();
 }
 actor_reference::Result inspect_actor(std::string_view token) {
     return actor_reference::inspect(token, scene_epoch, cached_members, actor_collection, pointer,
@@ -302,6 +304,9 @@ void emit_lifetime_events(fdkss_runtime *runtime) {
 }
 void refresh_scene() {
     // Called once at each owning-thread update boundary before any Lua runs.
+    // A failed copy or a late first request must never start a new
+    // collection generation in the middle of this update.
+    collection_stamp = actor_lifetimes::begin_collection();
     collection_cached = false;
     const auto scene = root_object("scene"), player = root_object("player");
     char map[32]{};
@@ -314,29 +319,18 @@ void refresh_scene() {
 }
 int FDKSS_CALL list_objects(void *, const fdkss_value *args, std::size_t count,
     fdkss_result_fn emit, void *sink, char *error, std::size_t capacity) {
-    if (count != 3 || args[0].type != FDKSS_INTEGER || args[1].type != FDKSS_INTEGER || args[2].type != FDKSS_STRING ||
-        args[0].integer < 0 || args[0].integer > 16384 || args[1].integer < 1 || args[1].integer > 63) {
+    if (!owner_thread()) { output("Sky 1 enumeration requires the owning update thread", error, capacity); return 1; }
+    const auto filter = actor_reference::page_filter(args, count, emit);
+    if (!filter) {
         output("expected offset (0..16384), limit (1..63), class filter string", error, capacity); return 1;
     }
     if (!actor_collection()) { output("scene actor collection unavailable or invalid", error, capacity); return 1; }
-    const auto &actors = cached_actors;
-    const std::string_view filter(args[2].string, args[2].string_size);
-    std::vector<std::string> tokens;
-    auto index = static_cast<std::size_t>(args[0].integer);
-    for (; index < actors.size() && tokens.size() < static_cast<std::size_t>(args[1].integer); ++index) {
-        const auto type = class_name(actors[index]);
-        if (type.empty() || type.find(filter) == std::string::npos) continue;
-        const auto stamp = actor_lifetimes::observe(actors[index]);
-        tokens.push_back(actor_reference::issue(scene_epoch,stamp,actors[index],pointer(actors[index])));
-    }
-    fdkss_value value{}; value.type = FDKSS_INTEGER;
-    value.integer = index < actors.size() ? static_cast<std::int64_t>(index) : -1;
-    if (emit(sink, &value)) return 1;
-    for (const auto &token : tokens) {
-        value.type = FDKSS_STRING; value.string = token.data(); value.string_size = token.size();
-        if (emit(sink, &value)) return 1;
-    }
-    return 0;
+    return actor_reference::page(cached_actors, scene_epoch, collection_stamp,
+        static_cast<std::size_t>(args[0].integer), static_cast<std::size_t>(args[1].integer),
+        [&](std::uintptr_t address) {
+            const auto type = class_name(address);
+            return !type.empty() && type.find(*filter) != std::string::npos;
+        }, pointer, emit, sink, error, capacity);
 }
 int model_snapshot(const fdkss_value *args,std::size_t count,
     fdkss_result_fn emit,void *sink,char *error,std::size_t capacity,bool objects) {
@@ -400,10 +394,9 @@ int FDKSS_CALL scene_actor_at_path(void *,const fdkss_value *args,std::size_t co
         },[](std::uintptr_t scene) {
             return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
         },[](std::uintptr_t actor) {
-            return cached_members.contains(actor) ? class_name(actor) : std::string{};
+            return collection_stamp.current() && cached_members.contains(actor) ? class_name(actor) : std::string{};
         },[](std::uintptr_t actor) {
-            const auto stamp=actor_lifetimes::observe(actor);
-            auto token=actor_reference::issue(scene_epoch,stamp,actor,pointer(actor));
+            auto token=actor_reference::issue_from_collection(scene_epoch,collection_stamp,actor,pointer);
             return resolve_actor(token)==actor ? token : std::string{};
         },args,count,emit,sink,error,capacity);
 }
@@ -412,11 +405,11 @@ int FDKSS_CALL scene_actor_slots_by_path(void *,const fdkss_value *args,std::siz
     return sky_actor_locations::locator_page(base(),sky_actor_locations::first,owner_thread(),
         [](std::uintptr_t &scene) {
             scene=root_object("scene");
-            return scene==tracked_scene && (!scene || actor_collection());
+            return scene==tracked_scene && actor_collection();
         },[](std::uintptr_t scene) {
             return pointer(scene)==base()+0x7f39d8 && class_name(scene)==".?AVScene@fieldmap@sora@@";
         },[](std::uintptr_t actor) {
-            return cached_members.contains(actor) && actor_layout(actor) ? class_name(actor) : std::string{};
+            return collection_stamp.current() && cached_members.contains(actor) && actor_layout(actor) ? class_name(actor) : std::string{};
         },args,count,emit,sink,error,capacity);
 }
 int FDKSS_CALL scene_paths(void *,const fdkss_value *,std::size_t count,
@@ -530,9 +523,11 @@ int FDKSS_CALL get_property(void *, const fdkss_value *args, std::size_t count,
     if(const auto resource=resource_properties::index(name);resource>=0)
         return resource_properties::get(character_resources,args,static_cast<unsigned>(resource),emit,sink,error,capacity);
     const bool handle = !root.empty() && root[0] == '@';
-    const auto address = handle ? resolve_actor(root) : root_object(root);
+    if (handle && !owner_thread()) { output("Sky 1 Actor access requires the owning update thread", error, capacity); return 1; }
+    const auto reference = handle ? inspect_actor(root) : actor_reference::Result{};
+    const auto address = handle ? reference.address : root_object(root);
     if (handle) {
-        if (!address) { output("scene actor reference expired", error, capacity); return 1; }
+        if (!address) return reference.refuse(error, capacity);
         root = class_name(address) == ".?AVActor@chara@sora@@" ? "player" : "actor";
     }
     if (!handle && root != "application" && root != "framework" && root != "fieldmap" &&

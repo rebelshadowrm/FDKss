@@ -24,6 +24,9 @@ struct Guard {
 struct Record { std::uint64_t generation; bool alive; };
 std::unordered_map<std::uintptr_t, Record> addresses;
 std::uint64_t epoch = 1, serial = 0, dropped = 0;
+// Independent of individual stamps and of the diagnostic queue. New references
+// do not invalidate a traversal, and draining notifications cannot revive one.
+std::atomic<std::uint64_t> collection_revision{1};
 std::array<Event, event_queue_capacity> queued{};
 std::size_t queued_count = 0;
 std::size_t queue_peak = 0;
@@ -42,6 +45,7 @@ void *__fastcall destroy(void *object, unsigned flags) {
     if (enabled.load(std::memory_order_acquire)) {
         Guard guard;
         const auto address = reinterpret_cast<std::uintptr_t>(object);
+        ++collection_revision;
         if (auto found = addresses.find(address); found != addresses.end()) {
             found->second = {++serial, false};
         }
@@ -93,17 +97,42 @@ bool stop() {
             reinterpret_cast<void *>(bindings[index].original))) success = false;
     }
     Guard guard;
+    ++collection_revision;
     ++epoch; addresses.clear(); queued_count = 0; dropped = 0; queue_peak = 0; total_dropped = 0;
     return success;
 }
-Stamp observe(std::uintptr_t address) {
-    Guard guard;
+namespace {
+Stamp observe_locked(std::uintptr_t address) {
     auto found = addresses.find(address);
     if (found == addresses.end()) {
-        if (addresses.size() == maximum_addresses) { addresses.clear(); ++epoch; }
+        if (addresses.size() == maximum_addresses) {
+            ++collection_revision;
+            addresses.clear();
+            ++epoch;
+        }
         found = addresses.emplace(address, Record{++serial, true}).first;
     } else if (!found->second.alive) found->second = {++serial, true};
     return {epoch, found->second.generation};
+}
+}
+Stamp observe(std::uintptr_t address) {
+    Guard guard;
+    return observe_locked(address);
+}
+CollectionStamp begin_collection() {
+    return {collection_revision.load()};
+}
+bool CollectionStamp::current() const {
+    return revision == collection_revision.load();
+}
+std::optional<Stamp> CollectionStamp::observe(std::uintptr_t address) const {
+    // Compare and register under the same lock as retirement. Never promote
+    // an address from a stale list to a fresh generation.
+    Guard guard;
+    if (!address || !current()) return std::nullopt;
+    const auto stamp = observe_locked(address);
+    if (!current()) return std::nullopt; // Bounded registry rolled over.
+    return stamp;
 }
 bool valid(std::uintptr_t address, Stamp stamp) {
     Guard guard;
@@ -113,6 +142,7 @@ bool valid(std::uintptr_t address, Stamp stamp) {
 }
 void constructing(std::uintptr_t address) {
     Guard guard;
+    ++collection_revision;
     if (const auto found = addresses.find(address); found != addresses.end())
         found->second = {++serial, false};
 }
@@ -124,6 +154,7 @@ Events drain() {
 }
 void destructing(std::uintptr_t address, const char *class_name) {
     Guard guard;
+    ++collection_revision;
     const auto found = addresses.find(address);
     if (found == addresses.end() || !found->second.alive) return;
     found->second = {++serial, false};

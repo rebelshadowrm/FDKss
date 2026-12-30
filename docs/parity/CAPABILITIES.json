@@ -430,10 +430,11 @@
       "profiles": ["sky1", "sky2"],
       "states": "Guarded Scene Actor enumeration and selection in one update",
       "status": "partial",
-      "validation": [],
+      "validation": ["synthetic-verified"],
       "release": "unshipped",
-      "evidence": ["DECISIONS.md#guard-cached-sky-actor-pages", "milestones/M04-ownership.md#sky-actor-page-issuance"],
-      "limits": "Synthetic tests of both adapters reproduced stale issuance. Corrected behavior, protected field comparisons and candidate checks remain pending."
+      "planned_candidate": "v0.8.0-rc.27",
+      "evidence": ["DECISIONS.md#guard-cached-sky-actor-pages", "milestones/M04-ownership.md#sky-actor-page-issuance", "../reference/engine-api.md#current-roots-and-scene-actors"],
+      "limits": "Both adapters refused interrupted selections in controlled fixtures. An unrelated notification can interrupt enumeration until the next update. The check ends at selection. Protected field and candidate checks are pending. Unobserved removal or reuse remains open."
     },
     {
       "id": "P03.sky1-guarded-selected-actor-reference",

@@ -710,6 +710,12 @@ samples. Its fixture also covers removal and return to the collection, changed
 vtable, unavailable reads, epoch expiry and refusal on the wrong thread.
 Protected Sky 1 matched the held player before and after reload. A deliberately altered Scene epoch was refused.
 
+Both Sky adapters check the collection before returning a
+[Scene Actor page](engine-api.md#current-roots-and-scene-actors). Windows
+fixtures exercise retirement, address reuse and fresh selection on the next
+update. The fixtures simulate the timing of the notifications. Coverage of
+unobserved removal paths remains open.
+
 A protected Sky2 reload replaced a native-only NativeClock provider. An independent Lua consumer read its versioned update counts before and after replacement. The provider instance changed and the reported callback thread matched the independently read Framework owner in both samples. Other games have shared runtime fixture coverage for this extension.
 
 Both Sky SDKs expose paged spare Quartz options. The protected Sky2 field produced 218 slot/item combinations across two slots. Counts and names matched independent inventory and table reads, and projected codes matched original installation checks. The six-slot adapter has fixture and SDK coverage for this operation.

@@ -13,19 +13,29 @@ but another page request in the same update issued a new reference with
 status `current`. A constructor notification at the same address also
 allowed a new reference from the old page.
 
-Require a stable collection through selection. Refuse the affected page
-without emitting a cursor or any references. At the next owner update,
-an empty collection must stay empty and a replacement must get a new
-reference. Neither result may restore the expired reference. The fixture
-uses synthetic memory and the two actual adapters. It does not establish
-how often that sequence occurs in a game.
+RC27 records the lifetime registry revision at the owner update boundary.
+A constructor, destructor or registry reset changes that revision before
+the next selection. The adapters compare it under the registry lock
+when issuing a reference, then check again before delivering the page.
+The lock never covers game reads or result callbacks. A later notification
+can still expire a selected reference during delivery. Recheck each use.
 
-Compare unchanged, retired and same-address replacement cases before
-another update. Stop at the first stale or partial result and identify
-the first observable generation change the adapter missed. Preserve
-unaffected references. Check the cost of valid pages and keep lifetime
-callbacks bounded. If a protected field is unavailable, use the independent
-synthetic collection and direct-slot controls while recording the gap.
+The first repair sampled too late when the first request followed a
+retirement or retried a failed copy. The revised Windows tests cover both
+cases, the next page of an interrupted search, filtered and empty results,
+worker retirement and same-address reuse. Both adapters refused stale
+pages without a cursor or references. On the next update, an empty
+collection stayed empty, a replacement received a distinct reference and
+an unaffected Actor kept its reference. The tests also distinguish
+temporary unavailability from expiry in property reads.
+
+One development timing run exceeded the Sky 1 limit. A matched comparison
+rotated RC26, the initial guard and the revised implementation across
+four logical processors. Each build ran 12 times per profile with seven
+sets of 128 calls after warmup. Median time per synthetic 63-Actor page
+was 149 microseconds for Sky 1 and 87 for Sky 2 in the revision, within
+the original limits of 192 and 125 microseconds (rounded). This measures
+enumeration overhead only.
 
 Before shipping a fix, independently compare current selections on both
 pinned fields across reload, check stale-reference refusal and restoration,
