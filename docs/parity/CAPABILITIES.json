@@ -61,8 +61,8 @@
       "validation": ["installed-verified"],
       "release": "published",
       "present_in": "v0.8.0-rc.1",
-      "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md"],
-      "limits": "The published installed SDK passed standalone authoring and replacement refusal alongside all eight basic runtime reloads. Wider dependency, persistence, and authoring scenarios remain open."
+      "evidence": ["milestones/M01-installed-author-platform.md", "RELEASES.md", "DECISIONS.md#test-the-installed-author-workflow-with-local-commands", "milestones/M01-installed-author-platform.md#independent-command-receiver"],
+      "limits": "Standalone authoring and core game reloads passed separately. A new Lua receiver and native peer need independent installed builds, failed replacement, reconnect, disable and cleanup checks together on all eight profiles."
     },
     {
       "id": "P01.mod-data.directory-capacity",
@@ -105,12 +105,12 @@
       "operation": "Store independent journal revisions for explicit save contexts alongside shared mod settings",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Installed Lua configuration module and mod-owned data across reload and restart",
-      "status": "partial",
-      "validation": ["implemented", "synthetic-verified"],
-      "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.31",
-      "evidence": ["DECISIONS.md#separate-save-journals-from-global-settings", "milestones/M01-installed-author-platform.md#save-journal-baseline", "milestones/M01-installed-author-platform.md#explicit-save-contexts", "../reference/lua-api.md#keep-one-journal-per-save"],
-      "limits": "Explicit profile and save label only. The module does not detect an active save or reconcile a rollback. Requires installed and game acceptance."
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.31",
+      "evidence": ["DECISIONS.md#separate-save-journals-from-global-settings", "milestones/M01-installed-author-platform.md#save-journal-baseline", "milestones/M01-installed-author-platform.md#explicit-save-contexts", "milestones/M01-installed-author-platform.md#rc31-package-checks", "../reference/lua-api.md#keep-one-journal-per-save", "RELEASES.md#published-v080-rc31"],
+      "limits": "The author supplies the save label. No active-save detection, rollback reconciliation, gameplay transaction or power-loss guarantee."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
