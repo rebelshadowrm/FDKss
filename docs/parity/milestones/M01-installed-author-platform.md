@@ -367,3 +367,49 @@ two fresh processes with cleanup evidence, starting with Ys X.
 Measure authoring effort and disclose any undocumented steps.
 This test covers receipts only. A real reward, active save identity
 and reconciling gameplay after rollback remain open.
+
+## Stop one mod in the standalone host
+
+RC31's C API can unload a client while its provider keeps updating.
+Its standalone command host rejected `unload` in both modes. Interactive
+mode kept both mods running. Batch mode stopped the whole host on the
+unknown command. Exiting cannot show what happened to the surviving mod
+on the next tick.
+
+The RC32 candidate exposes the same C API through
+[`unload <mod>`](../../reference/installation.md#run-the-standalone-host).
+Tests unload a client with a queued reload, advance the provider,
+unload it too and load both again with the original markers. They
+check exact names, invalid input, missing mods, repeated unloads and
+a provider that still has a client. The installed SDK test unloads a
+rebuilt native plugin, verifies that its snapshot disappears and
+checks another mod's update count.
+
+Two enabled examples also raised Lua errors during standalone startup
+even when the host returned success. CurrentSceneObserver and
+SceneLoadJournal now check the binding kind before asking for game
+capabilities. The installed test checks every default mod and both
+unavailability messages. An absent binding in the host gives no
+evidence about game state or scene history.
+
+## Runtime version check
+
+An independent author used only the installed RC31 SDK, public guides
+and examples to build a Lua client and an original native and Lua
+receipt service. The first receipt took about four minutes. Setup,
+tests and reporting took about 14 minutes. The author located CMake
+through Visual Studio, corrected a profile length check for Daybreak
+and fixed a test that passed multiple Lua return values to the decoder.
+
+A separate clean build reproduced the eight standalone profiles,
+192 command exchanges and 24 distinct receipts. The pair handled
+reconnection, conflicting replays, a failed replacement, restart and
+disabled markers. These checks used a synthetic catalog and explicit
+labels. They establish neither gameplay effects nor live game coverage.
+
+The author found that `fdk.version` returned `0.3.0`. A separate test
+reproduced that value in RC31 across two host modes, including after
+reload. The candidate compiles the [SDK version](../../reference/native-mods.md)
+into the Lua state. Check the installed README, SDK header and Lua
+responses before and after reload, then check the running version and
+the pair on each pinned build.

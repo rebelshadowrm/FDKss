@@ -55,6 +55,12 @@ tick 0.25
 exec AuthorProbe assert(prior == nil and fdk.reload_status() == "idle"); verify_clock(2)
 reload AuthorProbe
 exec AuthorProbe assert(fdk.read_data("author-probe.txt") == "owned"); assert(not fdk.save_new_data("author-probe.txt", "overwrite"))
+exec NativeClock assert(fdk.request_self_reload())
+unload NativeClock
+exec AuthorProbe assert(fdk.read_mod_snapshot("NativeClock", "update_counts", 1) == nil)
+tick 0.25
+exec AuthorProbe assert(fdk.read_mod_snapshot("NativeClock", "update_counts", 1) == nil)
+exec RuntimeDiagnostics local row = fdk.decode_json(diagnostics_snapshot()); assert(row.updates == 6 and row.samples == 6)
 """
 
 
@@ -172,6 +178,51 @@ fdk.on("stop", function() print("provider stopped") end)
         "[NativeClock] NativeClock stopped", "[ZuluService] provider stopped",
     ]:
         raise RuntimeError(f"Installed mod lifecycle order changed: {started!r}")
+
+
+def check_version(stage, lines):
+    """Compare the installed declaration with both SDK and running Lua states."""
+    readme = (stage / "README.md").read_text(encoding="utf-8-sig")
+    header = (stage / "include/fdkss/api.h").read_text(encoding="utf-8")
+    declared = re.match(r"# FDKss\s+\*\*Experimental release candidate \((\d+\.\d+\.\d+-rc\.[1-9]\d*)\)\.\*\*", readme)
+    sdk = re.findall(r'^#define FDKSS_SDK_VERSION "([^"]+)"$', header, re.MULTILINE)
+    versions = [line.removeprefix("runtime=") for line in lines if line.startswith("runtime=")]
+    if not declared or sdk != [declared[1]] or versions != sdk * 3:
+        raise RuntimeError(f"Installed version mismatch: README={declared and declared[1]}, SDK={sdk}, Lua={versions}")
+
+
+def check_default_examples(stage, host):
+    """A failed Lua startup can leave the host running with a successful exit code."""
+    with tempfile.TemporaryDirectory(prefix="fdkss-examples-") as scratch:
+        mods = Path(scratch) / "Mods"
+        shutil.copytree(stage / "bin" / "Mods", mods)
+        enabled = {marker.parent.name for marker in mods.glob("*/enabled.txt")}
+        commands = """\
+exec HelloFDK return "runtime=" .. fdk.version
+reload HelloFDK
+exec HelloFDK return "runtime=" .. fdk.version
+tick 0.25
+unload HelloFDK
+tick 0.25
+exec RuntimeDiagnostics return fdk.decode_json(diagnostics_snapshot()).updates
+reload HelloFDK
+exec HelloFDK return "runtime=" .. fdk.version
+quit
+"""
+        run = subprocess.run([str(host), "--batch", str(mods)], input=commands, cwd=scratch,
+                             capture_output=True, encoding="utf-8", timeout=30)
+        if run.returncode:
+            raise RuntimeError(f"Installed examples exited {run.returncode}\n{run.stdout}\n{run.stderr}")
+        lines = run.stdout.splitlines()
+        check_version(stage, lines)
+        missing = sorted(name for name in enabled
+                         if lines.count(f"[{name}] loaded") != (3 if name == "HelloFDK" else 1))
+        stops = [line for line in lines if line in ("[HelloFDK] Goodbye!", "2")]
+        if (missing or run.stderr or "stack traceback" in run.stdout or
+                stops != ["[HelloFDK] Goodbye!", "[HelloFDK] Goodbye!", "2", "[HelloFDK] Goodbye!"] or
+                "[CurrentSceneObserver] CurrentSceneObserver: stored scene fields unavailable" not in lines or
+                "[SceneLoadJournal] SceneLoadJournal: scene load observation unavailable on this attachment" not in lines):
+            raise RuntimeError(f"Default mod startup or unload failed for {missing!r}\n{run.stdout}\n{run.stderr}")
 
 
 def check_installed_evidence(stage):
@@ -358,6 +409,7 @@ def check_authoring(stage, output, cmake):
             raise RuntimeError(f"Expected {expected} occurrences of {line!r} in the host log")
     check_failed_reload(host, mods, output)
     check_requirements(host, mods, output)
+    check_default_examples(stage, host)
     check_settings_capacity(stage, host)
     check_save_journals(stage, host)
 

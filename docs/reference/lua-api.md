@@ -28,8 +28,13 @@ enable and refresh it again. If the enabled names change during startup
 or indexing, Sky keeps the previous asset index. Completed mod changes
 still stand. Finish editing the folders before refreshing.
 The marker enables initial loading. Deleting it leaves a running instance in
-place until it is unloaded or the game refreshes the enabled mods. Each Lua
-mod has its own state. By default mods start in alphabetical order. A mod
+place until it is unloaded or the game refreshes the enabled mods. In the
+[standalone host](installation.md#run-the-standalone-host), `unload MyMod` stops
+the running instance, clears its queued reload and withdraws its published
+snapshots. It leaves the marker alone. If the mod is still enabled, start
+it again with `reload MyMod`. Unload any clients that require it first.
+
+Each Lua mod has its own state. By default mods start in alphabetical order. A mod
 can [require other mods](#require-another-mod) to start first. Shutdown
 runs in reverse order.
 
@@ -45,6 +50,17 @@ fdk.on('stop', function()
     print('Stopping after', elapsed)
 end)
 ```
+
+### Runtime version
+
+`fdk.version` reports the release compiled into the running FDKss
+library, including the prerelease suffix, without the leading `v`.
+For example, `exec HelloFDK return fdk.version` prints `0.8.0-rc.32`
+in the RC32 standalone host. RC31 still reported `0.3.0`.
+Check the binding kind and signature before using a feature.
+A version string alone cannot identify a game build or prove support.
+
+### Callback registration
 
 Use `fdk.on(event, callback)` during initialization, in a running mod's
 console, or inside a callback. Handlers run in registration order. Adding one

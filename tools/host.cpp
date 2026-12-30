@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
     if (!check(fdkss_register_native(runtime, "host.echo", echo, nullptr)) ||
         !check(fdkss_start(runtime))) { fdkss_destroy(runtime); return 1; }
     if (interactive)
-        std::cout << "Commands: tick [seconds], reload <mod>, emit <event> <payload>, exec <mod> <Lua>, quit\n";
+        std::cout << "Commands: tick [seconds], reload <mod>, unload <mod>, emit <event> <payload>, exec <mod> <Lua>, quit\n";
     auto last = std::chrono::steady_clock::now();
     std::size_t line_number = 0;
     bool batch_failed = false;
@@ -41,8 +41,8 @@ int main(int argc, char **argv) {
     while (std::getline(std::cin, line) && line != "quit") {
         ++line_number;
         bool accepted = true;
-        if (batch && line.find('\0') != std::string::npos) {
-            std::cerr << "Batch command contains NUL\n";
+        if (line.find('\0') != std::string::npos) {
+            std::cerr << (batch ? "Batch command contains NUL\n" : "Interactive command contains NUL\n");
             accepted = false;
         } else if (line == "tick") {
             if (batch) {
@@ -66,6 +66,14 @@ int main(int argc, char **argv) {
             }
         } else if (line.starts_with("reload ")) {
             accepted = check(fdkss_reload(runtime, line.c_str() + 7));
+        } else if (line == "unload" || line.starts_with("unload ")) {
+            const auto status = line == "unload" ? FDKSS_INVALID_ARGUMENT : fdkss_unload(runtime, line.c_str() + 7);
+            if (status == FDKSS_INVALID_ARGUMENT) {
+                std::cerr << "Usage: unload <mod>\n";
+                accepted = false;
+            } else {
+                accepted = check(status);
+            }
         } else if (line.starts_with("exec ")) {
             const auto split = line.find(' ', 5);
             if (split != std::string::npos) {

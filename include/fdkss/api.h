@@ -16,6 +16,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* Compile-time release of these headers. Use the ABI numbers for negotiation. */
+#define FDKSS_SDK_VERSION "0.8.0-rc.32"
 #define FDKSS_ABI_VERSION 1u
 typedef struct fdkss_runtime fdkss_runtime;
 typedef enum fdkss_status {
