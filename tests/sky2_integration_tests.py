@@ -120,7 +120,11 @@ class IntegrationTests(unittest.TestCase):
     def test_initial_read_only_rpc_gaps_recover_without_reinjecting(self):
         original=self.fake.command;gaps=[
             'FDKss console timed out; the update thread may be paused',
-            '[WinError 121] The semaphore timeout period has expired.']
+            '[WinError 121] The semaphore timeout period has expired.',
+            'FDKss console timed out during request write. Check game state before retrying.',
+            'FDKss console timed out during reply read. Check game state before retrying.',
+            'FDKss console timed out during acknowledgment write. Check game state before retrying.']
+        expected=list(gaps)
         observed=[];injections=[]
         def command(argv,**kwargs):
             if Path(argv[0]).name=='fdkss_inject.exe' and not any(flag in argv for flag in ('--detach','--reload','--stop')):injections.append(1)
@@ -130,8 +134,10 @@ class IntegrationTests(unittest.TestCase):
             return original(argv,**kwargs)
         self.fake.command=command
         result=self.run_fake()
-        self.assertEqual(result['status'],'passed');self.assertEqual(len(observed),2)
-        self.assertEqual(len(injections),1);self.assertEqual(len(result['initial_read_gaps']),2)
+        self.assertEqual(result['status'], 'passed')
+        self.assertEqual(observed, expected)
+        self.assertEqual(len(injections), 1)
+        self.assertEqual([gap['reason'] for gap in result['initial_read_gaps']], expected)
         self.assertEqual(self.fake.keys,[(83,80),(83,80),(13,80),(13,80),(13,80)])
         self.assertTrue(result['cleanup']['hooks_restored']['verified'])
 
@@ -146,6 +152,47 @@ class IntegrationTests(unittest.TestCase):
         result=self.run_fake()
         self.assertEqual(result['status'],'failed');self.assertEqual(result['error']['message'],'Stable build mismatch')
         self.assertEqual(len(injections),1);self.assertFalse(self.fake.keys)
+
+    def test_initial_failed_wait_is_terminal(self):
+        original = self.fake.command
+        failure = '[WinError 5] FDKss console wait failed during reply read. Check game state before retrying.'
+        queries = []
+
+        def command(argv, **kwargs):
+            if len(argv) > 1 and 'console.py' in argv[1]:
+                queries.append(argv)
+                return SimpleNamespace(returncode=1, stdout='', stderr=failure)
+            return original(argv, **kwargs)
+
+        self.fake.command = command
+        result = self.run_fake()
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['error']['message'], failure)
+        self.assertEqual(len(queries), 1)
+        self.assertNotIn('initial_read_gaps', result)
+        self.assertFalse(self.fake.keys)
+        self.assertTrue(result['cleanup']['hooks_restored']['verified'])
+
+    def test_transfer_timeout_after_initial_read_is_terminal(self):
+        original = self.fake.command
+        failure = 'FDKss console timed out during reply read. Check game state before retrying.'
+        queries = []
+
+        def command(argv, **kwargs):
+            if len(argv) > 1 and 'console.py' in argv[1]:
+                queries.append(argv)
+                if len(queries) == 2:
+                    return SimpleNamespace(returncode=1, stdout='', stderr=failure)
+            return original(argv, **kwargs)
+
+        self.fake.command = command
+        result = self.run_fake()
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['error']['message'], failure)
+        self.assertEqual(len(queries), 2)
+        self.assertNotIn('initial_read_gaps', result)
+        self.assertFalse(self.fake.keys)
+        self.assertTrue(result['cleanup']['hooks_restored']['verified'])
 
     def test_existing_session_gets_no_input_injection_or_close(self):
         self.fake.existing = True

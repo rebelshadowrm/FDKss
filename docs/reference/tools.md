@@ -149,10 +149,40 @@ python tools/export_scene.py <pid> --output scene.json
 python tools/export_scripts.py <pid> --output scripts.json
 ```
 
-Replace PID placeholders. Console `--timeout` is seconds; the Python execute API
-uses milliseconds. Timeout is not cancellation. The inspector supports properties,
-watches, calls and a manually refreshed Battle tab. Expired references require
-refresh; a failed battle refresh clears its rows.
+Replace PID placeholders. The inspector supports properties, watches, calls
+and a manually refreshed Battle tab. Refresh expired references. A failed
+battle refresh clears its rows.
+
+## Console transfer timeouts
+
+Console `--timeout` uses seconds. The Python
+`execute` function takes milliseconds. The limit applies separately to
+pipe availability and each pending transfer. For example, to query the
+build from a loaded mod with a one-second limit per wait, run
+
+```powershell
+python tools/console.py <pid> HelloFDK "return fdk.call('game.build_sha256')" --timeout 1
+```
+
+If a transfer wait expires, the console names the step.
+
+- **Request write** — the client was sending Lua to the game.
+- **Reply read** — the request was sent. The game may still be processing it.
+- **Acknowledgment write** — the client read a reply but could not confirm
+  receipt. This alone tells you nothing about whether the Lua succeeded.
+
+Python raises `TimeoutError` for an expired wait. A failed Windows wait
+raises `OSError` with the original `winerror`. Both expose `phase`,
+`wait_result` and `timeout_ms` on the exception. A connection error
+occurs before these phases. The inspector and CLI use the same client.
+The timeout message has changed. Python callers should inspect the
+exception fields instead of matching the old update-thread warning.
+
+Canceling pending pipe I/O cannot undo a queued game command. Check the
+game state or the operation's completion record before repeating a write.
+The console never resends it automatically.
+
+## SDK and export tools
 
 `dump_sdk.py` parses a supported original executable and generates metadata,
 verified C++ prefixes and Lua annotations. See its `--help` for arguments.

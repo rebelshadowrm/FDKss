@@ -10,6 +10,7 @@ Richer engine capabilities remain bounded to their accepted per-game packs.
 | Workflow | Implemented FDKss capability | Remaining limitation |
 | --- | --- | --- |
 | Lua scripting | Lua 5.4, isolated mod states, lifecycle, reload, timers, keybindings, binding discovery and persistent create-only per-mod data files with filename discovery. [Shared Lua editor declarations](copied-api-sdk.md) accompany all eight SDK bundles. | General gameplay script execution and unrestricted native calls are not implemented |
+| Console diagnostics | The [Windows client](tools.md#console-transfer-timeouts) identifies which transfer timed out or failed while waiting. The inspector uses the same client. | A canceled transfer cannot establish whether the game executed a command. |
 | C++ mods | Versioned C ABI, native/hybrid mods and shadow-copy reload | Engine calls remain limited to registered, verified operations |
 | Object search | Scene Actor enumeration, copied Scene trees, class/name filters, RTTI inheritance, guarded Sky player selection and same-Scene proximity queries on the six non-Sky profiles | Sky reference checks cover observed membership, Scene epochs and supported lifecycle paths. Copy-local indices expire with the snapshot. |
 | Inspect exported Actor slots | [Inspect one locator or compare up to 64 current occupants](actor-export-query.md#export-and-filter-direct-actor-slots) in the recorded process and Scene | The CLI checks each row separately. A failed Scene check invalidates the group. Slot order can change within one load. |

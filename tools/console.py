@@ -31,7 +31,29 @@ write = configure('WriteFile', W.BOOL, W.HANDLE, C.c_void_p, W.DWORD, C.POINTER(
 set_mode = configure('SetNamedPipeHandleState', W.BOOL, W.HANDLE, C.POINTER(W.DWORD), C.c_void_p, C.c_void_p)
 
 
-def transfer(pipe, function, buffer, length, timeout):
+WAIT_OBJECT_0 = 0
+WAIT_TIMEOUT = 0x102
+WAIT_FAILED = 0xffffffff
+
+
+def _wait_error(phase, result, timeout, code):
+    advice = 'Check game state before retrying.'
+    if result == WAIT_TIMEOUT:
+        error = TimeoutError(f'FDKss console timed out during {phase}. {advice}')
+    elif result == WAIT_FAILED:
+        # WinError promotes some codes (including 258) to TimeoutError.
+        # Only the wait result identifies an expired transfer deadline.
+        error = OSError(f'[WinError {code}] FDKss console wait failed during {phase}. {advice}')
+        error.winerror = code
+    else:
+        error = OSError(f'Unexpected console wait result {result:#x} during {phase}. {advice}')
+    error.phase = phase
+    error.wait_result = result
+    error.timeout_ms = timeout
+    return error
+
+
+def transfer(pipe, function, buffer, length, timeout, phase='transfer'):
     event = create_event(None, True, False, None)
     if not event:
         raise C.WinError(C.get_last_error())
@@ -43,10 +65,15 @@ def transfer(pipe, function, buffer, length, timeout):
             error = C.get_last_error()
             if error != 997:
                 raise C.WinError(error)
-            if wait_event(event, timeout) != 0:
+            result = wait_event(event, timeout)
+            if result != WAIT_OBJECT_0:
+                # CancelIoEx can change the thread's last error. Even a successful
+                # cancel request can race completion. Keep the operation and buffer
+                # alive through the drain, without treating it as a command result.
+                code = (C.get_last_error() & 0xffffffff) if result == WAIT_FAILED else None
                 cancel(pipe, C.byref(operation))
                 get_result(pipe, C.byref(operation), C.byref(transferred), True)
-                raise TimeoutError('FDKss console timed out; the update thread may be paused')
+                raise _wait_error(phase, result, timeout, code)
         if not get_result(pipe, C.byref(operation), C.byref(transferred), False):
             raise C.WinError(C.get_last_error())
         return transferred.value
@@ -69,13 +96,14 @@ def execute(pid, mod, source, timeout=10000):
         if not set_mode(pipe, C.byref(mode), None, None):
             raise C.WinError(C.get_last_error())
         outgoing = C.create_string_buffer(payload)
-        sent = transfer(pipe, write, outgoing, len(payload), timeout)
+        sent = transfer(pipe, write, outgoing, len(payload), timeout, 'request write')
         if sent != len(payload):
             raise OSError('incomplete console request')
         incoming = C.create_string_buffer(65536)
-        size = transfer(pipe, read, incoming, len(incoming), timeout)
+        size = transfer(pipe, read, incoming, len(incoming), timeout, 'reply read')
         acknowledgment = C.create_string_buffer(b'\x01')
-        transfer(pipe, write, acknowledgment, 1, timeout)
+        if transfer(pipe, write, acknowledgment, 1, timeout, 'acknowledgment write') != 1:
+            raise OSError('Incomplete console acknowledgment. Check game state before retrying.')
         status, separator, result = incoming.raw[:size].decode('utf-8', errors='replace').partition('\n')
         if not separator or status not in ('OK', 'ERROR'):
             raise OSError('invalid console response')

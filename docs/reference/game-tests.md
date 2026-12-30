@@ -776,15 +776,18 @@ case declaration are audited. Coordinate basis and units are unassigned; raw
 quaternions are not normalized. See [spatial copy limits](scene-actor-spatial.md).
 
 At initial attachment only, the shared runner can repeat its read-only core
-state query after either known initial console timeout form, within the existing
-10-second readiness condition. `initial_read_gaps` preserves those observations;
-the runner reacquires genuine foreground focus and still requires owner progress.
-Injection, writes, export begin operations and arbitrary failures are not replayed.
+state query within the existing 10-second readiness window. It accepts the
+known pipe availability timeout, the previous console timeout message and
+the three [transfer timeouts](tools.md#console-transfer-timeouts) for the request, reply and
+acknowledgment. A failed Windows wait stops the check. `initial_read_gaps`
+records each allowed gap. The runner reacquires genuine foreground focus
+and still requires owner progress. It never repeats injection, writes or
+export begin operations to recover from these timeouts.
 Later comparisons retain their own failure conditions. An earlier failed trial
 stays failed; a diagnosed repair is tested in a fresh output directory.
 
-Before attachment, Kyoto has a30-second window/focus condition; other shared
-core cases retain10 seconds. This polls for the genuine visible game window,
+Before attachment, Kyoto has a 30-second window/focus condition. Other shared
+core cases retain 10 seconds. This polls for the genuine visible game window,
 with no fixed delay or menu-readiness assumption. `startup_window_wait` records
 the budget, known gap counts and successful wait duration. Unexpected guard
 errors fail immediately. Attachment still follows the independent original-body

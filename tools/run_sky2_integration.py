@@ -12,6 +12,15 @@ import time
 
 from export_battle import capture as capture_battle
 
+# Exact subprocess diagnostics only. Retain compatibility with earlier console clients.
+INITIAL_READ_GAPS = frozenset({
+    'FDKss console timed out; the update thread may be paused',
+    '[WinError 121] The semaphore timeout period has expired.',
+    'FDKss console timed out during request write. Check game state before retrying.',
+    'FDKss console timed out during reply read. Check game state before retrying.',
+    'FDKss console timed out during acknowledgment write. Check game state before retrying.',
+})
+
 PINNED = "d8b2911d1576216bdc22d070550e4f531e105de7ed2981885849669f4acf8aaf"
 STATE_LUA = """return '{"build_sha256":"'..fdk.call('game.build_sha256')..
 '","scene":'..fdk.call('game.scene')..',"player":'..fdk.call('game.player')..
@@ -216,9 +225,7 @@ class Runner:
                 # Initial Lua/pipe readiness can lag the first Framework frame.
                 # Only this read-only query may be repeated, inside the existing
                 # deadline. Never replay injection, writes or snapshot exports.
-                if str(error).strip() not in (
-                    'FDKss console timed out; the update thread may be paused',
-                    '[WinError 121] The semaphore timeout period has expired.'):
+                if str(error).strip() not in INITIAL_READ_GAPS:
                     raise
                 self.result.setdefault('initial_read_gaps',[]).append(dict(reason=str(error),observed_utc=datetime.now(timezone.utc).isoformat()))
                 return None

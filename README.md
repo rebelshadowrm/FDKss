@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.25).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.26).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -91,6 +91,7 @@ The [publication audit](docs/reference/source-preview-audit.md) records checks a
 - Owned timers, foreground keybindings and requests executed on the engine update thread.
 - Scene Actor search, RTTI inheritance, guarded references and 52 property schema entries per supported build.
 - Selected property edits, watches, external inspector and in-game console/browser.
+- [Console transfer diagnostics](docs/reference/tools.md#console-transfer-timeouts) for requests, replies and acknowledgments.
 - Copied battle rosters with level and HP/EP/CP values; selected native resource pre/post observers.
 - Application/VM hooks, selected verified native calls and restricted pure asynchronous script jobs.
 - SDK prefixes, Lua annotations, class/vtable metadata and scene/script/battle exports.

@@ -3,6 +3,11 @@
 Updated December 29, 2026. Support is per capability and exact build. Build hashes are recorded in
 [installation](installation.md).
 
+All eight profiles use the same [Windows console client](tools.md#console-transfer-timeouts).
+It distinguishes a transfer timeout from a failed Windows wait. The
+diagnostics describe the local pipe. Verify game state separately before
+repeating a command that changes it.
+
 Kyoto, both Nordics builds, both Daybreak games and Horizon share the
 [copied Scene reader](scene-inventory.md). Inventory, ungrouped trees and
 direct pages can inspect up to 8,192 direct references across a tree.
