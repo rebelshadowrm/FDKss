@@ -257,6 +257,63 @@ The normal 64 KiB file and 4,096-entry directory bounds apply. The standalone
 `fdk_mod_configuration` CTest exercises the Data and JSON primitives with
 settings keyed by all eight game profiles and a synthetic Quartz fixture.
 
+### Keep one journal per save
+
+Use `configuration.for_save(profile, identity)` when the same mod also
+stores data specific to a playthrough. Supply a stable label for the
+save you mean to address. This example uses two synthetic labels.
+
+```lua
+local config = require('configuration')
+local a = config.for_save('sky1', 'campaign-a')
+local b = config.for_save('sky1', 'campaign-b')
+local receipt, revision = a.read('receipt')
+if revision == 0 then
+    local ok, saved, reason = pcall(a.commit, 'receipt', 0, {received = 17})
+    if not ok then
+        print('Journal write failed', saved)
+    elseif not saved then
+        print(reason)  -- another writer won, read again before proceeding
+    end
+end
+local other, other_revision = b.read('receipt')
+local shared, shared_revision = config.read('receipt')
+```
+
+Each journal exposes the same `read` and `commit` functions as the global
+settings module. The profile, identity and key together select the
+revision history. With empty storage the first write to A leaves B and
+the global key at revision zero. Opening A after reload or restart
+reads its saved value.
+
+The eight profile IDs are `sky1`, `sky2`, `ysx`, `ysxpn`, `daybreak1`,
+`daybreak2`, `kyoto` and `horizon`. In a game, the profile must match
+the [pinned build](installation.md#pinned-game-builds). The standalone
+host accepts any of these IDs for testing. Both identity and journal key
+use 1 to 32 lowercase ASCII letters, digits, hyphens or underscores.
+Missing or invalid profiles, identities and keys raise errors.
+As with global settings, omitting the value in a commit stores JSON
+`null`. Reading it returns `fdk.json_null` and a positive revision.
+Use dot syntax as shown.
+
+The module reserves `fdk-sv1.<profile>.<identity>.<key>.<revision>.cfg`
+in the mod's Data directory. Global files keep their existing
+`fdk-config-` names and 64-character key limit. Both namespaces share
+the directory capacity and each revision consumes one slot. Back up
+complete histories together and preserve the exact lowercase filenames.
+If a journal revision has changed case, reads and commits for that key
+raise an error. Restore the original names from a verified backup before
+continuing. After an interrupted write, read again before deciding
+whether to retry.
+
+A journal stays bound to the label you supplied. It cannot detect
+save loads, distinguish reused slots, or follow a game rollback.
+Stop writing when the active identity is uncertain and obtain the
+appropriate journal when it is known again. A received command
+does not prove its gameplay effect was applied.
+
+### Call native bindings
+
 `fdk.call(name, input_string)` invokes a registered string binding.
 `fdk.invoke(name, ...)` invokes a typed binding with nil, booleans, signed 64-bit
 integers, finite numbers and binary strings, including multiple results. There

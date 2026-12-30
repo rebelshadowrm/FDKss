@@ -8,10 +8,12 @@ Separate save journals from global mod settings using an explicit context.
 
 [The P01 decision](DECISIONS.md#separate-save-journals-from-global-settings)
 selects `P01.persistence.explicit-context`. The [host comparison](milestones/M01-installed-author-platform.md#save-journal-baseline)
-shows why two contexts need independent revisions. Preserve existing
-settings, refuse ambiguous or missing identities and test isolation
-through reload and restart. Discovering which game save is active
-and reconciling a reward after rollback remain separate work.
+shows why two contexts need independent revisions. Verify the
+[journal helper](milestones/M01-installed-author-platform.md#explicit-save-contexts)
+in the RC31 package with two fresh processes per build. Check
+profile mismatches, stale writes, reload, restart and cleanup.
+Discovering which game save is active and reconciling a reward
+after rollback remain separate work.
 
 ## Current scope
 

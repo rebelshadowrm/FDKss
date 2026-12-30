@@ -211,6 +211,7 @@ def check_settings_capacity(stage, host):
 exec Settings assert(settings.commit('display', 0, 'first') == 1)
 exec Settings assert(settings.commit('display', 1, 'second') == 2)
 exec Settings local ok, err = pcall(settings.commit, 'display', 2, 'overflow'); assert(not ok and err:find('4096', 1, true))
+exec Settings local s = settings.for_save('sky1', 'save-a'); local ok, err = pcall(s.commit, 'display', 0, 'full'); assert(not ok and err:find('4096', 1, true))
 exec Settings assert(not fdk.save_new_data('fdk-config-display.00000002.cfg', 'replace'))
 reload Settings
 exec Settings local value, rev = settings.read('display'); assert(value == 'second' and rev == 2 and #fdk.list_data() == 2)
@@ -226,11 +227,83 @@ exec Settings assert(settings.commit('display', 2, 'recovered') == 3)
 exec Settings local value, rev = settings.read('display'); assert(value == 'recovered' and rev == 3)
 quit
 """)
+        (data / ".other-1").unlink()
+        session("""\
+exec Settings local s = settings.for_save('sky1', 'save-a'); assert(s.commit('display', 0, 'private') == 1)
+reload Settings
+exec Settings local s = settings.for_save('sky1', 'save-a'); assert(s.read('display') == 'private')
+exec Settings local ok, err = pcall(settings.commit, 'display', 3, 'full'); assert(not ok and err:find('4096', 1, true))
+exec Settings assert(settings.read('display') == 'recovered')
+quit
+""")
+        if (data / "fdk-sv1.sky1.save-a.display.00000001.cfg").read_bytes() != b'"private"':
+            raise RuntimeError("Save journal did not recover with one free slot")
         for index, value in enumerate(("first", "second", "recovered"), 1):
             if json.loads((data / f"fdk-config-display.{index:08d}.cfg").read_bytes()) != value:
                 raise RuntimeError("An existing revision changed during recovery")
         if len(list(data.iterdir())) != 4096 or (interrupted / "contents").read_bytes() != b"incomplete":
             raise RuntimeError("Settings storage or an unrelated staging directory changed")
+
+
+def check_save_journals(stage, host):
+    """Use the installed module and profiles with two synthetic save labels per game."""
+    profiles = json.loads((stage / "tools/game_test_profiles.json").read_bytes())["profiles"]
+    ids = [row["id"] for row in profiles]
+    if len(ids) != 8 or len(set(ids)) != 8 or any(not re.fullmatch("[a-z0-9]+", i) for i in ids):
+        raise ValueError("Unexpected installed profile set")
+    with tempfile.TemporaryDirectory(prefix="fdkss-journals-") as scratch:
+        mods = Path(scratch) / "Mods"
+        mod = mods / "Journal"
+        scripts = mod / "Scripts"
+        scripts.mkdir(parents=True)
+        (mod / "enabled.txt").touch()
+        shutil.copyfile(stage / "include/fdkss/configuration.lua", scripts / "configuration.lua")
+        (scripts / "main.lua").write_text("""\
+local config = require('configuration')
+function write_pair(profile)
+    local a = config.for_save(profile, 'save-a')
+    local b = config.for_save(profile, 'save-b')
+    assert(a.commit('receipt', 0, profile) == 1)
+    assert(select(2, b.read('receipt')) == 0)
+    assert(b.commit('receipt', 0, false) == 1)
+    assert(a.commit('receipt', 1, profile .. '-updated') == 2)
+    return 'wrote ' .. profile
+end
+function verify_pair(profile)
+    local a = config.for_save(profile, 'save-a')
+    local b = config.for_save(profile, 'save-b')
+    local value, revision = a.read('receipt')
+    assert(value == profile .. '-updated' and revision == 2)
+    local stale, why = a.commit('receipt', 1, 'stale')
+    assert(stale == nil and why == 'revision conflict')
+    value, revision = b.read('receipt')
+    assert(value == false and revision == 1)
+    assert(config.read('receipt') == 'shared')
+    return 'verified ' .. profile
+end
+""", encoding="ascii")
+        data = mod / "Data"
+        data.mkdir()
+        # Simulate a setting from an earlier version and an incomplete publication.
+        expected = {"fdk-config-receipt.00000001.cfg": b'"shared"', ".pending-older": b'{"incomplete"'}
+        for name, content in expected.items():
+            (data / name).write_bytes(content)
+        for profile in ids:
+            prefix = f"fdk-sv1.{profile}."
+            expected[prefix + "save-a.receipt.00000001.cfg"] = json.dumps(profile).encode()
+            expected[prefix + "save-a.receipt.00000002.cfg"] = json.dumps(profile + "-updated").encode()
+            expected[prefix + "save-b.receipt.00000001.cfg"] = b"false"
+        write = [f"exec Journal return write_pair('{p}')" for p in ids]
+        verify = [f"exec Journal return verify_pair('{p}')" for p in ids]
+        wrote = ["[Journal] loaded"] + [f"wrote {p}" for p in ids]
+        checked = ["[Journal] loaded"] + [f"verified {p}" for p in ids]
+        for commands, lines in ((write + ["reload Journal"] + verify, wrote + checked), (verify, checked)):
+            run = subprocess.run([str(host), "--batch", str(mods)], input="\n".join(commands + ["quit", ""]),
+                                 cwd=scratch, capture_output=True, encoding="utf-8", timeout=30, check=True)
+            if run.stderr or run.stdout.splitlines() != lines:
+                raise RuntimeError(f"Unexpected journal session output: {run.stdout!r} {run.stderr!r}")
+            if {p.name: p.read_bytes() for p in data.iterdir()} != expected:
+                raise RuntimeError("Save journals, prior settings or pending bytes changed")
 
 
 def check_authoring(stage, output, cmake):
@@ -286,6 +359,7 @@ def check_authoring(stage, output, cmake):
     check_failed_reload(host, mods, output)
     check_requirements(host, mods, output)
     check_settings_capacity(stage, host)
+    check_save_journals(stage, host)
 
 
 def main():
