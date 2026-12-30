@@ -72,6 +72,7 @@
       "status": "partial",
       "validation": ["implemented", "synthetic-verified"],
       "release": "unshipped",
+      "planned_candidate": "v0.8.0-rc.28",
       "evidence": ["DECISIONS.md#keep-mod-data-readable-at-capacity", "milestones/M01-installed-author-platform.md#data-directory-capacity", "milestones/M01-installed-author-platform.md#rc28-candidate-checks", "../reference/lua-api.md#revisioned-mod-settings"],
       "limits": "RC28 candidate. Cooperating local writers count hidden entries and refuse a new name at capacity. Verify the integrated package on all eight builds. Older and external writers can still overfill the directory. No power-loss or game-save transaction guarantee."
     },
