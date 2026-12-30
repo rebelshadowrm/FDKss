@@ -681,3 +681,33 @@ native authoring tests.
 Its SHA-256 is `feaf8a56227238e42bb2895ac3d9619e22e17bd8be089e262346aa9decdc90e4`.
 The `package.json` SHA-256 is `f980942c520f68619f6b668425a8197c1067ca93b7eedb4ce272d54bc83b718e`.
 Both public downloads matched the approved assets byte for byte.
+
+## Published v0.8.0-rc.26
+
+The [Windows x64 prerelease](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.26)
+uses commit `050c8d7e2b4c0c53505ca5eaab743c159ed3482c` from
+[PR #84](https://github.com/rebelshadowrm/FDKss/pull/84).
+GitHub assigned release ID `503413027`.
+
+The [Windows console](../reference/tools.md#console-transfer-timeouts)
+identifies which transfer stopped and distinguishes a timeout from a
+failed wait. Python callers can inspect the phase and wait result.
+A failed wait preserves the Windows error code. Check the command's
+outcome before retrying a change.
+
+The [package checks](milestones/M04-ownership.md#rc26-package-checks)
+covered all eight pinned builds. The 56 timed queries completed across
+both Lua generations. Separate local pipe tests exercised timeout,
+cancellation and recovery. Failed waits and completion races have
+simulated coverage. The earlier Kyoto interruptions remain unexplained.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52674826072)
+passed 214 public CTest groups. The merged source passed 214 groups
+in each local run, including one with 144 private fixtures.
+The downloaded build passed 221 installed checks, six client cases
+and the Lua and native authoring tests.
+
+`FDKss-windows-x64-050c8d7e2b4c0c53.zip` contains 970 files in 3,368,388 bytes.
+Its SHA-256 is `4e91c23347a0164618e5ee43e02c302b09c820e1692a9a3cbc23703af03feb52`.
+The `package.json` SHA-256 is `b68e0b4dfb3e61c878a8a5749aab9f570b318fb83d654996e45768a2c39201b6`.
+Both public downloads matched the approved files byte for byte.

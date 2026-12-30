@@ -1813,3 +1813,30 @@ Review the planner and each explanation separately. Stop before selecting
 a card, redrawing or starting class. Identify the actual event and caller
 before comparing a character's release with the deferred list and direct
 Scene slot.
+
+## RC26 package checks
+
+The [RC26 Windows package](../RELEASES.md#published-v080-rc26)
+ran on the eight [pinned builds](../../reference/installation.md#pinned-game-builds).
+Each test used a fresh process, a separate Windows desktop and copied
+saves. Across both Lua generations, 56 timed read-only queries completed
+the request write, reply read and acknowledgment write. All eight
+processes exited normally. The tests verified restored hooks, display
+settings and original storage.
+
+Independent reads agreed with 36 stored Scene samples on six builds.
+Both Sky builds refused the stored Scene observer in both generations.
+In Kyoto the observer reported `scene_changed` and resumed with
+`scene/d0052.json` before reload. The notification does not identify
+the cause of an earlier console interruption or establish character
+release order.
+
+The installed client passed six local pipe cases. In both CLI and
+stdio mode a test peer returned a value, refused a request or withheld
+the reply. The silent peer received one request. The client reported
+a reply timeout without resending it. Separate tests exercised
+cancellation and reuse of a Windows pipe. Failed waits and races with
+completion were simulated.
+
+The 221 installed checks included 11 console and 19 integration runner
+tests. The installed Lua scenario and native example also passed.
