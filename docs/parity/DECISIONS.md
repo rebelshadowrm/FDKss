@@ -149,7 +149,7 @@ its own evidence and review.
 
 ## Guard cached Sky Actor pages
 
-**P03.sky.cached-page.issuance** is active for both Sky builds.
+**P03.sky.cached-page.issuance** shipped as a partial guard on both Sky builds.
 The [profile regression](milestones/M04-ownership.md#sky-actor-page-issuance)
 showed that a cached page could issue a reference after retirement.
 Controlled retirement and address reuse reproduce the gap between
@@ -161,3 +161,24 @@ At each handoff, apply [the reassessment rule](GOAL.md#62-adapt-the-route-while-
 to the blocked operation. Record what changed, which outcomes the next
 test can distinguish and when to stop. A passed prerequisite does not
 automatically put the previous experiment back in the queue.
+
+[RC27](RELEASES.md#published-v080-rc27) checked current Actor selections
+across reload and simulated retirement at controlled points. To advance
+natural lifetime coverage, identify a real removal and a subsequent
+selection for the same generation with independent evidence of membership.
+A repeated steady-field run cannot provide that ordering.
+
+## Keep mod data readable at capacity
+
+**P01.mod-data.directory-capacity** is active for all eight profiles.
+The [installed comparison](milestones/M01-installed-author-platform.md#data-directory-capacity)
+found a successful settings write that made all revision reads fail.
+This affects recovery of settings and future per-save state.
+Prioritize it under [§6.1](GOAL.md#61-select-work-by-what-it-unlocks).
+
+A successful publication must leave the directory enumerable. A full
+directory must reject a new file without disturbing earlier revisions.
+Exercise an interrupted writer and two writers competing for one slot.
+Reject any implementation that loses a revision, exposes partial bytes,
+silently truncates a listing or publishes beyond the limit. Retain
+the earlier Sky evidence and the separate Kyoto deferral.

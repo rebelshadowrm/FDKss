@@ -2,7 +2,7 @@
 
 ## Sky Actor page issuance
 
-[Active decision](../DECISIONS.md#guard-cached-sky-actor-pages) ·
+[Decision](../DECISIONS.md#guard-cached-sky-actor-pages) ·
 `P03.sky.cached-page.issuance` · Sky 1 and Sky 2.
 
 December 30, 2026. The Windows profile fixture copied a one-Actor Scene
@@ -37,10 +37,27 @@ was 149 microseconds for Sky 1 and 87 for Sky 2 in the revision, within
 the original limits of 192 and 125 microseconds (rounded). This measures
 enumeration overhead only.
 
-Before shipping a fix, independently compare current selections on both
-pinned fields across reload, check stale-reference refusal and restoration,
-and run the eight-profile core regression on the exact candidate. Natural
-reuse, unobserved destruction paths and general ownership remain open.
+## RC27 package checks
+
+The [released package](../RELEASES.md#published-v080-rc27) ran in two
+fresh processes per Sky build. Each checked two Lua generations with two
+samples at least ten owner updates apart. Independent reads before and
+after each query agreed on the field, Actor order, player, direct slots
+and copied values. Both page sizes (1 and 32) matched all 87 Actors in
+Sky 1 and 195 in Sky 2. All 16 samples also rejected an incorrect name,
+an oversized page and a reference with a deliberately changed epoch.
+
+The other six [pinned builds](../../reference/installation.md#pinned-game-builds)
+each passed one protected process with six independent current Scene
+comparisons. Kyoto used `scene/d0052.json`. All ten processes verified
+native updates in both generations, stopped each generation once,
+restored hooks and closed normally. Original profile data and display
+settings matched after exit. Copy-local save changes stayed within the
+expected files.
+
+The controlled fixtures establish interruption at the selection boundary.
+Steady fields and a deliberately stale epoch cannot establish coverage
+of unobserved retirement or natural address reuse.
 The [Kyoto deferral](../DECISIONS.md#defer-the-kyoto-classroom-route)
 applies at every handoff. Earlier proposals below are historical.
 
