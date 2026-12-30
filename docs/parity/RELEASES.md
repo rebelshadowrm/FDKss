@@ -742,3 +742,34 @@ Both draft and public downloads matched the tested bytes.
 A later [settings capacity check](milestones/M01-installed-author-platform.md#data-directory-capacity)
 found a separate limit in this host. Preserve room for new revisions
 and check all directory entries, including folders, before committing.
+
+## Published v0.8.0-rc.28
+
+[RC28](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.28) shipped on 2026-12-30 from
+[`d77899a4`](https://github.com/rebelshadowrm/FDKss/commit/d77899a41c565370bdb61b03ff21cad5ef99a4aa)
+after [PR #89](https://github.com/rebelshadowrm/FDKss/pull/89).
+GitHub assigned release ID `503668842`.
+
+The [settings repair](milestones/M01-installed-author-platform.md#rc28-package-checks)
+keeps a successful create-only write readable at the 4,096-entry limit
+on the Windows host and all eight pinned game builds. Existing keys
+still return false. Catch a full directory or a busy writer with `pcall`.
+The [storage contract](../reference/lua-api.md#revisioned-mod-settings)
+requires cooperating writers. Save-specific identity and recovery after
+a power failure remain open.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52712873349)
+produced the package used for 16 accepted launches. An earlier Sky 1
+attempt exceeded its deadline and was excluded. Fresh attempts passed
+with fixture preparation outside the timed game session. The integrated
+source passed 214 public and 214 private CTest groups. All 14 additional
+catalog tests passed with copied tables. Both installations passed Lua
+and native authoring, 221 installed checks and six console cases.
+
+`FDKss-windows-x64-d77899a41c565370.zip` contains 970 files in 3,374,437 bytes.
+Its SHA-256 is `6b7b773e1e1934935355ce0d5661a2e5a38ff73dfdd843166176844971a844f3`.
+The `package.json` SHA-256 is `19c798d07a36c253f6b1757d6512e49a71dcbc70c79b8f1e7dd74e5ed98faabf`.
+The draft and public downloads matched the checked package.
+
+For explicit host reload, use the [exact folder spelling](milestones/M01-installed-author-platform.md#reload-by-mod-name).
+An alternate capitalization can start a second instance in RC27 and RC28.

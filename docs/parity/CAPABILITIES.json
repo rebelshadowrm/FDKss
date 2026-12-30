@@ -69,12 +69,23 @@
       "operation": "Preserve readable mod settings when the Data directory reaches its entry limit",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Shared Lua Data store and revisioned settings in the Windows host and game runtimes",
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.28",
+      "evidence": ["DECISIONS.md#keep-mod-data-readable-at-capacity", "milestones/M01-installed-author-platform.md#data-directory-capacity", "milestones/M01-installed-author-platform.md#rc28-candidate-checks", "milestones/M01-installed-author-platform.md#rc28-package-checks", "../reference/lua-api.md#revisioned-mod-settings", "RELEASES.md#published-v080-rc28"],
+      "limits": "Cooperating local writers only. Hidden entries count. External and older writers can overfill the directory. No game-save transaction or power-loss guarantee."
+    },
+    {
+      "id": "P01.mod-identity.case-alias",
+      "operation": "Reload a single mod by its exact name and preserve its peers",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Windows standalone host on a case-insensitive volume and shared owner-thread mod lifecycle",
       "status": "partial",
-      "validation": ["implemented", "synthetic-verified"],
+      "validation": ["installed-verified"],
       "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.28",
-      "evidence": ["DECISIONS.md#keep-mod-data-readable-at-capacity", "milestones/M01-installed-author-platform.md#data-directory-capacity", "milestones/M01-installed-author-platform.md#rc28-candidate-checks", "../reference/lua-api.md#revisioned-mod-settings"],
-      "limits": "RC28 candidate. Cooperating local writers count hidden entries and refuse a new name at capacity. Verify the integrated package on all eight builds. Older and external writers can still overfill the directory. No power-loss or game-save transaction guarantee."
+      "evidence": ["DECISIONS.md#keep-a-single-active-instance-per-mod", "milestones/M01-installed-author-platform.md#reload-by-mod-name", "../reference/lua-api.md#mod-layout-and-lifecycle"],
+      "limits": "The installed result is a defect reproduction on RC27 and RC28. A case-only reload can leave two active instances for one folder. Exact replacement, failed reload and continued peer delivery need independent game checks."
     },
     {
       "id": "P02.copied-scene-actor-discovery",
