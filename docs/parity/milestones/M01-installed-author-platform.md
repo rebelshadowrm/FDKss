@@ -325,8 +325,45 @@ seven profiles for each build and tests an unknown hash. It also
 checks that a case change during backup or restoration cannot hide
 a newer journal revision and expose an older one as current.
 
-For RC31, verify these checks against the installed package. Repeat
-the journal workflow in two fresh processes per pinned build with
-the same mod data, including refusal of a different profile, reload
-and cleanup. Active save discovery, rollback reconciliation and
-gameplay effects need separate evidence.
+## RC31 package checks
+
+[RC31](../RELEASES.md#published-v080-rc31) established explicit journal
+contexts on the [eight pinned builds](../../reference/installation.md#pinned-game-builds).
+The local and downloaded Windows hosts passed the standalone cases above.
+Two fresh processes per build ran the downloaded package. Each pair
+used two labels with the same key and an existing global setting.
+Independent file reads confirmed four revisions per journal across
+reload and restart. The setting kept its original value and revision.
+
+The 32 generations rejected 224 requests for another profile. Stale
+writes, malformed history, oversized values and interrupted staging
+left the expected files intact. NativeClock continued to advance.
+Both Sky builds passed independent Actor page checks. The other six
+passed current Scene checks. Both Horizon launches used the prebuilt
+diagnostic backup. Kyoto used the ordinary copied scene.
+
+All 16 accepted processes stopped both generations, restored hooks
+and exited normally. The runner checked saves, settings and display
+state. One earlier Sky 1 audio sample timed out before attachment.
+That process closed normally and restored the original data and
+display. Its results were excluded. A separate probe check and both
+fresh Sky 1 launches passed with the original deadlines. The cause
+of the timeout is unknown.
+
+## Independent command receiver
+
+Give a [separate author](../GOAL.md#144-independent-author-protocol)
+the installed release and public instructions. Ask for a Lua mod and
+a native or hybrid peer built against the SDK. Exchange a command ID
+and a reward ID from a small test catalog. Validate both, keep a
+receipt under an explicit profile and label, and show the result
+to the sender. Reject invalid rewards and conflicting replays.
+Exercise reconnect, two labels, reload and restart.
+
+Check the build and host results independently. On each pinned build,
+run both mods, reload one, reject a broken replacement with useful
+diagnostics, verify continued peer activity and disable both. Require
+two fresh processes with cleanup evidence, starting with Ys X.
+Measure authoring effort and disclose any undocumented steps.
+This test covers receipts only. A real reward, active save identity
+and reconciling gameplay after rollback remain open.

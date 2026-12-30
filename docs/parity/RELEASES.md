@@ -827,3 +827,31 @@ and six console cases.
 Its SHA-256 is `b4252a34e2a3b4b2b9e51875c93cf036daedb7a40025a27fe97817fa49d3a539`.
 The `package.json` SHA-256 is `a68c1cb651f74bc1dc6a01c7e154fc6e88566298e84fbe991dbf5e9cceaae7d4`.
 Draft and public downloads matched both verified files.
+
+## Published v0.8.0-rc.31
+
+[RC31](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.31) shipped on 2026-12-30 from
+[`73b31c54`](https://github.com/rebelshadowrm/FDKss/commit/73b31c54feb6a6b4fecfdf418aba3949733611f4) after
+[PR #95](https://github.com/rebelshadowrm/FDKss/pull/95). GitHub assigned
+release ID `504054923`.
+
+Mods can [open a separate journal](../reference/lua-api.md#keep-one-journal-per-save)
+for a game profile and a save label. The same key can hold different
+values and revisions for two saves and a shared setting. Update the
+configuration module in your mod. Existing settings keep their names.
+Authors supply the label and must decide what to do if a save changes
+or rolls back. A receipt alone cannot prove an item was granted.
+
+The [Windows build](https://github.com/rebelshadowrm/FDKss/actions/runs/52765544021) produced the archive
+used for [16 accepted launches](milestones/M01-installed-author-platform.md#rc31-package-checks)
+on the [eight pinned builds](../reference/installation.md#pinned-game-builds).
+One earlier Sky 1 launch timed out during audio sampling before attachment.
+It was excluded. Two fresh processes passed the original checks.
+All 214 public and 214 opt-in CTest groups passed, along with 14 paired
+catalog checks. The local and downloaded installations each passed Lua
+and native authoring, 221 installed checks and six console cases.
+
+`FDKss-windows-x64-73b31c54feb6a6b4.zip` contains 970 files in 3,410,877 bytes.
+Its SHA-256 is `4d63d532e411e379d6600771b47d0f61e9a8230d47a9e7f9d088b6b5ba3ee036`.
+The `package.json` SHA-256 is `865819daa53a7be7c86e11ea46e3940859a959a5bec524b0947559844eb70a9f`.
+Draft and public downloads matched both verified files.

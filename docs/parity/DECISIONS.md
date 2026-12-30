@@ -220,7 +220,7 @@ Kyoto deferral.
 
 ## Separate save journals from global settings
 
-**P01.persistence.explicit-context** is active for all eight profiles.
+**P01.persistence.explicit-context** shipped on all eight profiles in [RC31](RELEASES.md#published-v080-rc31).
 The [installed host comparison](milestones/M01-installed-author-platform.md#save-journal-baseline)
 showed that reusing a settings key for two saves joins their revision
 histories. [Ordering](#resolve-declared-mod-requirements) cannot separate
@@ -236,7 +236,25 @@ interrupted writes, invalid inputs, directory limits, settings
 compatibility and recovery through reload and restart on all builds.
 Preserve existing saves. Keep the Kyoto deferral.
 
-Return to the bridge with this storage contract and the existing
-journal tests. A label alone cannot identify the current game save.
-Require separate evidence for save identity and rollback before
-relying on receipts to prevent duplicate gameplay effects.
+## Test the installed author workflow with local commands
+
+**P01.installed-author-workflow** is active for all eight profiles.
+[RC31](milestones/M01-installed-author-platform.md#rc31-package-checks)
+kept two journals separate while NativeClock ran. The bundled example
+does not show whether a new author can build a native peer and use it
+with a Lua receiver under the published contract. Test that workflow
+now that [ordering](#resolve-declared-mod-requirements), selective
+replacement and [explicit journals](#separate-save-journals-from-global-settings)
+have passed on all eight builds.
+
+Use the [independent author protocol](GOAL.md#144-independent-author-protocol).
+Check a local command and its receipt through reconnect, rejected
+replacement and restart. Record setup effort and any missing public
+steps. If a public API or guide prevents a reproducible build, isolate
+that gap and repeat the affected test after correcting it. Require
+fresh game evidence before promoting the installed workflow.
+
+This advances the [local bridge](GOAL.md#141-local-progressionitem-bridge)
+without assuming a save label identifies the active save. Evaluate
+real catalog, progression, reward and rollback behavior separately.
+Keep the [Kyoto deferral](#defer-the-kyoto-classroom-route).

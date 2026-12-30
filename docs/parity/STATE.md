@@ -4,19 +4,23 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Separate save journals from global mod settings using an explicit context.
+Build a local command receiver and a native peer from the installed SDK and test them together on all eight profiles.
 
-[The P01 decision](DECISIONS.md#separate-save-journals-from-global-settings)
-selects `P01.persistence.explicit-context`. The [host comparison](milestones/M01-installed-author-platform.md#save-journal-baseline)
-shows why two contexts need independent revisions. Verify the
-[journal helper](milestones/M01-installed-author-platform.md#explicit-save-contexts)
-in the RC31 package with two fresh processes per build. Check
-profile mismatches, stale writes, reload, restart and cleanup.
-Discovering which game save is active and reconciling a reward
-after rollback remain separate work.
+[The P01 decision](DECISIONS.md#test-the-installed-author-workflow-with-local-commands)
+selects `P01.installed-author-workflow`. Have an independent author use
+[RC31](RELEASES.md#published-v080-rc31) to test the receipt portion of
+the [local bridge](GOAL.md#141-local-progressionitem-bridge).
+Start in the standalone host. Verify the
+[paired mods](milestones/M01-installed-author-platform.md#independent-command-receiver)
+and their failure and cleanup paths on each pinned build. Save detection,
+rollback and actual reward delivery still need their own evidence.
 
 ## Current scope
 
+- [RC31](RELEASES.md#published-v080-rc31) shipped
+  [explicit save journals](milestones/M01-installed-author-platform.md#rc31-package-checks).
+  Two fresh processes per build verified isolation, profile checks,
+  stale writes, reload, restart and cleanup.
 - [RC30](RELEASES.md#published-v080-rc30) shipped
   [required mod ordering](milestones/M01-installed-author-platform.md#rc30-package-checks).
   Two fresh processes on each build verified provider replacement,
