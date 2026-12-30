@@ -71,9 +71,30 @@ element. Mixed or sparse keys, cycles, invalid UTF-8 and nesting beyond
 
 `fdk.list_data()` returns an array of portable regular filenames in bytewise
 order. A missing Data directory returns an empty array. The call reads names
-without opening files or descending into subdirectories. It examines up to
-4,096 directory entries and raises an error if the directory exceeds that
-bound. A subsequent read checks the file and its size again.
+without opening files or descending into subdirectories. The limit is
+4,096 directory entries, including hidden names and subdirectories.
+One scan can see both temporary and final names during publication.
+If the count exceeds the limit, the reader rechecks staging names and
+discounts only those that have disappeared. An oversized directory
+raises an error. The reader also refuses a scan if it encounters an
+8,193rd entry. A subsequent read checks the file and its size again.
+
+On Windows, `save_new_data` reserves one entry for the complete write.
+At 4,095 entries one new file fits. At 4,096 a new name raises a Lua
+error. An existing name still returns false. Concurrent writers in the
+same directory can get a busy error for a new name. Use `pcall` and check
+the latest state before retrying on a later update. An in-progress
+listing may still show the previous revision.
+
+Keep all writers on the same runtime version and machine. The guard
+requires a local filesystem with directory identities and a rename
+that refuses to replace a file. The Linux standalone host uses directory
+locking and `renameat2` with `RENAME_NOREPLACE`. Builds using the hard-link
+fallback need two free entries. Earlier runtimes and external tools can
+still overfill the directory. Stop writers and back up the directory
+before moving any known obsolete files out. An interrupted write can
+leave a filtered `.pending-` file that still counts toward the limit.
+FDKss never guesses which leftovers are safe to remove.
 
 ### Revisioned mod settings
 
@@ -86,9 +107,11 @@ local configuration = require('configuration')
 local settings, revision = configuration.read('details')
 settings = settings or {group_by = 'actor', include_healing = true}
 settings.include_healing = false
-local saved_revision, reason = configuration.commit('details', revision, settings)
-if not saved_revision then
-    print(reason)
+local ok, saved_revision, reason = pcall(configuration.commit, 'details', revision, settings)
+if not ok then
+    print('Settings write failed', saved_revision)
+elseif not saved_revision then
+    print(reason)  -- read again before deciding how to merge the change
 end
 ```
 
@@ -96,7 +119,9 @@ end
 `nil, 0`. Use the returned revision for `commit(key, revision, value)`. If a
 writer publishes first, `commit` returns `nil, "revision conflict"`. Read the
 latest revision before reapplying an intended change. Invalid JSON, I/O
-errors, and size limits raise errors. The caller owns the settings schema.
+errors, busy writers and storage limits raise errors. The caller owns the
+settings schema. A successful commit does not guarantee durability after
+power loss or make a game action and its record one transaction.
 
 Keys use 1 to 64 lowercase ASCII letters, digits, hyphens or underscores.
 Each successful commit creates an immutable revision file in the calling mod's

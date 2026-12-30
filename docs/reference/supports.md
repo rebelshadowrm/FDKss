@@ -458,6 +458,13 @@ Krone Trail observations and a Perzel Farm export after reload and after
 process restart. An unrelated mod saw its own empty directory. File discovery
 also passed at the 4,096-entry boundary and refused an oversized directory.
 
+The [settings capacity tests](../parity/milestones/M01-installed-author-platform.md#data-directory-capacity)
+cover two processes competing for the last entry and recovery from
+interrupted publication on Windows and Linux. The Windows host read the
+last revision after a full-directory refusal, a mod reload and a restart.
+These tests use mod-owned files. Game save identity and recovery of a
+gameplay change require separate evidence.
+
 FieldBookmarks saved and compared the selected player's coordinates on Sky2
 in Krone Trail and Horizon in VAR-halla. Both saved files matched independent
 reads of the underlying coordinates. The installed mod also read both files

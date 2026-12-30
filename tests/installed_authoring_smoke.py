@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 
 PROBE = """\
@@ -94,6 +95,55 @@ def check_installed_evidence(stage):
                 raise ValueError(f"Missing installed evidence for {operation['id']}: {reference}")
 
 
+def check_settings_capacity(stage, host):
+    """Run the installed Lua helper through a complete directory, reload and restart."""
+    with tempfile.TemporaryDirectory(prefix="fdkss-settings-") as scratch:
+        mods = Path(scratch) / "Mods"
+        mod = mods / "Settings"
+        scripts = mod / "Scripts"
+        scripts.mkdir(parents=True)
+        (mod / "enabled.txt").touch()
+        shutil.copyfile(stage / "include/fdkss/configuration.lua", scripts / "configuration.lua")
+        (scripts / "main.lua").write_text("settings = require('configuration')\n", encoding="utf-8")
+        data = mod / "Data"
+        data.mkdir()
+        # Hidden names do not appear in the Lua listing but still consume capacity.
+        for n in range(4093):
+            (data / f".other-{n}").touch()
+        interrupted = data / ".pending-older"
+        interrupted.mkdir()
+        (interrupted / "contents").write_bytes(b"incomplete")
+
+        def session(commands):
+            subprocess.run([str(host), "--batch", str(mods)], input=commands, cwd=scratch,
+                           encoding="utf-8", check=True, timeout=30)
+
+        session("""\
+exec Settings assert(settings.commit('display', 0, 'first') == 1)
+exec Settings assert(settings.commit('display', 1, 'second') == 2)
+exec Settings local ok, err = pcall(settings.commit, 'display', 2, 'overflow'); assert(not ok and err:find('4096', 1, true))
+exec Settings assert(not fdk.save_new_data('fdk-config-display.00000002.cfg', 'replace'))
+reload Settings
+exec Settings local value, rev = settings.read('display'); assert(value == 'second' and rev == 2 and #fdk.list_data() == 2)
+quit
+""")
+        if len(list(data.iterdir())) != 4096:
+            raise RuntimeError("Full settings directory changed size")
+        (data / ".other-0").unlink()
+        session("""\
+exec Settings local value, rev = settings.read('display'); assert(value == 'second' and rev == 2)
+exec Settings local rev, reason = settings.commit('display', 1, 'stale'); assert(not rev and reason == 'revision conflict')
+exec Settings assert(settings.commit('display', 2, 'recovered') == 3)
+exec Settings local value, rev = settings.read('display'); assert(value == 'recovered' and rev == 3)
+quit
+""")
+        for index, value in enumerate(("first", "second", "recovered"), 1):
+            if json.loads((data / f"fdk-config-display.{index:08d}.cfg").read_bytes()) != value:
+                raise RuntimeError("An existing revision changed during recovery")
+        if len(list(data.iterdir())) != 4096 or (interrupted / "contents").read_bytes() != b"incomplete":
+            raise RuntimeError("Settings storage or an unrelated staging directory changed")
+
+
 def check_authoring(stage, output, cmake):
     if output.is_relative_to(stage):
         raise ValueError("Smoke output must be outside the installed package")
@@ -145,6 +195,7 @@ def check_authoring(stage, output, cmake):
         if log.count(line) != expected:
             raise RuntimeError(f"Expected {expected} occurrences of {line!r} in the host log")
     check_failed_reload(host, mods, output)
+    check_settings_capacity(stage, host)
 
 
 def main():

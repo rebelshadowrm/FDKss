@@ -1,5 +1,6 @@
 ---@meta
 
+---A busy writer or full Data directory (4096 entries, including hidden names) raises an error for new names.
 ---@param filename string A portable filename in this mod's Data directory.
 ---@param bytes string Up to 65536 bytes. May contain NUL.
 ---@return boolean created False when a file with that name already exists.
@@ -13,6 +14,7 @@ function fdk.read_data(filename) end
 ---@return any value Arrays use one-based indices. Compare JSON null with fdk.json_null.
 function fdk.decode_json(bytes) end
 
+---More than 4096 entries, including hidden names and directories, raises an error.
 ---@return string[] names Portable regular filenames in bytewise order in this mod's Data directory.
 function fdk.list_data() end
 

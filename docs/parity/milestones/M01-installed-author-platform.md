@@ -92,3 +92,35 @@ successful revision recoverable. Check refusal at capacity, recovery
 after freeing space, stale writers, reload and restart. Verify installed
 Lua and native coexistence and cleanup on all eight pinned builds.
 Save identity and exactly-once reward application need separate evidence.
+
+### RC28 candidate checks
+
+The [shared writer](../../../src/mod_data.h) counts every entry while
+holding a nonblocking per-directory lock. It stages one exclusive file
+inside Data and publishes the complete payload under a new name.
+The [configuration test](../../../tests/mod_configuration_tests.cpp)
+exercises the final slot, hidden entries, competing writes, a genuine
+overflow and a freed slot. The [installed smoke test](../../../tests/installed_authoring_smoke.py)
+uses the settings helper through reload, a second host process and a stale
+revision conflict.
+
+In ten two-process races per platform on Windows and Linux, exactly one
+64 KiB file took the final slot each time. A held writer still allowed
+reads and duplicate refusal. Exiting a test writer after flushing 32 bytes,
+after closing the staging file or immediately after publication left either
+the earlier revision or both complete revisions readable. A simulated
+write failure and a competing final name preserved unrelated files. The
+test also passed under a read-only mod parent with writable Data.
+
+A Windows reader observed both names of a file during publication.
+Three successive renames defeated a second scan as well. The candidate
+now rechecks which staging names disappeared. A single traversal with
+all three renames returned 2,096 visible files alongside 2,000 hidden
+entries. A real 4,097-entry directory still failed. Windows read the
+complete payload while the rename handle remained open. Both Linux
+publication strategies passed the configuration test, including the
+extra reservation needed when publishing with a hard link. See the
+[writer contract](../../reference/lua-api.md#calls-and-values) for mixed
+versions, stale staging files and storage limits. These checks cover
+process interruption on local filesystems. They do not establish
+power-loss durability or coordination with older or external writers.
