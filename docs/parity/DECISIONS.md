@@ -170,7 +170,7 @@ A repeated steady-field run cannot provide that ordering.
 
 ## Keep mod data readable at capacity
 
-**P01.mod-data.directory-capacity** is active for all eight profiles.
+**P01.mod-data.directory-capacity** shipped on all eight profiles in [RC28](RELEASES.md#published-v080-rc28).
 The [installed comparison](milestones/M01-installed-author-platform.md#data-directory-capacity)
 found a successful settings write that made all revision reads fail.
 This affects recovery of settings and future per-save state.
@@ -182,3 +182,19 @@ Exercise an interrupted writer and two writers competing for one slot.
 Reject any implementation that loses a revision, exposes partial bytes,
 silently truncates a listing or publishes beyond the limit. Retain
 the earlier Sky evidence and the separate Kyoto deferral.
+
+## Keep a single active instance per mod
+
+**P01.mod-identity.case-alias** is active for all eight profiles.
+The [host comparison](milestones/M01-installed-author-platform.md#reload-by-mod-name)
+showed a second instance receiving updates after a case-only reload.
+A storage lock cannot prevent duplicated callbacks or gameplay actions.
+Fix this before adding dependency ordering under [§6.1](GOAL.md#61-select-work-by-what-it-unlocks).
+
+Test the exact directory name, a second spelling of the same directory,
+and distinct directories on a case-sensitive filesystem. A rejected name
+must cause no candidate startup effects. Keep the current instance and
+its peers alive on failure. On success check the old instance stops
+once and its pending work cannot apply to its replacement. Prove selective
+reload in the host and the game separately. Require two fresh processes
+per build for a new live claim. Retain the independent Kyoto deferral.

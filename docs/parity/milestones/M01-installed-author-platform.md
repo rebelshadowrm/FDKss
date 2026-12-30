@@ -124,3 +124,47 @@ extra reservation needed when publishing with a hard link. See the
 versions, stale staging files and storage limits. These checks cover
 process interruption on local filesystems. They do not establish
 power-loss durability or coordination with older or external writers.
+
+## RC28 package checks
+
+[RC28](../RELEASES.md#published-v080-rc28) established
+`P01.mod-data.directory-capacity` for cooperating writers under the
+[documented limits](../../reference/lua-api.md#calls-and-values).
+The downloaded Windows package passed two fresh isolated processes per
+[pinned game build](../../reference/installation.md#pinned-game-builds).
+
+Each process started with 4,094 entries including a staging directory
+owned by an earlier writer. The Lua mod committed the next revision,
+reloaded, and committed again with one slot left. Duplicate writes
+returned false. A stale revision conflicted and a new file at capacity
+raised an error. The last real revision stayed readable. No test wrote
+to user mod data. The second process used verified copies of the first
+two files and committed revisions three and four. Each process used a
+new test directory with the same initial entry count.
+
+Independent file reads agreed with all 32 commits. NativeClock advanced
+through each settings check. Both mod generations stopped and each
+game closed normally. Checks covered hook removal, saves, settings and
+display restoration. An earlier Sky 1 run took 31.77 seconds under a
+30-second limit and was excluded. Preparing the initial directory had
+occupied 12.69 seconds. Later tests prepared the entries before launch
+and checked the transfer into the fresh test folder. They kept the same
+deadline and acceptance checks.
+
+These tests cover a mod's own files. They do not establish save identity,
+a transaction with a game action, or delivery after a power failure.
+
+## Reload by mod name
+
+The RC27 and RC28 Windows hosts both started one synthetic `Journal`
+mod. An exact `reload Journal` replaced it and left one update handler.
+On a case-insensitive volume `reload journal` started a second Lua state.
+Both names received updates, read the same file, and shared one folder.
+The existing data resisted overwrite. Use the exact folder spelling.
+If both names are running, stop the host and restart it.
+
+The host needs to reject the wrong name before starting replacement
+code. Distinct directories must remain usable on case-sensitive volumes.
+In the installed game, check single-mod replacement, a deliberate startup
+failure, continued peer updates and cleanup. The host reproduction alone
+cannot establish how the game adapter handles a requested reload.

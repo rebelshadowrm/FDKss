@@ -4,25 +4,28 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Keep mod settings readable when a write reaches the Data directory limit.
+Reload one mod by its exact name without duplicating it or restarting its peers.
 
-[The P01 decision](DECISIONS.md#keep-mod-data-readable-at-capacity)
-selects `P01.mod-data.directory-capacity` across all eight profiles.
-In the [installed reproduction](milestones/M01-installed-author-platform.md#data-directory-capacity)
-an interrupted staging folder used the last entry. The next settings
-commit reported success, then listing and configuration reads failed.
-The [candidate repair](milestones/M01-installed-author-platform.md#rc28-candidate-checks)
-has passed two-process contention and interruption checks on Windows
-and Linux. Verify the integrated Windows package in the host and across
-all eight protected fields, starting with a non-Sky game. Repeat in
-fresh processes before promoting a runtime claim.
+[The P01 decision](DECISIONS.md#keep-a-single-active-instance-per-mod)
+selects `P01.mod-identity.case-alias` for the shared mod runtime.
+The [installed host comparison](milestones/M01-installed-author-platform.md#reload-by-mod-name)
+showed two active instances using one Data directory after a change in
+capitalization. Reject ambiguous replacements before executing mod code.
+Exercise successful and failed replacement of one mod with a second
+mod still running. Keep the wider dependency and save identity work open.
 
 ## Current scope
 
-- [RC27](RELEASES.md#published-v080-rc27) shipped the
-  [Sky page guard](milestones/M04-ownership.md#rc27-package-checks).
-  Ten launches on the [eight pinned builds](../reference/installation.md#pinned-game-builds)
-  passed. Unobserved retirement and natural reuse remain open.
+- The release worktree starts from [`d77899a4`](https://github.com/rebelshadowrm/FDKss/commit/d77899a41c565370bdb61b03ff21cad5ef99a4aa).
+  Integrate the evidence on `parity/record-rc28` before implementing the
+  [single-mod change](DECISIONS.md#keep-a-single-active-instance-per-mod).
+  The release has no pending publication or restoration actions.
+- [RC28](RELEASES.md#published-v080-rc28) shipped the
+  [settings repair](milestones/M01-installed-author-platform.md#rc28-package-checks).
+  Two fresh processes passed on each [pinned build](../reference/installation.md#pinned-game-builds).
+  The bounded write contract requires cooperating local writers.
+- [RC27](RELEASES.md#published-v080-rc27) guarded cached Sky Actor pages.
+  Unobserved retirement and natural address reuse remain open.
 - [P03.kyoto.stock-character-release.order](DECISIONS.md#defer-the-kyoto-classroom-route)
   remains deferred. The [route review](milestones/M04-ownership.md#kyoto-route-reassessment)
   found no proof of stock dispatch or ordered removal in 23 trials.
