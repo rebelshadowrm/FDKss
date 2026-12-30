@@ -4,25 +4,25 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Build a local command receiver and a native peer from the installed SDK and test them together on all eight profiles.
+Expose a mod's status and settings in the installed inspector and verify independent controls on all eight profiles.
 
-[The P01 decision](DECISIONS.md#test-the-installed-author-workflow-with-local-commands)
-selects `P01.installed-author-workflow`. An independent author built
-the receipt portion of the [local bridge](GOAL.md#141-local-progressionitem-bridge)
-with [RC31](RELEASES.md#published-v080-rc31). Repeat the standalone checks
-on the corrected candidate. Verify the
-[paired mods](milestones/M01-installed-author-platform.md#independent-command-receiver)
-and their failure and cleanup paths on each pinned build. Save detection,
-rollback and actual reward delivery still need their own evidence.
-
-The [standalone host check](milestones/M01-installed-author-platform.md#stop-one-mod-in-the-standalone-host)
-found that RC31 can stop a single mod through its C API, but the command
-host lacks that operation. Check the RC32 host, default examples and
-[reported version](milestones/M01-installed-author-platform.md#runtime-version-check)
-from the installed package.
+[The P09 decision](DECISIONS.md#control-a-mod-from-the-installed-inspector)
+selects `P09.inspector.mod-panel`. Start with the
+[current inspector](../reference/tools.md#shared-autonomous-tests),
+copied snapshots and a configurable display. Check a second mod,
+focus, unavailable context, stale controls, reload and cleanup
+against the [panel contract](CROSSWALK.md#inspector-mod-panels).
+Use the [independent author protocol](GOAL.md#144-independent-author-protocol)
+for the [UI example](GOAL.md#142-quality-of-life--ui-mod).
 
 ## Current scope
 
+- [RC32](RELEASES.md#published-v080-rc32) shipped single-mod unload
+  in the command host and fixed the Lua release label. The
+  [independent pair](milestones/M01-installed-author-platform.md#rc32-package-checks)
+  passed on all eight builds with an explicit save label. The
+  [local bridge](GOAL.md#141-local-progressionitem-bridge) still needs
+  active save identity, gameplay effects and rollback handling.
 - [RC31](RELEASES.md#published-v080-rc31) shipped
   [explicit save journals](milestones/M01-installed-author-platform.md#rc31-package-checks).
   Two fresh processes per build verified isolation, profile checks,

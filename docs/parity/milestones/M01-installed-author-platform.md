@@ -413,3 +413,57 @@ reload. The candidate compiles the [SDK version](../../reference/native-mods.md)
 into the Lua state. Check the installed README, SDK header and Lua
 responses before and after reload, then check the running version and
 the pair on each pinned build.
+
+## RC32 package checks
+
+The [published SDK](../RELEASES.md#published-v080-rc32) passed the
+standalone checks in both command modes. The host refused to unload
+a required provider, stopped the client first, left the peer running
+and loaded fresh instances from the original markers. Both scene
+examples reported unavailable bindings in the host. Lua returned
+`0.8.0-rc.32` before and after reload. The SDK and runtime agreed.
+
+We rebuilt the independent author's ParcelDesk client and ReceiptBook
+hybrid service from their original sources against each installation.
+Each standalone run verified 192 exchanges and 24 distinct receipts
+across eight profiles. The [author's setup](#runtime-version-check)
+took 14 minutes 13 seconds on RC31. The separate RC32 rebuild used
+the same source and public SDK. An outdated test checksum initially
+rejected an updated scene example. Both copies of each example
+matched the reviewed source. After correcting the test checksum,
+both installations passed the full checks.
+
+The Windows download then ran the pair together in two new
+protected processes per pinned build. The second process began
+with the first one's verified mod data. Each pair of processes
+exchanged 18 replies across two save labels. Across all eight builds
+the service accepted 24 new receipts, identified 56 duplicates and
+refused 64 requests. Every process exercised a failed replacement,
+a working peer, recovery, disable and removal during reload. Both
+generations stopped and hooks were restored. The test checked
+process exit, saved data, settings and display restoration.
+
+Sky 1 returned 87 Actor rows per read and Sky 2 returned 195.
+The other six games passed 72 current Scene observations in total.
+Kyoto used the ordinary copied scene. Both Horizon runs passed
+the diagnostic backup checks.
+
+Three earlier attempts were excluded. All three exited normally
+with original data restored.
+
+- Proud Nordics finished its mod checks outside the 30-second field
+  limit. Reusing the installed console per phase and comparing the
+  authorization file byte for byte reduced controller overhead.
+  Two new runs finished in 26.31 and 26.42 seconds.
+- A Sky 2 audio sample timed out before attachment. The cause is
+  unknown. Further launches required a separate helper check on
+  the controller as well as all original game samples.
+- A second Sky 2 process stopped before attachment because the test
+  controller had omitted a required client hash. After reproducing
+  the failure offline we required the complete manifest before launch
+  and before staging. Two new processes passed the full checks.
+
+This establishes installed authoring, version reporting and the
+standalone unload command within their stated scopes. The command
+stream and catalog were synthetic. Verifying receipt bytes leaves
+automatic save recognition, rollback handling and reward delivery open.
