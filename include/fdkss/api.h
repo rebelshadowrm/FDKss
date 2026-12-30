@@ -71,6 +71,8 @@ typedef struct fdkss_signature {
 } fdkss_signature;
 FDKSS_API fdkss_status FDKSS_CALL fdkss_register_typed_native_signature(fdkss_runtime *,
     const char *name, fdkss_typed_native_fn callback, void *user, const fdkss_signature *);
+/* Resolve fdkss.requires before startup. Blocked mods are diagnosed through
+   the logger. Other mods can start and the call can still return FDKSS_OK. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_start(fdkss_runtime *);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_tick(fdkss_runtime *, double delta_seconds);
 /* Custom events cannot use reserved names: start, update, stop. */
@@ -91,9 +93,11 @@ FDKSS_API fdkss_status FDKSS_CALL fdkss_filter_values(fdkss_runtime *, const cha
     fdkss_value *arguments, size_t count, size_t writable_index, double minimum, double maximum);
 /* Reload or load the exact enabled folder name, including case. A rejected
    candidate leaves the previous instance running. An explicit attempt consumes
-   that instance's pending self-reload request, including on failure. */
+   that instance's pending self-reload request, including on failure.
+   Required providers must be running. Success can change enumeration order. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_reload(fdkss_runtime *, const char *mod_name);
-/* Stop/unload one loaded mod; does not edit its enabled marker or other mods. */
+/* Stop one mod without editing its enabled marker. Returns FDKSS_ERROR
+   if a loaded client still requires this provider. Unload clients first. */
 FDKSS_API fdkss_status FDKSS_CALL fdkss_unload(fdkss_runtime *, const char *mod_name);
 FDKSS_API fdkss_status FDKSS_CALL fdkss_mod_count(fdkss_runtime *, size_t *out);
 /* Copy one published byte string on the owner thread. Missing provider,

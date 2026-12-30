@@ -4,6 +4,7 @@
 #include <MinHook.h>
 #include "content.h"
 #include "../mod_directories.h"
+#include "../mod_requirements.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -13,12 +14,14 @@
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
+#include <utility>
 
 namespace content_overlay {
 namespace {
 struct Asset { std::size_t layer; std::string destination; };
 struct Index {
     std::vector<std::string> layers;
+    std::vector<std::filesystem::path> deferred_roots;
     std::unordered_map<std::string, std::vector<Asset>> paths;
 };
 struct Selection {
@@ -133,8 +136,32 @@ std::vector<std::string> parse_exclusions(std::string_view bytes) {
     if (std::adjacent_find(keys.begin(), keys.end()) != keys.end()) return {};
     return keys;
 }
-bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void *context,
-             LayerExclusions layer_exclusions, const std::vector<std::filesystem::path> *approved) {
+namespace {
+using LayerFiles = std::vector<std::pair<std::string, std::string>>;
+
+LayerFiles collect_layer(const std::filesystem::path &root, std::size_t remaining) {
+    LayerFiles result;
+    if (!std::filesystem::is_directory(root / "Assets")) return result;
+    const auto assets = std::filesystem::canonical(root / "Assets");
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(assets)) {
+        if (!entry.is_regular_file()) continue;
+        if (result.size() >= remaining) throw std::runtime_error("content overlay exceeds 65536 files");
+        auto key = normalize(utf8(entry.path().lexically_relative(assets)));
+        if (!key) throw std::runtime_error("asset keys must be printable ASCII relative paths without dot components");
+        const auto absolute = std::filesystem::canonical(entry.path());
+        const auto relative = absolute.lexically_relative(assets);
+        if (relative.empty() || *relative.begin() == L"..") throw std::runtime_error("asset resolves outside its mod Assets directory");
+        auto destination = utf8(absolute);
+        if (destination.size() >= 512) throw std::runtime_error("asset absolute path exceeds FDK's 511-byte path limit");
+        result.emplace_back(std::move(*key), std::move(destination));
+    }
+    return result;
+}
+
+enum class Scan { preliminary, startup, refresh };
+
+bool build_index(Scan pass, const std::filesystem::path &mods, LayerEnabled layer_enabled, void *context,
+                 LayerExclusions layer_exclusions, const std::vector<std::filesystem::path> *approved, LayerEnabled loaded) {
     try {
         // Startup callbacks can change the files between the runtime's
         // discovery pass and indexing. Never apply a different layer name
@@ -145,38 +172,74 @@ bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void
         auto candidate = std::make_shared<Index>();
         auto selection = std::make_shared<Selection>();
         std::size_t indexed_files = 0;
+        std::string problem;
         for (const auto &root : roots) {
-            if (!std::filesystem::is_directory(root / "Assets")) continue;
-            const auto layer = candidate->layers.size();
             const auto name = utf8(root.filename());
-            const auto assets = std::filesystem::canonical(root / "Assets");
-            for (const auto &entry : std::filesystem::recursive_directory_iterator(assets)) {
-                if (!entry.is_regular_file()) continue;
-                if (++indexed_files > 65536) throw std::runtime_error("content overlay exceeds 65536 files");
-                if (candidate->layers.size() == layer) {
-                    candidate->layers.push_back(name);
-                    selection->active.push_back(!layer_enabled || layer_enabled(name.c_str(), context));
-                    Exclusions rules;
-                    if (layer_exclusions) layer_exclusions(name.c_str(), {}, rules, context);
-                    selection->exclusions.push_back(std::move(rules));
-                }
-                const auto key = normalize(utf8(entry.path().lexically_relative(assets)));
-                if (!key) throw std::runtime_error("asset keys must be printable ASCII relative paths without dot components");
-                const auto absolute = std::filesystem::canonical(entry.path());
-                const auto relative = absolute.lexically_relative(assets);
-                if (relative.empty() || *relative.begin() == L"..") throw std::runtime_error("asset resolves outside its mod Assets directory");
-                const auto destination = utf8(absolute);
-                if (destination.size() >= 512) throw std::runtime_error("asset absolute path exceeds FDK's 511-byte path limit");
-                auto &entries = candidate->paths[*key];
-                entries.push_back({layer, destination});
+            if (!mod_requirements::identifier(name)) continue;
+            if (loaded && !loaded(name.c_str(), context)) continue;
+            if (!loaded && !layer_enabled && !mod_requirements::initial_layer(root)) {
+                if (candidate->deferred_roots.empty()) candidate->deferred_roots = roots;
+                continue;
             }
+            // Validate a whole layer before adding any of its files. We don't
+            // know which owners will start during the preliminary pass. Retry
+            // a failed layer only if its owner commits. A later full refresh
+            // keeps the previous index atomically on any indexing error.
+            LayerFiles entries;
+            try { entries = collect_layer(root, 65536 - indexed_files); }
+            catch (const std::runtime_error &error) {
+                if (pass == Scan::refresh) throw;
+                if (pass == Scan::preliminary) {
+                    if (candidate->deferred_roots.empty()) candidate->deferred_roots = roots;
+                } else if (problem.empty()) problem = "skipped asset layer " + name + ": " + error.what();
+                continue;
+            }
+            if (entries.empty()) continue;
+            const auto layer = candidate->layers.size();
+            candidate->layers.push_back(name);
+            selection->active.push_back(!layer_enabled || layer_enabled(name.c_str(), context));
+            Exclusions rules;
+            if (layer_exclusions) layer_exclusions(name.c_str(), {}, rules, context);
+            selection->exclusions.push_back(std::move(rules));
+            indexed_files += entries.size();
+            for (auto &[key, destination] : entries)
+                candidate->paths[key].push_back({layer, std::move(destination)});
         }
         if (mod_directories::enabled(mods) != roots)
             throw std::runtime_error("enabled mod folders changed during indexing");
         selection->index = std::move(candidate);
         publish(std::move(selection));
-        failure(""); return true;
+        failure(problem);
+        return problem.empty();
     } catch (const std::exception &exception) { failure(exception.what()); return false; }
+}
+}
+bool refresh(const std::filesystem::path &mods, LayerEnabled layer_enabled, void *context,
+             LayerExclusions layer_exclusions, const std::vector<std::filesystem::path> *approved, LayerEnabled loaded) {
+    return build_index(Scan::refresh, mods, layer_enabled, context, layer_exclusions, approved, loaded);
+}
+bool refresh_after_start(const std::filesystem::path &mods, LayerEnabled loaded, void *context) {
+    const auto current = files.load(std::memory_order_acquire);
+    if (!current || !enabled.load(std::memory_order_acquire)) return true;
+    if (!loaded) { failure("missing mod ownership check"); return false; }
+    // Discard failed owners even if a new scan fails. Apply suspensions and
+    // exclusions only after the first update, in both startup paths.
+    select_layers(loaded, context);
+    if (current->index->deferred_roots.empty()) return true;
+    return build_index(Scan::startup, mods, nullptr, context, nullptr, &current->index->deferred_roots, loaded);
+}
+void retire_layers(const std::set<std::string> &owners) {
+    const auto current = files.load(std::memory_order_acquire);
+    if (!current || !enabled.load(std::memory_order_acquire)) return;
+    // During refresh the runtime is busy. Preserve every surviving owner's
+    // suspension and exclusions without re-entering it to read snapshots.
+    std::shared_ptr<Selection> next;
+    for (std::size_t i = 0; i < current->active.size(); ++i) {
+        if (!current->active[i] || !owners.contains(current->index->layers[i])) continue;
+        if (!next) next = std::make_shared<Selection>(*current);
+        next->active[i] = false;
+    }
+    if (next) publish(std::move(next));
 }
 void select_layers(LayerEnabled layer_enabled, void *context, LayerExclusions layer_exclusions) {
     const auto current = files.load(std::memory_order_acquire);
@@ -206,7 +269,7 @@ bool provider(std::string_view path, std::string &name) {
 }
 bool start(void *address, const std::filesystem::path &mods) {
     if (attempted || !address) return false;
-    if (!refresh(mods)) return false;
+    if (!build_index(Scan::preliminary, mods, nullptr, nullptr, nullptr, nullptr, nullptr)) return false;
     attempted = true; target = address;
     if (!mh(MH_Initialize())) return false;
     if (!mh(MH_CreateHook(target, reinterpret_cast<void *>(&open), reinterpret_cast<void **>(&original)))) return false;

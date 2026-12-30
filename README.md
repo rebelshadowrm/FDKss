@@ -1,10 +1,14 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.29).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.30).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
 and [per-game support matrix](docs/reference/supports.md).
+
+List [required mods](docs/reference/lua-api.md#require-another-mod) in
+`fdkss.requires` beside `enabled.txt`. The loader starts providers before
+clients and reports missing names and cycles before starting affected mods.
 
 Use the exact folder name for `reload MyMod`. A running Lua or hybrid mod
 can [reload itself](docs/reference/lua-api.md#reload-one-running-mod)

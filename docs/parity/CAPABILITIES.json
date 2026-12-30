@@ -94,10 +94,11 @@
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Shared mod loader, Windows standalone host and game adapter lifecycle",
       "status": "partial",
-      "validation": ["installed-verified"],
+      "validation": ["implemented", "synthetic-verified"],
       "release": "unshipped",
-      "evidence": ["DECISIONS.md#resolve-declared-mod-requirements", "milestones/M01-installed-author-platform.md#provider-startup-order", "../reference/lua-api.md#mod-layout-and-lifecycle"],
-      "limits": "Only the alphabetical baseline was verified in the installed hosts. Declared requirements, cycle refusal, failure isolation, reload and cleanup need separate acceptance."
+      "planned_candidate": "v0.8.0-rc.30",
+      "evidence": ["DECISIONS.md#resolve-declared-mod-requirements", "milestones/M01-installed-author-platform.md#provider-startup-order", "milestones/M01-installed-author-platform.md#declared-dependencies", "../reference/lua-api.md#require-another-mod"],
+      "limits": "Candidate tests cover declarations, ordering, failure isolation, replacement and shutdown. Requires separate installed and game acceptance. Folder requirements cannot guarantee a service version or roll back startup side effects."
     },
     {
       "id": "P02.copied-scene-actor-discovery",

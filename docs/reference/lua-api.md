@@ -29,8 +29,9 @@ or indexing, Sky keeps the previous asset index. Completed mod changes
 still stand. Finish editing the folders before refreshing.
 The marker enables initial loading. Deleting it leaves a running instance in
 place until it is unloaded or the game refreshes the enabled mods. Each Lua
-mod has its own state. Initial loading is alphabetical and shutdown runs in
-reverse order.
+mod has its own state. By default mods start in alphabetical order. A mod
+can [require other mods](#require-another-mod) to start first. Shutdown
+runs in reverse order.
 
 ```lua
 local elapsed = 0
@@ -58,6 +59,67 @@ startup retains the previous state. Globals reset on successful reload; candidat
 startup side effects cannot be rolled back automatically. Handle overlap in mod
 startup/shutdown. Request a reload explicitly after editing a script.
 
+### Require another mod
+
+To start `AlphaClient` after `ZuluService`, put this line in
+`Mods/AlphaClient/fdkss.requires` alongside `enabled.txt`.
+
+```text
+ZuluService
+```
+
+Enable both mods. If the service publishes a snapshot during startup,
+the client can read it at the top of `Scripts/main.lua`.
+
+```lua
+local value, revision, instance = fdk.read_mod_snapshot("ZuluService", "ready", 1)
+if value == nil then
+    print("ZuluService has no ready value for schema 1")
+end
+```
+
+The declaration guarantees lifecycle order. It cannot guarantee a particular
+service version or value. A provider can withdraw a publication or be
+replaced. Check the schema, instance and revision on subsequent reads.
+
+Use one exact folder name per line, including case. Spaces and tabs around
+names, blank lines and whole lines beginning with `#` are allowed. Use
+ASCII text with LF or CRLF. A leading UTF-8 byte order mark is optional.
+The file must be a regular file of at most 16,384 bytes with at most
+128 distinct names of up to 255 characters each. Duplicate names, paths,
+inline comments and symbolic links are rejected. An absent or empty
+file declares no requirements. An unreadable declaration blocks startup.
+An empty `Scripts/main.lua` is valid. If the loader cannot read the entire
+entry script, the attempt fails before it runs any of that script.
+Finish edits and release file locks before loading or refreshing mods.
+
+The loader checks declarations before entering mod code. Among mods
+whose providers are ready, the first folder in ASCII order starts next.
+A missing, disabled, invalid or failed provider blocks its consumers,
+including indirect ones. A cycle blocks all its members and their
+consumers. Look in the log for the mod name and failed requirement.
+Independent mods can still start. Updates follow the resulting order.
+During shutdown each client stops before its providers, including native
+stop callbacks.
+
+An explicit reload checks the proposed requirements against running
+mods. Load any new providers first. If several mods request replacement
+on one tick, providers go first. A failed provider attempt also skips its
+waiting consumers that tick. Retained instances keep their old requirements
+and report `failed` for the skipped request. Replacing only a provider
+leaves its consumers running. A successful edit can change the mod list
+order, so look up a mod by name again after a change. In the game,
+`fdk.decode_json(fdk.call("game.mod_names"))` lists the committed names
+in delivery order. During startup this list can still be incomplete.
+
+A full game refresh retires disabled providers and their current
+dependents in reverse order. It then tries the enabled set using the
+new declarations. Restore the provider and refresh again to start its
+clients. A failed replacement keeps its previous instance only while
+that instance's required mods are still running. Hosts using `fdkss_unload`
+must unload clients first. For splitting or merging folders, finish the
+edits before starting a refresh.
+
 ### Reload one running mod
 
 Call `fdk.request_self_reload()` in a running mod's console or a callback.
@@ -75,7 +137,7 @@ exec MyMod return fdk.reload_status()
 
 The first command returns `true` and `queued`. At the beginning of the
 next valid owner tick, before messages, snapshot watches and updates, the
-runtime tries one replacement in the same slot. On success the new state
+runtime tries one replacement for that name. On success the new state
 reports `idle` if it still has a script and has made no new request.
 Old timers, Lua callbacks, pending self-reload requests and undelivered
 messages from the old instance do not carry over. Other mods keep running.
@@ -280,6 +342,19 @@ The Sky owner applies the selection after the Lua update. Existing open
 streams finish with their original selection. On subsequent opens the last
 active mod folder in lexical order wins. The game resolves the path normally
 when every replacement is suspended. Already loaded resources can stay cached.
+
+The game waits until startup completes to index layers with
+[required mods](#require-another-mod). It skips blocked owners before
+scanning their files. Requirements leave the file priority order
+unchanged. A retained mod still owns its layer on a failed reload.
+At startup a bad file path excludes that mod's entire layer, and the log
+identifies the first invalid layer among running mods. Other valid layers
+can still load. Startup suspensions and exclusions take effect after the
+first update. A failed full reindex retains the previous file list.
+During a full refresh, Sky withdraws disabled mods' layers and those of
+their dependent clients before the first stop callback. New opens during
+stop and replacement use the remaining layers with their existing
+suspensions and exclusions. Files already open keep their selection.
 
 Use `fdk.set_asset_exclusions({"scene/mp4010_11.json"})` to let a lower layer
 supply that file while keeping your other replacements active. Each call replaces

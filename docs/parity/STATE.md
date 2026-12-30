@@ -14,6 +14,10 @@ replacement, removal and reverse shutdown in the host and game adapters.
 
 ## Current scope
 
+- [PR #92](https://github.com/rebelshadowrm/FDKss/pull/92) integrated the
+  RC29 evidence. RC30 introduces [declared dependencies](milestones/M01-installed-author-platform.md#declared-dependencies).
+  Keep the candidate partial until installed checks and two fresh
+  processes per pinned build verify lifecycle behavior and cleanup.
 - [RC29](RELEASES.md#published-v080-rc29) shipped
   [selective replacement](milestones/M01-installed-author-platform.md#rc29-package-checks).
   A retained mod keeps its identity after rejection. A retired mod
