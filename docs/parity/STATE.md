@@ -4,22 +4,20 @@ December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Reload one mod by its exact name without duplicating it or restarting its peers.
+Start declared providers before their consumers and diagnose missing or cyclic requirements.
 
-[The P01 decision](DECISIONS.md#keep-a-single-active-instance-per-mod)
-selects `P01.mod-identity.case-alias` for the shared mod runtime.
-The [installed host comparison](milestones/M01-installed-author-platform.md#reload-by-mod-name)
-showed two active instances using one Data directory after a change in
-capitalization. Reject ambiguous replacements before executing mod code.
-Exercise successful and failed replacement of one mod with a second
-mod still running. Keep the wider dependency and save identity work open.
+[The P01 decision](DECISIONS.md#resolve-declared-mod-requirements)
+selects `P01.mod-order.requirements`. The [host comparison](milestones/M01-installed-author-platform.md#provider-startup-order)
+shows when a consumer misses a publication because its folder sorts
+first. Keep undeclared mods compatible. Check startup, failure,
+replacement, removal and reverse shutdown in the host and game adapters.
 
 ## Current scope
 
-- [PR #90](https://github.com/rebelshadowrm/FDKss/pull/90) integrated the
-  RC28 evidence. RC29 introduces [selective replacement](milestones/M01-installed-author-platform.md#selective-replacement).
-  Verify the installed examples and two fresh processes on each build
-  before promotion. Keep the previous package and its evidence intact.
+- [RC29](RELEASES.md#published-v080-rc29) shipped
+  [selective replacement](milestones/M01-installed-author-platform.md#rc29-package-checks).
+  A retained mod keeps its identity after rejection. A retired mod
+  loses queued work. Both cases passed on every pinned build.
 - [RC28](RELEASES.md#published-v080-rc28) shipped the
   [settings repair](milestones/M01-installed-author-platform.md#rc28-package-checks).
   Two fresh processes passed on each [pinned build](../reference/installation.md#pinned-game-builds).

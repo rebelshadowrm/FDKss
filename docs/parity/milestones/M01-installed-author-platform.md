@@ -189,3 +189,56 @@ Live acceptance requires two independent processes on every pinned game
 build. Check instance changes, an intentional startup failure, continued
 peer updates and full cleanup in each process. Dependency ordering and
 save-specific identity remain separate work.
+
+## RC29 package checks
+
+[RC29](../RELEASES.md#published-v080-rc29) established selective replacement
+on the [eight pinned builds](../../reference/installation.md#pinned-game-builds).
+The local and downloaded Windows hosts each delivered one update for an
+exact reload. A case alias caused no startup or extra update and left the
+saved value intact. Linux tests distinguished two real case-sensitive
+folders from a link to one folder. Windows fixtures covered asset selection
+during renames, an unavailable Mods directory, retired writes to synthetic
+browser fields and the priority of stop, detach and full refresh.
+
+Each game ran twice in a fresh process with the downloaded package.
+A Lua probe rejected one candidate and kept its original instance, a
+queued command and its peer. A second attempt installed a fresh instance.
+The prior instance stopped once. Its queued command was cancelled before
+execution. A separate Lua witness and NativeClock advanced during both
+attempts. After disabling both script probes and refreshing the full set,
+the host reported neither probe. Independent files and logs confirmed
+their stops. On Sky, the retained browser watch sampled the expected
+map and the replacement inherited no watch. No game property write was
+required for the browser check.
+
+One earlier Horizon run exceeded its 30-second limit at 34.02 seconds.
+It exited cleanly and was excluded. A diagnostic backup contained a
+file that the game had changed in its disposable profile. For both fresh
+Horizon runs the controller prepared the backup before launch. All six
+files had to match the initial live inventory. The time limit and other
+checks stayed the same.
+
+Both core generations stopped. All 16 accepted processes exited normally with
+verified restoration of hooks, original user data and display state.
+Selective replacement cannot undo external startup effects. The
+[hybrid contract](../../reference/native-mods.md) still requires updating
+both components together. General dependency ordering and save-specific
+identity remain open.
+
+## Provider startup order
+
+In the RC28 and RC29 Windows hosts, a test service published `ready`
+during startup. A consumer named `AlphaClient` found no publication
+from `ZuluService` at startup and read it on the first update. With
+`AlphaService` and `ZuluClient` the publication was present at both
+points. Disabling the service left both reads empty and the client ran.
+The hosts stopped mods in reverse startup order. These observations
+cover the [copied snapshot API](../../reference/lua-api.md#share-the-latest-value-with-another-mod).
+
+In both RC29 installations, the same two mods also requested replacement
+on one tick. With the client first, its new startup code read the old
+provider instance. The next update read the new one. With the provider
+first, both reads returned the new instance. Reversing the two requests
+made no difference. Until a declaration can guarantee order, recheck the
+provider instance and revision on update.

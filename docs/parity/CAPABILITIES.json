@@ -81,12 +81,23 @@
       "operation": "Reload a single mod by its exact name and preserve its peers",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Exact folder names in the standalone host and single-mod requests on a running owner thread",
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "present_in": "v0.8.0-rc.29",
+      "evidence": ["DECISIONS.md#keep-a-single-active-instance-per-mod", "milestones/M01-installed-author-platform.md#reload-by-mod-name", "milestones/M01-installed-author-platform.md#selective-replacement", "milestones/M01-installed-author-platform.md#rc29-package-checks", "../reference/lua-api.md#reload-one-running-mod", "RELEASES.md#published-v080-rc29"],
+      "limits": "Exact spelling in the Windows host and selective Lua replacement on all eight profiles. No external effect rollback, automatic file watching or general dependency ordering. Browser write cancellation tested with synthetic fields."
+    },
+    {
+      "id": "P01.mod-order.requirements",
+      "operation": "Resolve declared mod requirements before startup and retain valid order across lifecycle changes",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Shared mod loader, Windows standalone host and game adapter lifecycle",
       "status": "partial",
-      "validation": ["synthetic-verified"],
+      "validation": ["installed-verified"],
       "release": "unshipped",
-      "planned_candidate": "v0.8.0-rc.29",
-      "evidence": ["DECISIONS.md#keep-a-single-active-instance-per-mod", "milestones/M01-installed-author-platform.md#reload-by-mod-name", "milestones/M01-installed-author-platform.md#selective-replacement", "../reference/lua-api.md#reload-one-running-mod"],
-      "limits": "RC27 and RC28 accepted the wrong case on Windows. Test the new behavior in the installed host and each game separately. Startup effects can survive a failure. No dependency ordering or automatic file watching."
+      "evidence": ["DECISIONS.md#resolve-declared-mod-requirements", "milestones/M01-installed-author-platform.md#provider-startup-order", "../reference/lua-api.md#mod-layout-and-lifecycle"],
+      "limits": "Only the alphabetical baseline was verified in the installed hosts. Declared requirements, cycle refusal, failure isolation, reload and cleanup need separate acceptance."
     },
     {
       "id": "P02.copied-scene-actor-discovery",

@@ -185,7 +185,7 @@ the earlier Sky evidence and the separate Kyoto deferral.
 
 ## Keep a single active instance per mod
 
-**P01.mod-identity.case-alias** is active for all eight profiles.
+**P01.mod-identity.case-alias** shipped on all eight profiles in [RC29](RELEASES.md#published-v080-rc29).
 The [host comparison](milestones/M01-installed-author-platform.md#reload-by-mod-name)
 showed a second instance receiving updates after a case-only reload.
 A storage lock cannot prevent duplicated callbacks or gameplay actions.
@@ -198,3 +198,22 @@ its peers alive on failure. On success check the old instance stops
 once and its pending work cannot apply to its replacement. Prove selective
 reload in the host and the game separately. Require two fresh processes
 per build for a new live claim. Retain the independent Kyoto deferral.
+
+## Resolve declared mod requirements
+
+**P01.mod-order.requirements** is active for all eight profiles.
+[The installed hosts](milestones/M01-installed-author-platform.md#provider-startup-order)
+show that changing only the folder order changes whether a consumer
+finds its provider at startup. With [individual replacement](#keep-a-single-active-instance-per-mod)
+established, declared requirements can give services and dependent
+tools predictable startup and cleanup. This shared prerequisite comes
+before per-title expansion under [§6.1](GOAL.md#61-select-work-by-what-it-unlocks).
+
+Verify an explicit requirement when the provider would otherwise start
+last. Require exact names. Keep unrelated mods available when a required
+provider is disabled, missing, invalid or fails startup. Diagnose cycles
+before running their members. Preserve alphabetical ties for independent
+mods and reverse shutdown. Exercise replacement of a provider, edits to
+a declaration, disable and recovery. When both mods queue replacements,
+start the new provider first in either request order. Keep the separate
+Kyoto deferral.
