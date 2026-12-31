@@ -556,13 +556,29 @@ class Inspector:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('pid', type=int)
-    parser.add_argument('--mod', help='Exact loaded mod name (default HelloFDK outside panel mode)')
+    parser.add_argument('--mod', help='Exact loaded mod name (default HelloFDK in the main inspector)')
     parser.add_argument('--panel', metavar='GAME', help='Show settings from --mod on the selected game profile')
+    parser.add_argument('--slots', metavar='EXPORT', type=Path, action='append',
+                        help='Browse a direct-slot export and check its current occupants using the recorded mod')
+    parser.add_argument('--record', type=int, metavar='N', action='append',
+                        help='Select one original export ordinal in --slots mode (one-based)')
     parser.add_argument('--smoke-test', action='store_true', help='Test UI and live reads with the window hidden')
     parser.add_argument('--battle-smoke-test', action='store_true', help='Also exercise the Battle tab during the hidden smoke test')
     args = parser.parse_args()
     if args.battle_smoke_test and not args.smoke_test:
         parser.error('--battle-smoke-test requires --smoke-test')
+    if args.slots:
+        if len(args.slots) != 1 or args.panel is not None or args.mod is not None or args.battle_smoke_test:
+            parser.error('Use one --slots export without --panel, --mod or --battle-smoke-test')
+        if (args.record and len(args.record) != 1) or (args.smoke_test and not args.record):
+            parser.error('Select one --record for a slot read. It is required with --smoke-test.')
+        from inspector_slots import open_slots
+        try:
+            return open_slots(args.pid, args.slots[0], args.record[0] if args.record else None, args.smoke_test)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError, tk.TclError) as error:
+            parser.exit(1, f'Cannot open saved slots. {error}\n')
+    if args.record:
+        parser.error('--record requires --slots')
     if args.panel is not None:
         if not args.mod or args.battle_smoke_test:
             parser.error('--panel requires --mod and cannot be used with --battle-smoke-test')

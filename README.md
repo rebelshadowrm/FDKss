@@ -1,6 +1,6 @@
 # FDKss
 
-**Experimental release candidate (0.8.0-rc.33).** The Windows x64 candidate
+**Experimental release candidate (0.8.0-rc.34).** The Windows x64 candidate
 package targets mod authors and includes the shared runtime, public SDK,
 standalone host, and examples. Current work includes eight-game engine coverage
 and repeatable autonomous integration testing. See the [roadmap](ROADMAP.md)
@@ -44,7 +44,12 @@ If you only know the callee, [find the event rows](docs/reference/offline-assets
 that name a function containing a candidate call.
 Both searches can [show argument types and match stored floats](docs/reference/offline-assets.md#inspect-typed-arguments).
 
-On all eight pinned builds, the [slot inspector](docs/reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+To tell same-name Actors apart, [open a saved slot export](docs/reference/tools.md#inspect-a-saved-actor-slot)
+in the Windows inspector. Select a record by its original number to read
+the current occupant's class, Scene class and position. Refresh manually.
+Export again after leaving the Scene.
+
+On all eight pinned builds, the [slot command](docs/reference/actor-export-query.md#export-and-filter-direct-actor-slots)
 can compare up to 64 current occupants from one export. Repeat `--record`
 to choose their order. Each read checks the recorded Scene. Add
 [`--check-slot-count`](docs/reference/actor-export-query.md#check-the-owning-scenes-slot-count)

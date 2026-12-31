@@ -177,6 +177,35 @@ repeated an Actor address, selector and slot with a different linked
 combat unit. Even consecutive successful reads can miss a replacement
 between samples.
 
+### Check one record in the Windows inspector
+
+Open the [saved slot window](tools.md#inspect-a-saved-actor-slot)
+with the **original** export and the recorded PID. Filtering and
+paging preserve `source_ordinal`. For example, if record 42 is
+Scene 2, slot 3, use `--record 42`. A different Scene may also have a
+slot 3. The window keeps the loaded rows even if the file changes.
+Open a new window to use a new export.
+
+To compare the window with the command, use the same record and
+enable the slot count check. The two reads can see different moments.
+
+```powershell
+python tools/inspector.py 1234 --slots captures/slots.json --record 42 --smoke-test
+python tools/inspect_exported_actor_slot.py captures/slots.json --record 42 --check-slot-count
+```
+
+The hidden window checks one explicit record. A match returns the
+single-record JSON and exit code 0. Other outcomes exit with an error.
+Keep the output private because it contains process and module paths.
+
+Each read checks the recorded process, build and module, Scene
+identifier, owning Scene's [slot count](#check-the-owning-scenes-slot-count),
+path, slot, class and stored name. Both Nordics games, both Daybreak
+games, Kyoto and Horizon require a version 3 export with the observed
+load sequence. The Sky games use version 2 and cannot distinguish
+every return to the same map. A match describes the current occupant
+only. The window holds no Actor reference and never edits the game.
+
 ### Check the owning Scene's slot count
 
 Use `--check-slot-count` when a change to the list of direct slots would

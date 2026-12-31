@@ -1,7 +1,12 @@
 # Supports
 
-Updated December 30, 2026. Support is per capability and exact build. Build hashes are recorded in
+Updated December 31, 2026. Support is per capability and exact build. Build hashes are recorded in
 [installation](installation.md).
+
+The [saved slot window](tools.md#inspect-a-saved-actor-slot) targets
+the same eight profiles as the direct-slot command. Synthetic tests
+compare the requests and copied results. See the [selection checks](../parity/CROSSWALK.md#saved-actor-selection)
+for installed coverage. The Sky maps have no observed load sequence.
 
 The shared runtime checks the exact mod folder name and supports
 [single-mod reload](lua-api.md#reload-one-running-mod) for Lua and hybrid

@@ -63,9 +63,9 @@ Each row applies to the [eight pinned Windows builds](../reference/installation.
 The checks describe the remaining work. The linked operations retain
 their narrower evidence. No profile is exempt.
 
-| Modder workflow in UE4SS 4.0 | FDKss coverage at RC33 | Check on each build |
+| Modder workflow in UE4SS 4.0 | FDKss coverage including the RC34 candidate | Check on each build |
 | --- | --- | --- |
-| [Search and navigate][view-search] an object hierarchy | `P02.scene-scoped-slot-inspection` can [reopen a locator](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene). The [inspector selection](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal) remains open. | Find a type by name, disambiguate two objects, follow a relationship and reacquire after a Scene change. Refuse the old selection. |
+| [Search and navigate][view-search] an object hierarchy | `P02.scene-scoped-slot-inspection` can [reopen a locator](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene). The [inspector](#saved-actor-selection) selects one saved record. | Find a type by name, disambiguate two objects, follow a relationship and reacquire after a Scene change. Refuse the old selection. |
 | [Watch values and calls][view-watch] and [restore watches][view-restore] | `P04.stored-scene-recovery` covers [selected Scene observers](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery). The [hook catalog](../reference/engine-api.md#discover-and-observe-native-hooks) is a separate API. | Show a real change and a real call with independently checked arguments. Restore a watch by reacquiring its target. Stop delivery on removal. |
 | [Copy, edit and navigate a property][view-edit] | P04 includes a [conditional Sky scale edit](../reference/engine-api.md#conditional-sky-time-scale-edit). Readable state alone gives no write permission. | Display the declared type and access, apply one permitted edit, verify its effect independently, reject stale input and verify restoration. |
 | Discover and call a method via the [object API][object] and [Lua call path][object-call] | P05 has [Sky Actor method declarations](../reference/engine-api.md#actor-method-declarations). `P12.typed-call-arguments` describes stored script calls. | Expose a supported signature in the inspector. Verify a live call and result, then reject wrong arguments and a stale receiver. |
@@ -92,6 +92,18 @@ their narrower evidence. No profile is exempt.
 [owned-tab]: https://github.com/UE4SS-RE/RE-UE4SS/blob/30afe5fff94a94c2313e220b2002059a080da9a0/UE4SS/src/Mod/CppUserModBase.cpp#L50-L105
 [fdk-keys]: https://github.com/rebelshadowrm/FDKss/blob/60745adffa1516777bd557e3b4f990bf2d5d74c4/src/runtime.cpp#L4188-L4199
 [fdk-focus]: https://github.com/rebelshadowrm/FDKss/blob/60745adffa1516777bd557e3b4f990bf2d5d74c4/src/windows/attach.cpp#L2241-L2254
+
+## Saved Actor selection
+
+The [P09 decision](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal)
+uses the [guarded slot command](../reference/actor-export-query.md#check-one-record-in-the-windows-inspector)
+as a comparison for the [Windows selector](../reference/tools.md#inspect-a-saved-actor-slot).
+Synthetic tests cover equal names, repeated slot numbers, original
+ordinals after filtering, process and module changes, delayed replies,
+missing values and a lost Scene guard. Compare the visible classes and
+position with an independent sample in two fresh processes per build
+before promoting installed coverage. Relationship navigation, live
+hierarchy discovery and object editing remain separate work.
 
 ## Inspector mod panels
 
