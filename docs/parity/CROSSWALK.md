@@ -16,7 +16,7 @@ mod-authoring workflow.
 | P06 Hooks and events | [RegisterHook][hook], [object notifications][objects] | Frame, VM and selected engine observations. Prove positive natural delivery, ordering, supported interception and cleanup. |
 | P07 Scheduling | [Lua mod callback implementation][lua] | Owner-thread callbacks, timers and jobs. Prove completion, refusal and cancellation, including reload and transition. |
 | P08 Debugger | [Lua debugger][debugger] | FDKss has logs and evaluation. Add and exercise breakpoint, step, inspection and resume workflows across reloads. |
-| P09 Inspector and UI | [Live View][live], [Console mods][assets] | Inspector, [console transfer diagnostics](../reference/tools.md#console-transfer-timeouts) and keybindings. [Interactive mod panels](#inspector-mod-panels) passed on all eight builds. Verify object selection, controller handling and supported edits. |
+| P09 Inspector and UI | [Live View][live], [Console mods][assets] | Inspector, [console transfer diagnostics](../reference/tools.md#console-transfer-timeouts) and keybindings. [Interactive mod panels](#inspector-mod-panels) passed on all eight builds. [Saved Actor selection](#saved-actor-selection) passed on the same builds. Verify relationship navigation, controller handling and supported edits. |
 | P10 Metadata and SDK | [SDK generator][sdk], [v4 release][upstream] | Copied declarations, metadata and verified Sky prefixes. Prove accurate known layouts and opaque regions via independent consumers. |
 | P11 Logic and content | [Packaged logic mods][assets], [asset loading][load], [object construction][construct] | Bytecode authoring, overlays and bounded VM work. Prove engine-owned creation, loaded use, failure and release. |
 | P12 Assets and scenes | [Dumpers][dumpers], [Actor dumper][assets] | Archive, table, model and scene tooling. The [event index](milestones/M12-offline-assets.md#event-index) joins copied declarations across eight games. The [local call search](milestones/M12-offline-assets.md#local-call-candidates) locates immediate arguments. The [event call search](milestones/M12-offline-assets.md#event-call-search) links exact callers to rows. Both searches [distinguish argument types](milestones/M12-offline-assets.md#typed-call-arguments) and filter stored floats. Prove remaining round trips and scene consumer usage. |
@@ -63,7 +63,7 @@ Each row applies to the [eight pinned Windows builds](../reference/installation.
 The checks describe the remaining work. The linked operations retain
 their narrower evidence. No profile is exempt.
 
-| Modder workflow in UE4SS 4.0 | FDKss coverage including the RC34 candidate | Check on each build |
+| Modder workflow in UE4SS 4.0 | FDKss coverage at RC34 | Check on each build |
 | --- | --- | --- |
 | [Search and navigate][view-search] an object hierarchy | `P02.scene-scoped-slot-inspection` can [reopen a locator](milestones/M02-copied-discovery.md#inspect-an-exported-locator-in-its-scene). The [inspector](#saved-actor-selection) selects one saved record. | Find a type by name, disambiguate two objects, follow a relationship and reacquire after a Scene change. Refuse the old selection. |
 | [Watch values and calls][view-watch] and [restore watches][view-restore] | `P04.stored-scene-recovery` covers [selected Scene observers](milestones/M03-typed-inspection-and-watches.md#stored-scene-recovery). The [hook catalog](../reference/engine-api.md#discover-and-observe-native-hooks) is a separate API. | Show a real change and a real call with independently checked arguments. Restore a watch by reacquiring its target. Stop delivery on removal. |
@@ -95,15 +95,20 @@ their narrower evidence. No profile is exempt.
 
 ## Saved Actor selection
 
-The [P09 decision](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal)
-uses the [guarded slot command](../reference/actor-export-query.md#check-one-record-in-the-windows-inspector)
-as a comparison for the [Windows selector](../reference/tools.md#inspect-a-saved-actor-slot).
-Synthetic tests cover equal names, repeated slot numbers, original
-ordinals after filtering, process and module changes, delayed replies,
-missing values and a lost Scene guard. Compare the visible classes and
-position with an independent sample in two fresh processes per build
-before promoting installed coverage. Relationship navigation, live
-hierarchy discovery and object editing remain separate work.
+`P09.inspector.copied-slot-selection` passed the
+[RC34 installed checks](milestones/M03-typed-inspection-and-watches.md#rc34-package-checks).
+The [Windows selector](../reference/tools.md#inspect-a-saved-actor-slot)
+and [guarded command](../reference/actor-export-query.md#check-one-record-in-the-windows-inspector)
+agreed with independent field samples for two equal names on
+every pinned build. Missing results clear the current display.
+A failed Scene or slot count check retires the selection.
+
+The [next check](DECISIONS.md#trace-a-saved-actor-to-its-owning-scene)
+follows an Actor to its owning Scene and parent in the saved tree.
+The export contains the links. The window currently shows only
+the Scene number in the table and the current Scene class on a
+successful read. Live hierarchy discovery, editing and stable
+object identity remain open.
 
 ## Inspector mod panels
 

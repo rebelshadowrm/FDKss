@@ -922,3 +922,38 @@ reminder. The new run used the same package and mods.
 Its SHA-256 is `f20993db75c7c4ba659b5cc3e18b3871cdcaf1589e811a6e7c175154324fcbd3`.
 The `package.json` SHA-256 is `7a6732156ec1518ad57feb70cca2bdf3cb4eba47d6326ea5c6ba27f8d565d9e3`.
 Draft and public downloads matched both files.
+
+## Published v0.8.0-rc.34
+
+[RC34](https://github.com/rebelshadowrm/FDKss/releases/tag/v0.8.0-rc.34) shipped on 2026-12-31 from
+[`e48fe0f6`](https://github.com/rebelshadowrm/FDKss/commit/e48fe0f6aa4f492abe4ba5381d57980886359af0) after
+[PR #101](https://github.com/rebelshadowrm/FDKss/pull/101). GitHub prerelease
+`505842937` contains the output of the
+[Windows x64 build](https://github.com/rebelshadowrm/FDKss/actions/runs/53035176340).
+
+The [Windows inspector](../reference/tools.md#inspect-a-saved-actor-slot)
+opens a direct-slot export. Select a record by its original ordinal,
+even after filtering, to check the current Actor class, Scene class
+and position. [Compare a read](../reference/actor-export-query.md#check-one-record-in-the-windows-inspector)
+with the command line using `--check-slot-count`. Current values
+can belong to a replacement. Make a new export after leaving a Scene.
+Existing mods need no change. The native ABI remains at 1.
+
+The [installed checks](milestones/M03-typed-inspection-and-watches.md#rc34-package-checks)
+passed in two fresh processes on each of the
+[eight pinned builds](../reference/installation.md#pinned-game-builds).
+We excluded an earlier Daybreak I run after a child process wrote
+Python cache files. We verified the restored installation and used
+a fresh process. All 217 public CTest groups and the 217 groups
+with original inputs passed, as did 14 paired catalog tests.
+Both installations passed authoring checks, 221 regression tests,
+six console peer cases and 52 focused inspector and export tests.
+The focused suite repeats 40 export tests from the regressions.
+
+The ZIP contains 977 files in 3,446,042 bytes. Both draft
+and published downloads matched the tested files.
+
+| Asset | SHA-256 |
+| --- | --- |
+| `FDKss-windows-x64-e48fe0f6aa4f492a.zip` | `1bc667a45dde0a777276f2c99b389a0d0b4eb12917c9da74507038848526d591` |
+| `package.json` | `8445ecd4c0c466e61d76f266f0de2e01a76cf0937f67a24eadfb5f331a59180b` |

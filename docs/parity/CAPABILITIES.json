@@ -654,12 +654,23 @@
       "operation": "Select an exported direct Actor slot in the inspector and check the current occupant",
       "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
       "states": "Saved direct-slot export and a current protected field on the same pinned build",
-      "status": "partial",
-      "validation": ["synthetic-verified"],
-      "release": "candidate",
-      "evidence": ["DECISIONS.md#inspect-a-saved-slot-by-export-ordinal", "CROSSWALK.md#saved-actor-selection", "../reference/tools.md#inspect-a-saved-actor-slot", "../reference/actor-export-query.md#check-one-record-in-the-windows-inspector"],
-      "limits": "Manual current-occupant copies by original export ordinal. Synthetic checks cover all eight profiles. Installed comparisons and independent field samples are pending. A matching locator can describe a replacement. Capture again after any known Scene departure.",
-      "planned_candidate": "v0.8.0-rc.34"
+      "status": "established",
+      "validation": ["synthetic-verified", "installed-verified", "live-verified"],
+      "release": "published",
+      "evidence": ["DECISIONS.md#inspect-a-saved-slot-by-export-ordinal", "CROSSWALK.md#saved-actor-selection", "../reference/tools.md#inspect-a-saved-actor-slot", "../reference/actor-export-query.md#check-one-record-in-the-windows-inspector", "milestones/M03-typed-inspection-and-watches.md#rc34-package-checks", "RELEASES.md#published-v080-rc34"],
+      "limits": "Read one current occupant by original export ordinal. Each read is independent. A matching locator can describe a replacement. Export again after leaving a Scene, including a return to the same Sky map.",
+      "present_in": "v0.8.0-rc.34"
+    },
+    {
+      "id": "P09.inspector.copied-scene-navigation",
+      "operation": "Follow a saved Actor to its owning Scene and parent in the inspector",
+      "profiles": ["sky1", "sky2", "ysx", "ysxpn", "daybreak1", "daybreak2", "kyoto", "horizon"],
+      "states": "Validated direct-slot export with saved Scene paths, including a root and any available children",
+      "status": "research",
+      "validation": [],
+      "release": "unshipped",
+      "evidence": ["DECISIONS.md#trace-a-saved-actor-to-its-owning-scene", "CROSSWALK.md#saved-actor-selection", "../reference/actor-export-query.md#export-and-filter-direct-actor-slots"],
+      "limits": "The export carries the parent index and path. The RC34 selector shows a Scene number and can check the current Scene class. Navigation and return to the source record remain open."
     },
     {
       "id": "P09.console-wait-diagnostics",
