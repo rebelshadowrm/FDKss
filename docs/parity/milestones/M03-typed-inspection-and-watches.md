@@ -279,3 +279,71 @@ cannot establish field readiness or object lifetime.
 The installed tests covered 18 Scene reader cases, 51 orchestration
 cases, 42 report cases, 40 Actor export cases and 16 SDK cases.
 The installed Lua scenario and native example also passed.
+
+## RC34 package checks
+
+[RC34](../RELEASES.md#published-v080-rc34) established
+`P09.inspector.copied-slot-selection` in the Windows inspector.
+We used two fresh protected processes on each
+[pinned executable](../../reference/installation.md#pinned-game-builds)
+with the downloaded package. The first process ran the check before
+runtime reload. The second ran it after reload. Each opened an
+[original export](../../reference/actor-export-query.md#check-one-record-in-the-windows-inspector)
+and selected two records with the same nonempty name bytes and class.
+We clicked to read the first and pressed Enter for the second.
+We checked the displayed record numbers, classes and position against the
+guarded command and independent field observations. The position
+check compared all three components as 32-bit floats.
+
+The table gives each original ordinal followed by its (Scene, slot)
+pair. These numbers belong to individual exports. For example,
+Horizon records 3551 and 2 refer to different Scenes even though
+both use direct slot 2. The times cover launch through the end of
+the native check, or through exit for Kyoto, in the same order.
+
+| Profile | Before reload | After reload in a fresh process | Seconds |
+| --- | --- | --- | --- |
+| `daybreak1` | 994 (3, 2), 6 (1, 6) | 994 (3, 2), 6 (1, 6) | 23.77 / 23.32 |
+| `daybreak2` | 1216 (2, 2), 6 (1, 6) | 1216 (2, 2), 6 (1, 6) | 22.11 / 20.78 |
+| `horizon` | 3551 (2, 2), 2 (1, 2) | 3551 (2, 2), 2 (1, 2) | 24.69 / 24.74 |
+| `kyoto` | 60 (2, 1), 3 (1, 3) | 60 (2, 1), 3 (1, 3) | 34.72 / 33.39 |
+| `sky1` | 3 (1, 3), 2 (1, 2) | 3 (1, 3), 2 (1, 2) | 24.08 / 23.50 |
+| `sky2` | 1364 (5, 2), 1 (1, 1) | 1364 (5, 2), 1 (1, 1) | 27.27 / 28.54 |
+| `ysx` | 45 (1, 45), 43 (1, 43) | 45 (1, 45), 43 (1, 43) | 19.67 / 18.28 |
+| `ysxpn` | 46 (1, 46), 44 (1, 44) | 46 (1, 46), 44 (1, 44) | 21.15 / 19.66 |
+
+Both full export traversals agreed in each process. Three independent
+samples also agreed on the selected positions. The inspector ran on
+an isolated Windows desktop. Its longest session took 1.94
+seconds against a 7.5-second limit. Peak process commit reached
+48.0 MiB against a 160 MiB limit. The launch limits were 30
+seconds and 75 seconds for Kyoto. The measurements describe these
+fields and workloads.
+
+For each process we changed a name in a test copy of the export.
+Reading that record cleared the previous values. The first process
+also rejected a changed Scene identifier on Sky or a changed observed
+load sequence on the other builds. The second rejected a changed
+slot count. These controls changed only test files. The window
+disabled further reads after a failed guard. Synthetic cases
+covered process and module mismatch, delayed replies and a selection
+that changed away and back before a reply arrived.
+
+The Sky builds passed 16 independent page samples. The other six
+passed 72 current Scene observations. Both Horizon cases used verified
+backups. Kyoto used only the ordinary copied field under the
+[existing deferral](../DECISIONS.md#defer-the-kyoto-classroom-route).
+All 32 accepted runtime generations stopped. The games closed
+normally. Checks covered hooks, saves, settings and display restoration.
+
+We excluded an earlier Daybreak I process after a Python child
+added 13 bytecode files to the test installation. All 977 shipped
+files still matched. We verified the origin and contents of the
+extra files, removed just those files, checked the restored tree and
+disabled bytecode writes in child processes for the fresh series.
+
+Each read reports the current occupant. Same-name replacement and
+an unobserved return to the same Sky map can escape detection.
+Export again after a known departure. The comparisons establish
+only the sampled values. Persistent identity and atomic reads remain
+open.

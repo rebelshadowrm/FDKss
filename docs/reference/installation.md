@@ -2,10 +2,16 @@
 
 ## Windows x64 candidate package
 
-Extract the Windows x64 candidate ZIP to a new writable directory outside all
-game installations. Keep its `bin`, SDK headers, examples and tools together.
-Use the package hash from the release record to verify the archive before
-using it. The package contains the standalone host and NativeClock example
+Download the Windows x64 ZIP and `package.json` from the same
+[release](https://github.com/rebelshadowrm/FDKss/releases).
+In PowerShell, run `Get-FileHash -Algorithm SHA256 .\package.json`
+and repeat with the ZIP path. Compare both digests with the
+[release record](https://github.com/rebelshadowrm/FDKss/blob/main/docs/parity/RELEASES.md)
+for that tag.
+
+Extract the ZIP to a new writable directory outside all game
+installations. Keep its `bin`, SDK headers, examples and tools together.
+The package contains the standalone host and NativeClock example
 for exercising the mod APIs. Attaching to a game requires an exact supported
 build, as listed below.
 

@@ -3,10 +3,12 @@
 Updated December 31, 2026. Support is per capability and exact build. Build hashes are recorded in
 [installation](installation.md).
 
-The [saved slot window](tools.md#inspect-a-saved-actor-slot) targets
-the same eight profiles as the direct-slot command. Synthetic tests
-compare the requests and copied results. See the [selection checks](../parity/CROSSWALK.md#saved-actor-selection)
-for installed coverage. The Sky maps have no observed load sequence.
+The [saved slot window](tools.md#inspect-a-saved-actor-slot) passed
+[two protected runs per build](../parity/milestones/M03-typed-inspection-and-watches.md#rc34-package-checks)
+on all eight pinned Windows executables. Select a saved record by
+its original number to read the current occupant. A match can
+describe a replacement. Always export again after leaving a Scene.
+The Sky maps have no observed load sequence.
 
 The shared runtime checks the exact mod folder name and supports
 [single-mod reload](lua-api.md#reload-one-running-mod) for Lua and hybrid
@@ -535,7 +537,7 @@ The copied-save exporter read the Krone Trail Sky2 slot. Fourteen characters'
 seven item IDs and levels matched the original lookup and the archived
 protected field reads. All 128 spare Quartz counts matched the original
 script getter on the copied payload. The original checksum loop reproduced
-the stored checksum. [Sky2 saved loadout](offline-assets.md#read-a-sky2-loadout-from-a-copied-save)
+the stored checksum. [Saved Quartz loadouts](offline-assets.md#working-with-saved-quartz-loadouts)
 
 Character discovery from a copied Sky save follows the Lua SDK's stored-ID
 rules. The Perzel Farm save yielded 24 IDs and 76 excluded records. The

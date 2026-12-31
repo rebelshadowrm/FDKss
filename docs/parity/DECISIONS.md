@@ -262,19 +262,28 @@ remains a separate text display.
 
 ## Inspect a saved slot by export ordinal
 
-**P09.inspector.copied-slot-selection** is active for all eight profiles.
-The [export tools](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
-already preserve duplicate names and can inspect a record by ordinal.
-The external inspector has no corresponding selector. Use the
-existing checked command as the comparison for a read-only view.
-This addresses [object navigation](CROSSWALK.md#inspector-console-and-input-coverage)
-with an existing copied read on every build.
+**P09.inspector.copied-slot-selection** passed the
+[RC34 installed checks](milestones/M03-typed-inspection-and-watches.md#rc34-package-checks)
+on every pinned build. The window preserves the original export
+ordinal through filtering and paging. Each manual read checks the
+current occupant. A matching locator can describe a replacement.
 
-Start with equal names in different slots and distinguish the export
-ordinal from the Scene's slot number. Confirm the current position and
-class independently. Clear the displayed values on a missing or empty
-slot, changed process, module or Scene, or a changed observed load
-where that guard exists. A matching locator can describe a replacement.
-A repeat visit to a Sky map can have the same identifier. Require a new
-export after a known departure. Keep the
+## Trace a saved Actor to its owning Scene
+
+**P09.inspector.copied-scene-navigation** is active for all eight profiles.
+In the Horizon check, two same-name Actors occupied slot 2 in
+different Scenes. The inspector shows their Scene numbers. The
+[export](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+also records the parent and path of each Scene. Use these copied
+relationships to check [navigation](CROSSWALK.md#saved-actor-selection)
+before introducing another live read. Atomic grouped reads and
+gameplay changes need separate consistency and lifetime evidence.
+
+On resume, try to trace both records in the installed window and
+return to the original ordinal. Check a root with no parent and a
+child where present. Distinguish repeated Scene classes by path.
+If the installed controls already suffice, test them. Otherwise
+isolate the missing step. Reject malformed links and clear prior
+live values when the selection changes. Keep saved context separate
+from the current occupant. Retain the
 [Kyoto deferral](#defer-the-kyoto-classroom-route).

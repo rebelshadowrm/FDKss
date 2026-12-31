@@ -4,30 +4,37 @@ December 31, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
-Choose a saved direct slot in the installed inspector and verify the current occupant on each pinned build.
+Trace a saved Actor to its owning Scene and parent in the installed inspector using the original export.
 
-[The P09 decision](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal)
-selects `P09.inspector.copied-slot-selection`. Test the
-[Windows selector](../reference/tools.md#inspect-a-saved-actor-slot) with a
-[direct-slot export](../reference/actor-export-query.md#export-and-filter-direct-actor-slots).
-Use two equal names with different export ordinals. Check the
-original ordinal against `inspect_exported_actor_slot.py`, then
-compare the inspector result. A slot number can differ from the
-ordinal. A current match cannot prove continuity of the Actor.
+On resume, check [the P09 decision](DECISIONS.md#trace-a-saved-actor-to-its-owning-scene)
+for `P09.inspector.copied-scene-navigation`. Start with the
+[Horizon example](milestones/M03-typed-inspection-and-watches.md#rc34-package-checks).
+Records 3551 and 2 have the same name and slot in different Scenes.
+Compare the parent links and paths in the
+[original export](../reference/actor-export-query.md#export-and-filter-direct-actor-slots)
+with the installed window. A new export can have different numbers.
 
-## Candidate checkpoint
+## Pause checkpoint
 
 The `platform` worktree used
-[`c07998aa`](https://github.com/rebelshadowrm/FDKss/commit/c07998aaca4b01fe56b05e017d7984e0320bd003) to build and verify
-[RC33](RELEASES.md#published-v080-rc33). The documentation branch
-`parity/record-rc33` merged in [PR 100](https://github.com/rebelshadowrm/FDKss/pull/100).
-The `parity/inspect-saved-slots` branch adds
-[record selection](CROSSWALK.md#saved-actor-selection). Synthetic
-checks cover the selection and invalidation rules. Verify the
-installed package on every build before publishing RC34.
+[`e48fe0f6`](https://github.com/rebelshadowrm/FDKss/commit/e48fe0f6aa4f492abe4ba5381d57980886359af0) to verify
+[RC34](RELEASES.md#published-v080-rc34). The tag, prerelease and
+both downloaded assets matched the tested candidate. The
+`parity/record-rc34` branch records the evidence separately.
+Check its integration on `main` before resuming
+[M08 inspector work](GOAL.md#m08--complete-the-public-live-inspector-and-mod-controls).
+The protected processes closed and restoration and storage checks
+passed. No game action or upload is pending. No further candidate
+is scheduled.
 
 ## Current scope
 
+- [RC34](RELEASES.md#published-v080-rc34) shipped
+  [saved Actor selection](CROSSWALK.md#saved-actor-selection).
+  Two fresh processes on each build verified the selected
+  occupant against the command and independent field samples.
+  Reacquire after a Scene change. A successful comparison cannot
+  establish continuous identity.
 - [RC33](RELEASES.md#published-v080-rc33) shipped interactive
   [mod panels](CROSSWALK.md#inspector-mod-panels). A separate
   [author's display and companion](milestones/M01-installed-author-platform.md#rc33-package-checks)
