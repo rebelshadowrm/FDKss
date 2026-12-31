@@ -1,28 +1,30 @@
 # FDKss parity state
 
-December 30, 2026. The [charter](GOAL.md) governs the eight-game program.
+December 31, 2026. The [charter](GOAL.md) governs the eight-game program.
 
 ## Next action
 
 Choose a saved direct slot in the installed inspector and verify the current occupant on each pinned build.
 
 [The P09 decision](DECISIONS.md#inspect-a-saved-slot-by-export-ordinal)
-selects `P09.inspector.copied-slot-selection`. On resume, start with a
+selects `P09.inspector.copied-slot-selection`. Test the
+[Windows selector](../reference/tools.md#inspect-a-saved-actor-slot) with a
 [direct-slot export](../reference/actor-export-query.md#export-and-filter-direct-actor-slots).
 Use two equal names with different export ordinals. Check the
 original ordinal against `inspect_exported_actor_slot.py`, then
 compare the inspector result. A slot number can differ from the
 ordinal. A current match cannot prove continuity of the Actor.
 
-## Pause checkpoint
+## Candidate checkpoint
 
 The `platform` worktree used
 [`c07998aa`](https://github.com/rebelshadowrm/FDKss/commit/c07998aaca4b01fe56b05e017d7984e0320bd003) to build and verify
 [RC33](RELEASES.md#published-v080-rc33). The documentation branch
-`parity/record-rc33` records the results separately. Check its
-integration on `main` before resuming. Publication and cleanup are
-complete. No game action or upload is pending. The inspector still
-needs a way to select a saved slot.
+`parity/record-rc33` merged in [PR 100](https://github.com/rebelshadowrm/FDKss/pull/100).
+The `parity/inspect-saved-slots` branch adds
+[record selection](CROSSWALK.md#saved-actor-selection). Synthetic
+checks cover the selection and invalidation rules. Verify the
+installed package on every build before publishing RC34.
 
 ## Current scope
 

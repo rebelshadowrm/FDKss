@@ -63,6 +63,12 @@ return string.format('[%q,{"class_name":%q,"scene_class":%q,"position":[%.17g,%.
 '''
 
 
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    require(len(fields) == len(pairs), 'Duplicate copied slot field')
+    return fields
+
+
 def inspect(query, profile, *, timeout, scene, path, locator, scene_load_sequence=None, expected_slot_count=None):
     if expected_slot_count is not None:
         require(integer(expected_slot_count, locator['direct_slot'], MAX_TOTAL_SLOTS), 'Invalid saved Scene slot count')
@@ -80,7 +86,8 @@ def inspect(query, profile, *, timeout, scene, path, locator, scene_load_sequenc
     reply = query(prefix + INSPECT)
     require(isinstance(reply, str) and len(reply) <= 4096 and reply.isascii(), 'Invalid copied slot response')
     # Lua's %.17g renders negative zero as -0. Decoding it as an integer loses the sign.
-    response = json.loads(reply, parse_int=lambda token: -0.0 if token == '-0' else int(token))
+    response = json.loads(reply, object_pairs_hook=_unique_fields,
+                          parse_int=lambda token: -0.0 if token == '-0' else int(token))
     require(isinstance(response, list) and len(response) == 2, 'Invalid copied slot response')
     status, values = response
     if status == 'unique':
@@ -122,6 +129,32 @@ def _inspect_records(query, profile, *, timeout, snapshot, ordinals, scene, scen
     return dict(status=status, records=records, atomic=False)
 
 
+def load_slots(path):
+    """Validate the entire export once and keep its digest paired with those exact rows."""
+    artifact, digest = load(path)
+    require(artifact['format'] == 'fdkss.scene-actor-slots-export' and artifact['snapshot'] is not None
+            and artifact.get('scene_identity') is not None,
+            'Slot inspection requires an available direct-slot export with a stored Scene identity')
+    return artifact, digest
+
+
+def inspect_records(artifact, ordinals, *, check_slot_count):
+    """Read original, one-based ordinals from a validated load_slots result."""
+    snapshot = artifact['snapshot']
+    require(1 <= len(ordinals) <= MAX_RECORDS, f'Select at most {MAX_RECORDS} records')
+    require(len(set(ordinals)) == len(ordinals), 'Duplicate record ordinal')
+    require(all(integer(number, 1, len(snapshot['actors'])) for number in ordinals),
+            'Record ordinal is outside the saved direct-slot export')
+    profile = select_profile(artifact['game'], 'core-lifecycle')
+    operation = partial(_inspect_records, scene=artifact['scene_identity'], snapshot=snapshot, ordinals=ordinals,
+                        scene_load_sequence=artifact.get('scene_load_sequence'), check_slot_count=check_slot_count)
+    saved = artifact['identity']
+    result = live(saved['pid'], artifact['mod'], profile, operation=operation, require_module=True, expected_identity=saved)
+    if check_slot_count:
+        result['slot_count_guard'] = True
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('artifact', type=Path, help='Direct-slot export with a stored Scene identity')
@@ -132,22 +165,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     format_name = 'fdkss.actor-slot-inspection' if len(args.record) == 1 else 'fdkss.actor-slot-inspections'
     try:
-        require(len(args.record) <= MAX_RECORDS, f'Select at most {MAX_RECORDS} records')
-        require(len(set(args.record)) == len(args.record), 'Duplicate record ordinal')
-        artifact, digest = load(args.artifact)
-        snapshot = artifact['snapshot']
-        scene = artifact.get('scene_identity')
-        require(artifact['format'] == 'fdkss.scene-actor-slots-export' and snapshot is not None and scene is not None,
-                'Slot inspection requires an available direct-slot export with a stored Scene identity')
-        require(all(1 <= number <= len(snapshot['actors']) for number in args.record),
-                'Record ordinal is outside the saved direct-slot export')
-        profile = select_profile(artifact['game'], 'core-lifecycle')
-        operation = partial(_inspect_records, scene=scene, snapshot=snapshot, ordinals=args.record,
-                            scene_load_sequence=artifact.get('scene_load_sequence'), check_slot_count=args.check_slot_count)
-        saved = artifact['identity']
-        result = live(saved['pid'], artifact['mod'], profile, operation=operation, require_module=True, expected_identity=saved)
-        if args.check_slot_count:
-            result['slot_count_guard'] = True
+        artifact, digest = load_slots(args.artifact)
+        result = inspect_records(artifact, args.record, check_slot_count=args.check_slot_count)
         print(json.dumps(dict(format=format_name, version=1, artifact_sha256=digest, **result), allow_nan=False))
         return 0 if result['status'] in ('unique', 'complete') else 1
     except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:

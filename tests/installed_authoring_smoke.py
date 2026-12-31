@@ -283,6 +283,11 @@ from pathlib import Path
 tools = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(tools))
 import inspector_panel
+import inspector_slots
+import inspect_exported_actor_slot
+for reader in (inspector_slots, inspect_exported_actor_slot):
+    if Path(reader.__file__).resolve() != tools / (reader.__name__ + '.py'):
+        raise RuntimeError('Slot reader imported from outside the installation')
 if Path(inspector_panel.__file__).resolve() != tools / 'inspector_panel.py':
     raise RuntimeError('Panel imported from outside the installation')
 view = inspector_panel.parse_view(sys.stdin.read(), 'SceneDisplay', '2'.zfill(32))
@@ -291,8 +296,10 @@ if not view.available or view.status != 'sample' or view.controls[0].id != 'show
 """
         subprocess.run([sys.executable, "-I", "-B", "-c", check, str(stage / "tools")],
                        input=snapshot, cwd=scratch, encoding="utf-8", check=True, timeout=15)
-    subprocess.run([sys.executable, "-B", str(stage / "tools/inspector.py"), "--help"],
-                   cwd=stage, check=True, timeout=15, capture_output=True)
+    help_text = subprocess.run([sys.executable, "-B", str(stage / "tools/inspector.py"), "--help"],
+                               cwd=stage, check=True, timeout=15, capture_output=True).stdout
+    if b"--slots" not in help_text or b"--record" not in help_text:
+        raise RuntimeError("Missing saved slot selector")
 
 
 def check_settings_capacity(stage, host):

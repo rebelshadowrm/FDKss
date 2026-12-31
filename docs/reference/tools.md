@@ -153,6 +153,36 @@ Replace PID placeholders. The inspector supports properties, watches, calls
 and a manually refreshed Battle tab. Refresh expired references. A failed
 battle refresh clears its rows.
 
+## Inspect a saved Actor slot
+
+Use Python 3.13 with Tk on Windows. Make a [direct-slot export](actor-export-query.md#export-and-filter-direct-actor-slots)
+from the running game. Keep its mod loaded and the game updating.
+For example, if PID 1234 exported record 42, run
+
+```powershell
+python tools/inspector.py 1234 --slots captures/slots.json --record 42
+```
+
+Omit `--record` to browse. Filter by a fragment of the displayed name
+bytes or class, or type `#42` to find just record 42. The table keeps
+the original record numbers on every page. Two records can have the
+same name and slot in different Scenes. Check the Scene column before
+choosing one.
+
+Tab into the table and press Down to select the first visible row.
+Press Enter in the table, double-click a row or
+choose **Read current slot**. The lower fields show the last checked
+copy. Read again to refresh. Changing the selection or filter clears
+the copy. A read in progress finishes before the window closes.
+The inspector uses the export's mod and leaves game settings alone.
+Use only your own trusted exports and mods.
+
+If the slot is empty or no longer matches, the copy stays blank.
+If a guard fails or a reply is lost, close the window, check game
+state and capture a new export. Always do this after leaving a
+Scene, even if you return to the same map. Read about
+[the checks and their limits](actor-export-query.md#check-one-record-in-the-windows-inspector).
+
 ## Inspect a mod panel
 
 Run the Windows inspector from an installed package with Python 3.13
